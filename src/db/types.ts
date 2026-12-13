@@ -1,0 +1,205 @@
+// BizBook data types. These mirror supabase/schema.sql one to one.
+// Money is always an integer number of kobo (1 naira = 100 kobo).
+
+export type Uuid = string;
+export type Kobo = number;      // integer, never a float
+export type IsoDate = string;   // 'YYYY-MM-DD', business-local date used for reports
+export type IsoTime = string;   // full ISO timestamp
+
+/** Fields on every synced row except `businesses` (which has no business_id). */
+export interface SyncFields {
+  id: Uuid;
+  business_id: Uuid;
+  created_at: IsoTime;
+  updated_at: IsoTime;
+  deleted_at: IsoTime | null;
+  device_id: string;
+  created_by?: Uuid | null;      // filled in by the server
+  synced_at?: IsoTime;           // set by the server; used as the pull cursor
+}
+
+export type PaymentMethod = 'cash' | 'transfer' | 'pos';
+export type ItemKind = 'product' | 'service';
+export type JobType = 'tailoring' | 'laundry' | 'booking' | 'other';
+
+export interface Business extends Omit<SyncFields, 'business_id'> {
+  name: string;
+  business_type: string;
+  template_keys: string[];
+  phone: string | null;
+  address: string | null;
+  currency: 'NGN';
+  language: 'en' | 'pcm';
+}
+
+export interface Member extends SyncFields {
+  user_id: Uuid;
+  role: 'owner' | 'staff';
+  display_name: string | null;
+}
+
+export interface Customer extends SyncFields {
+  name: string;
+  phone: string | null;
+  notes: string | null;
+  credit_limit_kobo: Kobo | null;
+}
+
+export interface Staff extends SyncFields {
+  name: string;
+  role: string | null;
+  commission_bps: number | null;   // 1000 = 10%
+  active: boolean;
+}
+
+export interface Item extends SyncFields {
+  kind: ItemKind;
+  name: string;
+  category: string | null;
+  base_unit: string;
+  sell_price_kobo: Kobo;
+  /** Avg cost per base unit (product) or supplies cost per service. null = unknown, P&L shows "estimated". */
+  cost_price_kobo: Kobo | null;
+  tracks_stock: boolean;
+  reorder_level: number | null;
+  attrs: Record<string, unknown>;  // template fields (size, colour, serial, warranty...)
+}
+
+export interface ItemUnit extends SyncFields {
+  item_id: Uuid;
+  unit_name: string;
+  factor_to_base: number;
+  sell_price_kobo: Kobo | null;
+}
+
+// ---- append-only ledger rows: never edited, corrected with a reversal ----
+
+export interface Sale extends SyncFields {
+  customer_id: Uuid | null;
+  total_kobo: Kobo;
+  occurred_on: IsoDate;
+  reverses_id: Uuid | null;
+  note: string | null;
+}
+
+export interface SaleLine extends SyncFields {
+  sale_id: Uuid;
+  item_id: Uuid;
+  unit_name: string;
+  quantity: number;
+  unit_price_kobo: Kobo;
+  unit_cost_kobo: Kobo | null;     // cost per SOLD unit, captured at time of sale
+  line_total_kobo: Kobo;
+  staff_id: Uuid | null;
+  commission_kobo: Kobo;
+}
+
+export interface Payment extends SyncFields {
+  customer_id: Uuid | null;
+  sale_id: Uuid | null;            // null = standalone debt payment
+  amount_kobo: Kobo;
+  method: PaymentMethod;
+  occurred_on: IsoDate;
+  reverses_id: Uuid | null;
+  note: string | null;
+}
+
+export interface Purchase extends SyncFields {
+  item_id: Uuid;
+  supplier: string | null;
+  unit_name: string;
+  quantity: number;
+  unit_cost_kobo: Kobo;
+  total_kobo: Kobo;
+  occurred_on: IsoDate;
+  method: PaymentMethod | 'credit' | null;
+  reverses_id: Uuid | null;
+}
+
+export type StockReason =
+  | 'opening' | 'purchase' | 'sale' | 'return' | 'adjustment' | 'write_off';
+
+export interface StockMovement extends SyncFields {
+  item_id: Uuid;
+  change_qty: number;              // BASE units; negative = stock out
+  reason: StockReason;
+  unit_cost_kobo: Kobo | null;
+  reference_id: Uuid | null;
+  occurred_on: IsoDate;
+  note: string | null;
+}
+
+export interface Expense extends SyncFields {
+  category: string;
+  amount_kobo: Kobo;
+  occurred_on: IsoDate;
+  method: PaymentMethod | null;
+  reverses_id: Uuid | null;
+  note: string | null;
+}
+
+export interface OwnerDrawing extends SyncFields {
+  amount_kobo: Kobo;
+  occurred_on: IsoDate;
+  note: string | null;
+}
+
+export interface DebtWriteOff extends SyncFields {
+  customer_id: Uuid;
+  amount_kobo: Kobo;
+  occurred_on: IsoDate;
+  reason: string | null;
+}
+
+// ---- mutable rows ----
+
+export interface Job extends SyncFields {
+  customer_id: Uuid | null;
+  sale_id: Uuid | null;
+  job_type: JobType;
+  status: string;                  // allowed flow comes from the template
+  ticket_no: string | null;
+  description: string | null;
+  details: Record<string, unknown>; // measurements, style notes, items counted
+  scheduled_at: IsoTime | null;
+  due_on: IsoDate | null;
+  collected_at: IsoTime | null;
+}
+
+export interface ReminderLog extends SyncFields {
+  customer_id: Uuid;
+  channel: 'whatsapp';
+  message: string | null;
+  sent_at: IsoTime;
+}
+
+// ---- sync plumbing (local only) ----
+
+export type SyncTable =
+  | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
+  | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log';
+
+/** One pending change waiting to upload. Retried with backoff; never blocks the user. */
+export interface OutboxEntry {
+  seq?: number;                    // auto-increment, preserves order
+  table: SyncTable;
+  row_id: Uuid;
+  op: 'upsert';                    // deletes are soft (deleted_at), so only upserts travel
+  payload: Record<string, unknown>;
+  attempts: number;
+  last_error: string | null;
+  created_at: IsoTime;
+}
+
+export interface MetaEntry {
+  key: string;                     // e.g. 'device_id', 'cursor:sales'
+  value: string;
+}
+
+export interface TemplateDef {
+  key: string;
+  name: string;
+  version: number;
+  definition: Record<string, unknown>;
+}

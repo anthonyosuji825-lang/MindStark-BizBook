@@ -1,0 +1,149 @@
+import Dexie, { type Table } from 'dexie';
+import type {
+  Business, Member, Customer, Staff, Item, ItemUnit, Sale, SaleLine, Payment, Job,
+  Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog,
+  OutboxEntry, MetaEntry, TemplateDef, SyncTable, SyncFields, Uuid, IsoDate,
+} from './types';
+
+export class BizBookDB extends Dexie {
+  businesses!: Table<Business, Uuid>;
+  members!: Table<Member, Uuid>;
+  customers!: Table<Customer, Uuid>;
+  staff!: Table<Staff, Uuid>;
+  items!: Table<Item, Uuid>;
+  item_units!: Table<ItemUnit, Uuid>;
+  sales!: Table<Sale, Uuid>;
+  sale_lines!: Table<SaleLine, Uuid>;
+  payments!: Table<Payment, Uuid>;
+  jobs!: Table<Job, Uuid>;
+  purchases!: Table<Purchase, Uuid>;
+  stock_movements!: Table<StockMovement, Uuid>;
+  expenses!: Table<Expense, Uuid>;
+  owner_drawings!: Table<OwnerDrawing, Uuid>;
+  debt_write_offs!: Table<DebtWriteOff, Uuid>;
+  reminders_log!: Table<ReminderLog, Uuid>;
+  templates!: Table<TemplateDef, string>;
+  outbox!: Table<OutboxEntry, number>;
+  meta!: Table<MetaEntry, string>;
+
+  constructor() {
+    super('bizbook');
+    // Only fields we query by are indexed. Keep this list lean for low-end phones.
+    this.version(1).stores({
+      businesses: 'id',
+      members: 'id, business_id, user_id',
+      customers: 'id, business_id, [business_id+name]',
+      staff: 'id, business_id',
+      items: 'id, business_id, [business_id+kind], [business_id+name]',
+      item_units: 'id, item_id',
+      sales: 'id, business_id, customer_id, [business_id+occurred_on]',
+      sale_lines: 'id, sale_id, item_id',
+      payments: 'id, business_id, customer_id, sale_id, [business_id+occurred_on]',
+      jobs: 'id, business_id, customer_id, [business_id+status], [business_id+due_on]',
+      purchases: 'id, item_id, [business_id+occurred_on]',
+      stock_movements: 'id, item_id, [business_id+occurred_on]',
+      expenses: 'id, business_id, [business_id+occurred_on]',
+      owner_drawings: 'id, [business_id+occurred_on]',
+      debt_write_offs: 'id, customer_id, [business_id+occurred_on]',
+      reminders_log: 'id, customer_id',
+      templates: 'key',
+      outbox: '++seq, table, row_id',
+      meta: 'key',
+    });
+  }
+}
+
+export const db = new BizBookDB();
+
+// ---------------------------------------------------------------------------
+// Identity
+// ---------------------------------------------------------------------------
+
+/** Stable id for this phone/browser. Stored once, stamped on every row. */
+export async function getDeviceId(): Promise<string> {
+  const found = await db.meta.get('device_id');
+  if (found) return found.value;
+  const value = crypto.randomUUID();
+  await db.meta.put({ key: 'device_id', value });
+  return value;
+}
+
+/** Business-local calendar date (Nigeria is UTC+1, no daylight saving). */
+export function todayLagos(d: Date = new Date()): IsoDate {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(d);
+}
+
+// ---------------------------------------------------------------------------
+// Writing rows. Every write goes through here so that the row and its outbox
+// entry are saved in ONE transaction: a crash can never leave one without the other.
+// ---------------------------------------------------------------------------
+
+type NewRow<T> = Omit<T, keyof SyncFields> & Partial<SyncFields>;
+
+export async function stamp<T extends object>(
+  businessId: Uuid | null,
+  fields: NewRow<T>,
+): Promise<T> {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    ...(businessId ? { business_id: businessId } : {}),
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+    device_id: await getDeviceId(),
+    ...fields,
+  } as unknown as T;
+}
+
+/** Save a row locally and queue it for upload. Use inside db.transaction(). */
+export async function saveRow<T extends { id: Uuid }>(
+  table: SyncTable,
+  row: T,
+): Promise<T> {
+  const toSave = { ...row, updated_at: new Date().toISOString() } as T;
+  await (db as unknown as Record<string, Table<T, Uuid>>)[table].put(toSave);
+  await db.outbox.add({
+    table,
+    row_id: toSave.id,
+    op: 'upsert',
+    payload: toSave as unknown as Record<string, unknown>,
+    attempts: 0,
+    last_error: null,
+    created_at: new Date().toISOString(),
+  });
+  return toSave;
+}
+
+/** Tables that hold money. Their rows are never edited; use reverse() below. */
+export const LEDGER_TABLES: SyncTable[] = [
+  'sales', 'sale_lines', 'payments', 'purchases', 'stock_movements',
+  'expenses', 'owner_drawings', 'debt_write_offs',
+];
+
+/**
+ * Correct a ledger row by adding a reversal: same row with money and quantity
+ * negated and reverses_id pointing at the original. Totals then just add up.
+ * (A full "void a sale" flow reverses the sale, its lines, its payments and its
+ * stock movements together, in one transaction.)
+ */
+export async function reverseRow<T extends { id: Uuid }>(
+  table: 'sales' | 'payments' | 'expenses' | 'purchases',
+  original: T & Record<string, unknown>,
+): Promise<T> {
+  const negate = (k: string, v: unknown) =>
+    ['total_kobo', 'amount_kobo', 'quantity'].includes(k) && typeof v === 'number' ? -v : v;
+  const copy = Object.fromEntries(
+    Object.entries(original).map(([k, v]) => [k, negate(k, v)]),
+  );
+  const now = new Date().toISOString();
+  const reversal = {
+    ...copy,
+    id: crypto.randomUUID(),
+    reverses_id: original.id,
+    created_at: now,
+    updated_at: now,
+    device_id: await getDeviceId(),
+  } as unknown as T;
+  return saveRow(table, reversal);
+}
