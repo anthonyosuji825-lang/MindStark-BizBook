@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import SaleSheet from '../components/SaleSheet';
+import { takesJobs } from '../lib/jobs';
 import Logo from '../components/Logo';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
@@ -43,10 +44,11 @@ function syncMessage(s: SyncStatus | null): { text: string; tone: string } {
 }
 
 export default function HomeScreen({
-  business, onProfile, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
+  business, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
 }: {
   business: Business;
   onProfile: () => void;
+  onJobs: () => void;
   onItems: () => void;
   onDebts: () => void;
   onExpenses: () => void;
@@ -149,6 +151,13 @@ export default function HomeScreen({
           </span>
         </button>
       )}
+
+        {takesJobs(business.business_type) && (
+          <button type="button" onClick={onJobs} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left lg:hidden">
+            <span className="block font-semibold">Jobs</span>
+            <span className="block text-sm text-[#55645A]">Drop-offs and pickup dates</span>
+          </button>
+        )}
 
         <div className="grid grid-cols-2 gap-3 lg:hidden">
           <button type="button" onClick={onExpenses} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">

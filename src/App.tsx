@@ -7,6 +7,7 @@ import { hasPin } from './db/pin';
 import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
+import JobsScreen from './screens/JobsScreen';
 import BusinessScreen from './screens/BusinessScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import { signOutAndClearPin } from './lib/session';
@@ -110,6 +111,8 @@ function SignedIn({ session }: { session: Session }) {
   let screen: ReactNode;
   if (view === 'sell') {
     screen = <SaleScreen businessId={business.id} onDone={home} />;
+  } else if (view === 'jobs') {
+    screen = <JobsScreen business={business} onBack={home} />;
   } else if (view === 'items') {
     screen = (
       <ItemsScreen
@@ -149,6 +152,7 @@ function SignedIn({ session }: { session: Session }) {
       <HomeScreen
         business={business}
         onProfile={() => setView('profile')}
+        onJobs={() => setView('jobs')}
         onItems={() => setView('items')}
         onDebts={() => setView('debts')}
         onExpenses={() => setView('expenses')}
