@@ -19,6 +19,7 @@ export interface NewItemInput {
   cost_price_kobo: Kobo | null;     // null = not known yet; profit shows as "estimated"
   opening_qty: number;              // how many the owner has right now
   reorder_level: number | null;
+  kind?: 'product' | 'service';   // a service has no stock to count
 }
 
 export async function addItem(businessId: Uuid, input: NewItemInput): Promise<Item> {
@@ -31,13 +32,13 @@ export async function addItem(businessId: Uuid, input: NewItemInput): Promise<It
     const item = await saveRow(
       'items',
       await stamp<Item>(businessId, {
-        kind: 'product',
+        kind: input.kind ?? 'product',
         name,
         category: null,
         base_unit: input.base_unit.trim() || 'piece',
         sell_price_kobo: input.sell_price_kobo,
         cost_price_kobo: input.cost_price_kobo,
-        tracks_stock: true,
+        tracks_stock: input.kind !== 'service',
         reorder_level: input.reorder_level,
         attrs: {},
       }),

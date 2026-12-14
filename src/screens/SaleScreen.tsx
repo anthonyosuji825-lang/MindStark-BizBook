@@ -4,6 +4,7 @@ import { addCustomer, recordSale } from '../db/actions';
 import { formatNaira, lineTotal, nairaToKobo } from '../db/money';
 import type { PaymentMethod } from '../db/types';
 import { koboToInput, useCustomers, useItems, useStock } from '../lib/useBusinessData';
+import FirstItem from '../components/FirstItem';
 
 interface CartLine {
   itemId: string;
@@ -118,9 +119,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
       </header>
 
       {items.length === 0 ? (
-        <p className="rounded-lg bg-amber-100 p-3 text-amber-900">
-          You have no items yet. Go back and add your items first.
-        </p>
+        <FirstItem businessId={businessId} />
       ) : (
         <>
           <input
