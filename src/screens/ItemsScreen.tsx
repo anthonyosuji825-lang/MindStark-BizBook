@@ -1,14 +1,26 @@
 import { useState, type FormEvent } from 'react';
 import { addItem } from '../db/actions';
+import { updateItem } from '../db/items';
 import { formatNaira, nairaToKobo } from '../db/money';
-import { useItems, useStock } from '../lib/useBusinessData';
+import type { Item } from '../db/types';
+import { koboToInput, useItems, useStock } from '../lib/useBusinessData';
 
 const UNITS = ['piece', 'carton', 'pack', 'bag', 'bottle', 'kg', 'litre', 'dozen'];
 
-export default function ItemsScreen({ businessId, onBack }: { businessId: string; onBack: () => void }) {
+const box = 'rounded-lg border border-gray-400 p-3 text-lg';
+
+export default function ItemsScreen({
+  businessId, onBack, onRestock, onLost,
+}: {
+  businessId: string;
+  onBack: () => void;
+  onRestock: () => void;
+  onLost: () => void;
+}) {
   const items = useItems(businessId);
   const stock = useStock(businessId);
 
+  // add form
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [unit, setUnit] = useState('piece');
@@ -16,15 +28,33 @@ export default function ItemsScreen({ businessId, onBack }: { businessId: string
   const [costPrice, setCostPrice] = useState('');
   const [qty, setQty] = useState('');
   const [alertAt, setAlertAt] = useState('');
+
+  // edit form
+  const [editing, setEditing] = useState<Item | null>(null);
+  const [eName, setEName] = useState('');
+  const [eSell, setESell] = useState('');
+  const [eCost, setECost] = useState('');
+  const [eAlert, setEAlert] = useState('');
+
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  function reset() {
+  function resetAdd() {
     setName(''); setUnit('piece'); setSellPrice(''); setCostPrice(''); setQty(''); setAlertAt('');
     setError(null); setAdding(false);
   }
 
-  async function submit(e: FormEvent) {
+  function startEdit(item: Item) {
+    setEditing(item);
+    setEName(item.name);
+    setESell(koboToInput(item.sell_price_kobo));
+    setECost(item.cost_price_kobo === null ? '' : koboToInput(item.cost_price_kobo));
+    setEAlert(item.reorder_level === null ? '' : String(item.reorder_level));
+    setError(null);
+    setAdding(false);
+  }
+
+  async function submitAdd(e: FormEvent) {
     e.preventDefault();
     const sell = nairaToKobo(sellPrice);
     const cost = costPrice.trim() === '' ? null : nairaToKobo(costPrice);
@@ -42,7 +72,29 @@ export default function ItemsScreen({ businessId, onBack }: { businessId: string
         name, base_unit: unit, sell_price_kobo: sell, cost_price_kobo: cost,
         opening_qty: opening, reorder_level: reorder,
       });
-      reset();
+      resetAdd();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    const sell = nairaToKobo(eSell);
+    const cost = eCost.trim() === '' ? null : nairaToKobo(eCost);
+    if (sell === null) return setError('Enter the selling price as a number.');
+    if (eCost.trim() !== '' && cost === null) return setError('Enter the cost price as a number, or leave it empty.');
+    const reorder = eAlert.trim() === '' ? null : Number(eAlert);
+    if (reorder !== null && Number.isNaN(reorder)) return setError('Enter the low-stock number as a digit.');
+
+    setBusy(true);
+    setError(null);
+    try {
+      await updateItem(editing, { name: eName, sell_price_kobo: sell, cost_price_kobo: cost, reorder_level: reorder });
+      setEditing(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -59,49 +111,50 @@ export default function ItemsScreen({ businessId, onBack }: { businessId: string
         </button>
       </header>
 
-      {!adding && (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="rounded-lg bg-green-700 p-4 text-xl font-semibold text-white"
-        >
-          Add an item
-        </button>
+      {!adding && !editing && (
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => setAdding(true)}
+            className="rounded-lg bg-green-700 p-4 text-lg font-semibold text-white">
+            Add an item
+          </button>
+          <button type="button" onClick={onRestock}
+            className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
+            Restock
+          </button>
+          <button type="button" onClick={onLost}
+            className="col-span-2 rounded-lg border border-red-700 p-3 text-lg font-semibold text-red-800">
+            Lost stock (expired, damaged, missing)
+          </button>
+        </div>
       )}
 
       {adding && (
-        <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg border border-gray-300 p-4">
+        <form onSubmit={submitAdd} className="flex flex-col gap-3 rounded-lg border border-gray-300 p-4">
           <label className="flex flex-col gap-1">
             Item name
-            <input required value={name} onChange={(e) => setName(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg" />
+            <input required value={name} onChange={(e) => setName(e.target.value)} className={box} />
           </label>
           <label className="flex flex-col gap-1">
             You sell it by the
-            <input list="units" value={unit} onChange={(e) => setUnit(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg" />
+            <input list="units" value={unit} onChange={(e) => setUnit(e.target.value)} className={box} />
             <datalist id="units">{UNITS.map((u) => <option key={u} value={u} />)}</datalist>
           </label>
           <label className="flex flex-col gap-1">
             Selling price (₦)
-            <input required inputMode="decimal" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg" />
+            <input required inputMode="decimal" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className={box} />
           </label>
           <label className="flex flex-col gap-1">
             What you bought it for (₦), for each one
-            <input inputMode="decimal" value={costPrice} onChange={(e) => setCostPrice(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg" />
+            <input inputMode="decimal" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} className={box} />
             <span className="text-sm text-gray-500">Needed to show your real profit. You can add it later.</span>
           </label>
           <label className="flex flex-col gap-1">
             How many do you have now?
-            <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg" />
+            <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} className={box} />
           </label>
           <label className="flex flex-col gap-1">
             Warn me when it gets down to (optional)
-            <input inputMode="decimal" value={alertAt} onChange={(e) => setAlertAt(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg" />
+            <input inputMode="decimal" value={alertAt} onChange={(e) => setAlertAt(e.target.value)} className={box} />
           </label>
 
           {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
@@ -111,7 +164,44 @@ export default function ItemsScreen({ businessId, onBack }: { businessId: string
               className="flex-1 rounded-lg bg-green-700 p-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? 'Saving…' : 'Save item'}
             </button>
-            <button type="button" onClick={reset} className="rounded-lg border border-gray-400 px-4">
+            <button type="button" onClick={resetAdd} className="rounded-lg border border-gray-400 px-4">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {editing && (
+        <form onSubmit={submitEdit} className="flex flex-col gap-3 rounded-lg border border-green-700 p-4">
+          <h2 className="text-lg font-semibold">Change {editing.name}</h2>
+          <label className="flex flex-col gap-1">
+            Item name
+            <input required value={eName} onChange={(e) => setEName(e.target.value)} className={box} />
+          </label>
+          <label className="flex flex-col gap-1">
+            Selling price (₦)
+            <input required inputMode="decimal" value={eSell} onChange={(e) => setESell(e.target.value)} className={box} />
+          </label>
+          <label className="flex flex-col gap-1">
+            What you bought it for (₦), for each one
+            <input inputMode="decimal" value={eCost} onChange={(e) => setECost(e.target.value)} className={box} />
+            <span className="text-sm text-gray-500">
+              Changes only affect sales from now on. Sales you already recorded keep their old price and cost.
+            </span>
+          </label>
+          <label className="flex flex-col gap-1">
+            Warn me when it gets down to (optional)
+            <input inputMode="decimal" value={eAlert} onChange={(e) => setEAlert(e.target.value)} className={box} />
+          </label>
+
+          {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
+
+          <div className="flex gap-3">
+            <button type="submit" disabled={busy}
+              className="flex-1 rounded-lg bg-green-700 p-3 text-lg font-semibold text-white disabled:opacity-60">
+              {busy ? 'Saving…' : 'Save changes'}
+            </button>
+            <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-gray-400 px-4">
               Cancel
             </button>
           </div>
@@ -126,19 +216,24 @@ export default function ItemsScreen({ businessId, onBack }: { businessId: string
             const onHand = stock.get(item.id) ?? 0;
             const low = item.reorder_level !== null && onHand <= item.reorder_level;
             return (
-              <li key={item.id} className="rounded-lg border border-gray-300 p-3">
-                <div className="flex justify-between gap-3">
-                  <span className="font-semibold">{item.name}</span>
-                  <span>{formatNaira(item.sell_price_kobo)}</span>
-                </div>
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span className={low ? 'font-semibold text-red-700' : ''}>
-                    {onHand} {item.base_unit} in stock{low ? ' (low)' : ''}
+              <li key={item.id}>
+                <button type="button" onClick={() => startEdit(item)}
+                  className="w-full rounded-lg border border-gray-300 p-3 text-left">
+                  <span className="flex justify-between gap-3">
+                    <span className="font-semibold">{item.name}</span>
+                    <span>{formatNaira(item.sell_price_kobo)}</span>
                   </span>
-                  {item.cost_price_kobo === null && (
-                    <span className="text-amber-700">Cost price missing</span>
-                  )}
-                </div>
+                  <span className="flex justify-between text-sm text-gray-600">
+                    <span className={low ? 'font-semibold text-red-700' : ''}>
+                      {onHand} {item.base_unit} in stock{low ? ' (low)' : ''}
+                    </span>
+                    {item.cost_price_kobo === null ? (
+                      <span className="text-amber-700">Cost price missing. Tap to add</span>
+                    ) : (
+                      <span>cost {formatNaira(item.cost_price_kobo)}</span>
+                    )}
+                  </span>
+                </button>
               </li>
             );
           })}

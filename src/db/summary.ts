@@ -1,0 +1,90 @@
+import { db, todayLagos } from './db';
+import { stockOnHand } from './actions';
+import { formatNaira } from './money';
+import { periodRange, profitAndLoss, verdictFor, type ProfitReport, type Verdict } from './reports';
+import type { Kobo, Uuid } from './types';
+
+export interface LowStockItem {
+  itemId: Uuid;
+  name: string;
+  unit: string;
+  onHand: number;
+  reorderLevel: number;
+}
+
+/** Items at or below the warning level the owner set. Lowest stock first. */
+export async function lowStockItems(businessId: Uuid): Promise<LowStockItem[]> {
+  const [items, stock] = await Promise.all([
+    db.items.where('business_id').equals(businessId).toArray(),
+    stockOnHand(businessId),
+  ]);
+  return items
+    .filter((i) => !i.deleted_at && i.tracks_stock && i.reorder_level !== null)
+    .map((i) => ({
+      itemId: i.id,
+      name: i.name,
+      unit: i.base_unit,
+      onHand: stock.get(i.id) ?? 0,
+      reorderLevel: i.reorder_level as number,
+    }))
+    .filter((i) => i.onHand <= i.reorderLevel)
+    .sort((a, b) => a.onHand - b.onHand);
+}
+
+export interface DailySummary {
+  date: string;
+  report: ProfitReport;
+  verdict: Verdict;
+  newDebts: Kobo;            // sold today and not yet paid
+  lowStock: LowStockItem[];
+}
+
+export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
+  const date = todayLagos();
+  const { from, to } = periodRange('today', date);
+  const report = await profitAndLoss(businessId, from, to);
+
+  const sales = (
+    await db.sales.where('[business_id+occurred_on]').between([businessId, date], [businessId, date], true, true).toArray()
+  ).filter((s) => !s.deleted_at);
+  const paidOnThese = sales.length
+    ? (await db.payments.where('sale_id').anyOf(sales.map((s) => s.id)).toArray())
+        .filter((p) => !p.deleted_at)
+        .reduce((sum, p) => sum + p.amount_kobo, 0)
+    : 0;
+  const soldTotal = sales.reduce((sum, s) => sum + s.total_kobo, 0);
+
+  return {
+    date,
+    report,
+    verdict: verdictFor(report, 'today'),
+    newDebts: Math.max(0, soldTotal - paidOnThese),
+    lowStock: await lowStockItems(businessId),
+  };
+}
+
+/** Plain text the owner can send to themselves or a partner on WhatsApp. */
+export function summaryText(businessName: string, s: DailySummary): string {
+  const r = s.report;
+  const profitLine =
+    r.netProfit >= 0
+      ? `Profit today: ${formatNaira(r.netProfit)}${r.isEstimate ? ' (estimated)' : ''}`
+      : `Loss today: ${formatNaira(-r.netProfit)}${r.isEstimate ? ' (estimated)' : ''}`;
+  const lines = [
+    `Daily summary: ${businessName} (${s.date})`,
+    `Sold: ${formatNaira(r.sales)}`,
+    `Money received: ${formatNaira(r.cashIn)}`,
+    `New debts: ${formatNaira(s.newDebts)}`,
+    `Old debts collected: ${formatNaira(r.debtsCollected)}`,
+    profitLine,
+  ];
+  if (s.lowStock.length > 0) {
+    lines.push(`Running low: ${s.lowStock.map((i) => i.name).join(', ')}`);
+  }
+  lines.push('', 'Sent with BizBook');
+  return lines.join('\n');
+}
+
+export function whatsappShareLink(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

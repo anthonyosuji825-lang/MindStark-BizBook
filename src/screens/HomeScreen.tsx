@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
+import { hasPin } from '../db/pin';
 import { formatNaira } from '../db/money';
 import { periodRange, profitAndLoss, verdictFor, type ProfitReport } from '../db/reports';
 import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
+import { lowStockItems, type LowStockItem } from '../db/summary';
 import type { Business, Sale } from '../db/types';
 import { useLive } from '../lib/useBusinessData';
 
@@ -46,7 +47,7 @@ function syncMessage(s: SyncStatus | null): { text: string; tone: string } {
 }
 
 export default function HomeScreen({
-  business, email, onSell, onItems, onDebts, onExpenses, onProfit,
+  business, email, onSell, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
 }: {
   business: Business;
   email: string;
@@ -55,6 +56,8 @@ export default function HomeScreen({
   onDebts: () => void;
   onExpenses: () => void;
   onProfit: () => void;
+  onSummary: () => void;
+  onSettings: () => void;
 }) {
   const status = useSyncStatus();
   const sales = useLive<Sale[]>(
@@ -85,6 +88,9 @@ export default function HomeScreen({
     [business.id],
   );
 
+  const pinSet = useLive<boolean | null>(() => hasPin(), null, []);
+  const lowStock = useLive<LowStockItem[]>(() => lowStockItems(business.id), [], [business.id]);
+
   const today = todayLagos();
   const todayTotal = sales.filter((s) => s.occurred_on === today).reduce((sum, s) => sum + s.total_kobo, 0);
   const msg = syncMessage(status);
@@ -97,13 +103,33 @@ export default function HomeScreen({
           <h1 className="text-2xl font-bold">{business.name}</h1>
           <p className="text-sm text-gray-600">{email}</p>
         </div>
-        <button type="button" onClick={() => void supabase.auth.signOut()}
+        <button type="button" onClick={onSettings}
           className="rounded-lg border border-gray-400 px-3 py-2">
-          Sign out
+          Settings
         </button>
       </header>
 
       <p className={`rounded-lg p-3 text-lg ${msg.tone}`}>{msg.text}</p>
+
+      {pinSet === false && (
+        <button type="button" onClick={onSettings}
+          className="rounded-lg bg-amber-100 p-3 text-left text-amber-900">
+          <span className="block font-semibold">Protect your books with a PIN</span>
+          <span className="block text-sm">Tap here to set one. It takes 10 seconds.</span>
+        </button>
+      )}
+
+      {lowStock.length > 0 && (
+        <button type="button" onClick={onItems}
+          className="rounded-lg bg-red-100 p-3 text-left text-red-900">
+          <span className="block font-semibold">
+            {lowStock.length} {lowStock.length === 1 ? 'item is' : 'items are'} running low
+          </span>
+          <span className="block text-sm">
+            {lowStock.slice(0, 3).map((i) => i.name).join(', ')}{lowStock.length > 3 ? '…' : ''}
+          </span>
+        </button>
+      )}
 
       {verdict && (
         <button type="button" onClick={onProfit}
@@ -144,6 +170,10 @@ export default function HomeScreen({
         <button type="button" onClick={onProfit}
           className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
           Profit and loss
+        </button>
+        <button type="button" onClick={onSummary}
+          className="col-span-2 rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
+          Today's summary
         </button>
       </div>
 
