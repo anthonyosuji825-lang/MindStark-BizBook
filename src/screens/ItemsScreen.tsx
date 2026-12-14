@@ -7,7 +7,7 @@ import { koboToInput, useItems, useStock } from '../lib/useBusinessData';
 
 const UNITS = ['piece', 'carton', 'pack', 'bag', 'bottle', 'kg', 'litre', 'dozen'];
 
-const box = 'rounded-lg border border-gray-400 p-3 text-lg';
+const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
 
 export default function ItemsScreen({
   businessId, onBack, onRestock, onLost,
@@ -103,10 +103,10 @@ export default function ItemsScreen({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Items and stock</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
@@ -114,22 +114,22 @@ export default function ItemsScreen({
       {!adding && !editing && (
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={() => setAdding(true)}
-            className="rounded-lg bg-green-700 p-4 text-lg font-semibold text-white">
+            className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">
             Add an item
           </button>
           <button type="button" onClick={onRestock}
-            className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
+            className="rounded-2xl border border-[#14653A] bg-white p-4 text-lg font-semibold text-green-800">
             Restock
           </button>
           <button type="button" onClick={onLost}
-            className="col-span-2 rounded-lg border border-red-700 p-3 text-lg font-semibold text-red-800">
+            className="col-span-2 rounded-2xl border border-red-700 bg-white p-3 text-lg font-semibold text-red-800">
             Lost stock (expired, damaged, missing)
           </button>
         </div>
       )}
 
       {adding && (
-        <form onSubmit={submitAdd} className="flex flex-col gap-3 rounded-lg border border-gray-300 p-4">
+        <form onSubmit={submitAdd} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
           <label className="flex flex-col gap-1">
             Item name
             <input required value={name} onChange={(e) => setName(e.target.value)} className={box} />
@@ -157,14 +157,14 @@ export default function ItemsScreen({
             <input inputMode="decimal" value={alertAt} onChange={(e) => setAlertAt(e.target.value)} className={box} />
           </label>
 
-          {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
+          {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
           <div className="flex gap-3">
             <button type="submit" disabled={busy}
-              className="flex-1 rounded-lg bg-green-700 p-3 text-lg font-semibold text-white disabled:opacity-60">
+              className="flex-1 rounded-2xl bg-[#14653A] p-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? 'Saving…' : 'Save item'}
             </button>
-            <button type="button" onClick={resetAdd} className="rounded-lg border border-gray-400 px-4">
+            <button type="button" onClick={resetAdd} className="rounded-xl border border-[#B9C6B8] bg-white px-4">
               Cancel
             </button>
           </div>
@@ -172,7 +172,7 @@ export default function ItemsScreen({
       )}
 
       {editing && (
-        <form onSubmit={submitEdit} className="flex flex-col gap-3 rounded-lg border border-green-700 p-4">
+        <form onSubmit={submitEdit} className="flex flex-col gap-3 rounded-2xl border border-[#14653A] bg-white p-4">
           <h2 className="text-lg font-semibold">Change {editing.name}</h2>
           <label className="flex flex-col gap-1">
             Item name
@@ -194,14 +194,14 @@ export default function ItemsScreen({
             <input inputMode="decimal" value={eAlert} onChange={(e) => setEAlert(e.target.value)} className={box} />
           </label>
 
-          {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
+          {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
           <div className="flex gap-3">
             <button type="submit" disabled={busy}
-              className="flex-1 rounded-lg bg-green-700 p-3 text-lg font-semibold text-white disabled:opacity-60">
+              className="flex-1 rounded-2xl bg-[#14653A] p-3 text-lg font-semibold text-white disabled:opacity-60">
               {busy ? 'Saving…' : 'Save changes'}
             </button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-gray-400 px-4">
+            <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-[#B9C6B8] bg-white px-4">
               Cancel
             </button>
           </div>
@@ -218,7 +218,7 @@ export default function ItemsScreen({
             return (
               <li key={item.id}>
                 <button type="button" onClick={() => startEdit(item)}
-                  className="w-full rounded-lg border border-gray-300 p-3 text-left">
+                  className="w-full rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
                   <span className="flex justify-between gap-3">
                     <span className="font-semibold">{item.name}</span>
                     <span>{formatNaira(item.sell_price_kobo)}</span>

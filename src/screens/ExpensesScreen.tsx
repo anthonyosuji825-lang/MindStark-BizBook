@@ -78,10 +78,10 @@ export default function ExpensesScreen({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6 pb-10">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Expenses</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
@@ -93,7 +93,7 @@ export default function ExpensesScreen({
           autoFocus
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          className="rounded-lg border border-gray-400 p-4 text-3xl font-bold"
+          className="rounded-xl border border-[#B9C6B8] bg-white p-4 text-3xl font-bold"
         />
       </label>
 
@@ -101,31 +101,31 @@ export default function ExpensesScreen({
       <div className="grid grid-cols-2 gap-2">
         {categories.map((c) => (
           <button key={c} type="button" onClick={() => void save(c)}
-            className="rounded-lg border border-green-700 p-4 text-left font-semibold text-green-900 active:bg-green-100">
+            className="rounded-2xl border border-[#D5DED3] bg-white p-4 text-left font-semibold text-green-900 active:bg-green-100">
             {c}
           </button>
         ))}
         <button type="button" onClick={() => setOtherOpen(true)}
-          className="rounded-lg border border-gray-400 p-4 text-left font-semibold">
+          className="rounded-xl border border-[#B9C6B8] bg-white p-4 text-left font-semibold">
           Something else…
         </button>
       </div>
 
       {otherOpen && (
-        <div className="flex flex-col gap-2 rounded-lg border border-gray-300 p-3">
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#D5DED3] bg-white p-3">
           <input placeholder="What was it for?" value={otherName} onChange={(e) => setOtherName(e.target.value)}
-            className="rounded-lg border border-gray-400 p-3 text-lg" />
+            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
           <button type="button" onClick={() => void save(otherName)}
-            className="rounded-lg bg-green-700 p-3 font-semibold text-white">
+            className="rounded-2xl bg-[#14653A] p-3 font-semibold text-white">
             Save expense
           </button>
         </div>
       )}
 
-      {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
-      {note && <p className="rounded-lg bg-green-100 p-3 text-green-900">{note}</p>}
+      {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
+      {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
       {saved && (
-        <p className="flex items-center justify-between rounded-lg bg-green-100 p-3 text-green-900">
+        <p className="flex items-center justify-between rounded-2xl bg-green-100 p-3 text-green-900">
           <span>Saved {formatNaira(saved.amount_kobo)}: {saved.category}</span>
           <button type="button" onClick={() => void undo(saved)} className="font-semibold underline">
             Undo
@@ -134,7 +134,7 @@ export default function ExpensesScreen({
       )}
 
       <button type="button" onClick={() => void tookForMyself()}
-        className="rounded-lg border border-gray-400 p-3 text-left">
+        className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-left">
         I took this money or goods for myself
         <span className="block text-sm text-gray-500">Not an expense. It will not reduce your profit.</span>
       </button>
@@ -146,7 +146,7 @@ export default function ExpensesScreen({
         ) : (
           <ul className="flex flex-col gap-2">
             {recent.map((e) => (
-              <li key={e.id} className="flex items-center justify-between rounded-lg border border-gray-300 p-3">
+              <li key={e.id} className="flex items-center justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
                 <span>
                   <span className="block">{e.category}</span>
                   <span className="block text-sm text-gray-500">{e.occurred_on}</span>

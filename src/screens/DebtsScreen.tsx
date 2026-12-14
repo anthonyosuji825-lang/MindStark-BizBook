@@ -55,17 +55,17 @@ export default function DebtsScreen({
   const totalOwed = owing.reduce((sum, c) => sum + (balances.get(c.id) ?? 0), 0);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Who owes me</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
 
-      <section className="rounded-lg border border-gray-300 p-4">
+      <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
         <p className="text-gray-600">Total owed to you</p>
-        <p className="text-4xl font-bold text-amber-800">{formatNaira(totalOwed)}</p>
+        <p className="text-4xl font-extrabold text-amber-800">{formatNaira(totalOwed)}</p>
       </section>
 
       {owing.length === 0 ? (
@@ -75,7 +75,7 @@ export default function DebtsScreen({
           {owing.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => setSelectedId(c.id)}
-                className="flex w-full justify-between rounded-lg border border-gray-400 p-4 text-left text-lg">
+                className="flex w-full justify-between rounded-xl border border-[#B9C6B8] bg-white p-4 text-left text-lg">
                 <span className="font-semibold">{c.name}</span>
                 <span className="font-semibold text-amber-800">{formatNaira(balances.get(c.id) ?? 0)}</span>
               </button>
@@ -91,7 +91,7 @@ export default function DebtsScreen({
             {paidUp.map((c) => (
               <li key={c.id}>
                 <button type="button" onClick={() => setSelectedId(c.id)}
-                  className="w-full rounded-lg border border-gray-300 p-3 text-left text-gray-700">
+                  className="w-full rounded-2xl border border-[#D5DED3] bg-white p-3 text-left text-gray-700">
                   {c.name}
                 </button>
               </li>
@@ -182,26 +182,26 @@ function CustomerDetail({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6 pb-10">
-      <header className="flex items-center justify-between gap-3">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">{customer.name}</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
 
-      <section className="rounded-lg border border-gray-300 p-4">
+      <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
         <p className="text-gray-600">{balance > 0 ? 'Owes you' : 'Owes you nothing'}</p>
-        <p className={`text-4xl font-bold ${balance > 0 ? 'text-amber-800' : 'text-green-800'}`}>
+        <p className={`text-4xl font-extrabold ${balance > 0 ? 'text-amber-800' : 'text-green-800'}`}>
           {formatNaira(Math.max(balance, 0))}
         </p>
       </section>
 
-      {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
-      {note && <p className="rounded-lg bg-green-100 p-3 text-green-900">{note}</p>}
+      {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
+      {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
 
       {balance > 0 && (
-        <section className="flex flex-col gap-3 rounded-lg border border-gray-300 p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
           <h2 className="text-lg font-semibold">Remind on WhatsApp</h2>
           {customer.phone && link ? (
             <a
@@ -209,7 +209,7 @@ function CustomerDetail({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => void logReminder(businessId, customer.id, message)}
-              className="rounded-lg bg-green-700 p-4 text-center text-lg font-semibold text-white"
+              className="rounded-2xl bg-[#14653A] p-4 text-center text-lg font-semibold text-white"
             >
               Send reminder
             </a>
@@ -223,11 +223,11 @@ function CustomerDetail({
                 placeholder="e.g. 0803 123 4567"
                 value={phoneText}
                 onChange={(e) => setPhoneText(e.target.value)}
-                className="rounded-lg border border-gray-400 p-3 text-lg"
+                className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
               />
               <button type="button" disabled={busy}
                 onClick={() => void run(() => updateCustomerPhone(customer, phoneText), 'Phone number saved.')}
-                className="rounded-lg border border-green-700 p-3 font-semibold text-green-800">
+                className="rounded-2xl border border-[#14653A] bg-white p-3 font-semibold text-green-800">
                 Save number
               </button>
             </>
@@ -236,14 +236,14 @@ function CustomerDetail({
       )}
 
       {balance > 0 && (
-        <section className="flex flex-col gap-3 rounded-lg border border-gray-300 p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
           <h2 className="text-lg font-semibold">They paid me</h2>
           <input
             inputMode="decimal"
             placeholder="Amount (₦)"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="rounded-lg border border-gray-400 p-3 text-lg"
+            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
           />
           <button type="button" onClick={() => setAmount(koboToInput(balance))} className="text-left text-green-800 underline">
             Paid everything ({formatNaira(balance)})
@@ -251,13 +251,13 @@ function CustomerDetail({
           <div className="grid grid-cols-3 gap-2">
             {METHODS.map((m) => (
               <button key={m.key} type="button" onClick={() => setMethod(m.key)}
-                className={`rounded-lg border p-2 ${method === m.key ? 'border-green-700 bg-green-100 font-semibold' : 'border-gray-400'}`}>
+                className={`min-h-11 rounded-xl border p-2 ${method === m.key ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
                 {m.label}
               </button>
             ))}
           </div>
           <button type="button" disabled={busy} onClick={payNow}
-            className="rounded-lg bg-green-700 p-4 text-lg font-semibold text-white disabled:opacity-60">
+            className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white disabled:opacity-60">
             Save payment
           </button>
         </section>
@@ -270,7 +270,7 @@ function CustomerDetail({
         ) : (
           <ul className="flex flex-col gap-2">
             {history.map((h) => (
-              <li key={h.id} className="flex justify-between rounded-lg border border-gray-300 p-3">
+              <li key={h.id} className="flex justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
                 <span>
                   <span className="block">{KIND_LABEL[h.kind]}</span>
                   <span className="block text-sm text-gray-500">{h.date}</span>
@@ -291,20 +291,20 @@ function CustomerDetail({
               Give up on this debt…
             </button>
           ) : (
-            <div className="flex flex-col gap-3 rounded-lg border border-red-300 p-4">
+            <div className="flex flex-col gap-3 rounded-2xl border border-red-300 bg-white p-4">
               <p className="font-semibold text-red-800">
                 This counts as a loss in your profit report. Only do it if you will not collect it.
               </p>
               <input inputMode="decimal" value={woAmount} onChange={(e) => setWoAmount(e.target.value)}
-                className="rounded-lg border border-gray-400 p-3 text-lg" />
+                className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
               <input placeholder="Why? (optional)" value={woReason} onChange={(e) => setWoReason(e.target.value)}
-                className="rounded-lg border border-gray-400 p-3 text-lg" />
+                className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
               <div className="flex gap-2">
                 <button type="button" disabled={busy} onClick={writeOff}
-                  className="flex-1 rounded-lg bg-red-700 p-3 font-semibold text-white disabled:opacity-60">
+                  className="flex-1 rounded-2xl bg-red-700 p-3 font-semibold text-white disabled:opacity-60">
                   Write it off
                 </button>
-                <button type="button" onClick={() => setShowWriteOff(false)} className="rounded-lg border border-gray-400 px-4">
+                <button type="button" onClick={() => setShowWriteOff(false)} className="rounded-xl border border-[#B9C6B8] bg-white px-4">
                   Cancel
                 </button>
               </div>
