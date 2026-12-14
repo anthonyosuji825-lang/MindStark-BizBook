@@ -9,12 +9,6 @@ import { lowStockItems, type LowStockItem } from '../db/summary';
 import type { Business, Sale } from '../db/types';
 import { useLive } from '../lib/useBusinessData';
 
-const TONE = {
-  good: 'bg-green-100 text-green-900',
-  bad: 'bg-red-100 text-red-900',
-  neutral: 'bg-gray-100 text-gray-800',
-} as const;
-
 function useSyncStatus(): SyncStatus | null {
   const [status, setStatus] = useState<SyncStatus | null>(null);
   useEffect(() => subscribeSyncStatus(setStatus), []);
@@ -97,23 +91,45 @@ export default function HomeScreen({
   const verdict = week ? verdictFor(week, 'week') : null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-5 p-6">
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{business.name}</h1>
-          <p className="text-sm text-gray-600">{email}</p>
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col">
+      <header className="flex flex-col gap-4 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-xl font-extrabold">{business.name}</h1>
+            <p className="truncate text-sm text-[#C4E3CF]">{email}</p>
+          </div>
+          <button type="button" onClick={onSettings} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
+            Settings
+          </button>
         </div>
-        <button type="button" onClick={onSettings}
-          className="rounded-lg border border-gray-400 px-3 py-2">
-          Settings
-        </button>
+
+        {msg.text && <p className={`self-start rounded-lg px-3 py-1 text-sm ${msg.tone}`}>{msg.text}</p>}
+
+        {verdict && (
+          <button type="button" onClick={onProfit} className="text-left">
+            <span className={`block text-3xl font-extrabold leading-tight ${verdict.tone === 'bad' ? 'text-[#FFB4A8]' : ''}`}>
+              {verdict.headline}
+            </span>
+            <span className="mt-1 block text-sm text-[#C4E3CF] underline">See profit and loss</span>
+          </button>
+        )}
+
+        <div className="grid grid-cols-2 gap-3 border-t border-[#3F7A58] pt-3">
+          <div>
+            <p className="text-sm text-[#C4E3CF]">Sold today</p>
+            <p className="text-2xl font-semibold">{formatNaira(todayTotal)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-[#C4E3CF]">Owed to you</p>
+            <p className="text-2xl font-semibold text-[#FFD27A]">{formatNaira(totalOwed)}</p>
+          </div>
+        </div>
       </header>
 
-      <p className={`rounded-lg p-3 text-lg ${msg.tone}`}>{msg.text}</p>
-
+      <div className="flex flex-1 flex-col gap-3 p-5">
       {pinSet === false && (
         <button type="button" onClick={onSettings}
-          className="rounded-lg bg-amber-100 p-3 text-left text-amber-900">
+          className="rounded-2xl bg-[#FFE9BD] p-3 text-left text-amber-900">
           <span className="block font-semibold">Protect your books with a PIN</span>
           <span className="block text-sm">Tap here to set one. It takes 10 seconds.</span>
         </button>
@@ -121,7 +137,7 @@ export default function HomeScreen({
 
       {lowStock.length > 0 && (
         <button type="button" onClick={onItems}
-          className="rounded-lg bg-red-100 p-3 text-left text-red-900">
+          className="rounded-2xl bg-red-100 p-3 text-left text-red-900">
           <span className="block font-semibold">
             {lowStock.length} {lowStock.length === 1 ? 'item is' : 'items are'} running low
           </span>
@@ -131,60 +147,37 @@ export default function HomeScreen({
         </button>
       )}
 
-      {verdict && (
-        <button type="button" onClick={onProfit}
-          className={`rounded-lg p-4 text-left ${TONE[verdict.tone]}`}>
-          <span className="block text-xl font-bold">{verdict.headline}</span>
-          <span className="mt-1 block text-sm underline">See profit and loss</span>
-        </button>
-      )}
-
-      <div className="grid grid-cols-2 gap-3">
-        <section className="rounded-lg border border-gray-300 p-4">
-          <p className="text-gray-600">Sold today</p>
-          <p className="text-2xl font-bold">{formatNaira(todayTotal)}</p>
-        </section>
-        <section className="rounded-lg border border-gray-300 p-4">
-          <p className="text-gray-600">Owed to you</p>
-          <p className="text-2xl font-bold text-amber-800">{formatNaira(totalOwed)}</p>
-        </section>
-      </div>
-
-      <button type="button" onClick={onSell}
-        className="rounded-lg bg-green-700 p-5 text-2xl font-semibold text-white">
-        New sale
-      </button>
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={onExpenses}
-          className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
-          Expenses
-        </button>
-        <button type="button" onClick={onDebts}
-          className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
-          Who owes me
-        </button>
-        <button type="button" onClick={onItems}
-          className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
-          Items and stock
-        </button>
-        <button type="button" onClick={onProfit}
-          className="rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
-          Profit and loss
-        </button>
-        <button type="button" onClick={onSummary}
-          className="col-span-2 rounded-lg border border-green-700 p-4 text-lg font-semibold text-green-800">
-          Today's summary
-        </button>
-      </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={onExpenses} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+            <span className="block font-semibold">Expenses</span>
+            <span className="block text-sm text-[#55645A]">Record spending</span>
+          </button>
+          <button type="button" onClick={onDebts} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+            <span className="block font-semibold">Who owes me</span>
+            <span className="block text-sm text-[#55645A]">Debts and reminders</span>
+          </button>
+          <button type="button" onClick={onItems} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+            <span className="block font-semibold">Items and stock</span>
+            <span className="block text-sm text-[#55645A]">Prices and quantities</span>
+          </button>
+          <button type="button" onClick={onProfit} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+            <span className="block font-semibold">Profit and loss</span>
+            <span className="block text-sm text-[#55645A]">See the details</span>
+          </button>
+          <button type="button" onClick={onSummary} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left col-span-2">
+            <span className="block font-semibold">Today's summary</span>
+            <span className="block text-sm text-[#55645A]">The day at a glance</span>
+          </button>
+        </div>
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Recent sales</h2>
         {sales.length === 0 ? (
           <p className="text-gray-600">No sales yet.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col">
             {sales.map((s) => (
-              <li key={s.id} className="flex justify-between rounded-lg border border-gray-300 p-3">
+              <li key={s.id} className="flex justify-between border-b border-[#D5DED3] py-2">
                 <span>{new Date(s.created_at).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</span>
                 <span className="font-semibold">{formatNaira(s.total_kobo)}</span>
               </li>
@@ -196,6 +189,14 @@ export default function HomeScreen({
       <button type="button" onClick={() => requestSync(0)} className="text-green-800 underline">
         Sync now
       </button>
+      </div>
+
+      <div className="sticky bottom-0 bg-[#F2F5F0] px-5 py-3">
+        <button type="button" onClick={onSell}
+          className="w-full rounded-2xl bg-[#14653A] p-4 text-xl font-extrabold text-white">
+          New sale
+        </button>
+      </div>
     </main>
   );
 }

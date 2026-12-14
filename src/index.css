@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: Figtree, system-ui, sans-serif;
+}
+
+body {
+  background: #F2F5F0;
+  color: #132019;
+}
