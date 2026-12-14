@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SettingsExtras from '../components/SettingsExtras';
 import { clearPin, hasPin, isValidPin, setPin, verifyPin } from '../db/pin';
 import type { Business } from '../db/types';
 import { BUSINESS_TYPES } from '../lib/businessTypes';
@@ -62,7 +63,7 @@ export default function SettingsScreen({
       }
       await setPin(next);
       reset('menu');
-      setNote('PIN saved. The app locks after 2 minutes without use.');
+      setNote('PIN saved. The app locks when left unused.');
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -90,7 +91,7 @@ export default function SettingsScreen({
       <section className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
         <h2 className="text-lg font-semibold">PIN lock</h2>
         <p className="text-sm text-gray-600">
-          Keeps staff and family from browsing your books on this phone. It locks after 2 minutes without use.
+          Keeps staff and family from browsing your books on this phone. It locks when the app is left unused.
         </p>
 
         {mode === 'menu' && (
@@ -149,6 +150,8 @@ export default function SettingsScreen({
           </div>
         )}
       </section>
+
+      <SettingsExtras business={business} />
 
       <button type="button" onClick={() => void signOutAndClearPin()}
         className="rounded-2xl border border-red-700 bg-white p-4 text-lg font-semibold text-red-800">

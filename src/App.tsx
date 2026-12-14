@@ -10,6 +10,7 @@ import { BottomNav, SideNav, type View } from './components/Nav';
 import BusinessScreen from './screens/BusinessScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import { signOutAndClearPin } from './lib/session';
+import { getPref } from './lib/prefs';
 import { useAutoLock } from './lib/useAutoLock';
 import AuthScreen from './screens/AuthScreen';
 import DebtsScreen from './screens/DebtsScreen';
@@ -71,7 +72,7 @@ function PinGate({ children }: { children: ReactNode }) {
       if (has) setLocked(true);
     });
   }, []);
-  useAutoLock(ready && !locked, lockIfPinSet);
+  useAutoLock(ready && !locked, lockIfPinSet, Number(getPref('lockMinutes', '2')) * 60_000);
 
   if (!ready) return <Splash text="Opening your books…" />;
   return (

@@ -1,3 +1,4 @@
+import Picker from '../components/Picker';
 import { useState } from 'react';
 import Dexie from 'dexie';
 import { db } from '../db/db';
@@ -79,14 +80,8 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
         <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">You have no items yet.</p>
       ) : (
         <>
-          <label className="flex flex-col gap-1 text-lg">
-            Which item?
-            <select value={itemId} onChange={(e) => { setItemId(e.target.value); setError(null); setNote(null); }}
-              className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
-              <option value="">— pick an item —</option>
-              {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-            </select>
-          </label>
+          <Picker label="Which item?" placeholder="Pick an item" value={itemId} options={items}
+            onPick={(id) => { setItemId(id); setError(null); setNote(null); }} />
 
           {item && (
             <>

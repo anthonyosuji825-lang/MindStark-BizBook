@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import Logo from '../components/Logo';
 import { db, saveRow, stamp } from '../db/db';
 import type { Business, Member } from '../db/types';
-import { BUSINESS_TYPES } from '../lib/businessTypes';
+import TypeCards from '../components/TypeCards';
+import { templateKey, typeIcon, typeLabel } from '../lib/businessTypes';
 
-const label = (key: string) => BUSINESS_TYPES.find((t) => t.key === key)?.label ?? key;
 
 export default function BusinessScreen({ businesses, current, member, onSwitch }: {
   businesses: Business[]; current: Business; member: Member; onSwitch: (id: string) => void;
@@ -14,9 +14,12 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
   const [type, setType] = useState('');
   const [error, setError] = useState('');
 
+  const [newType, setNewType] = useState<string | null>(null);
+
   async function changeType(next: string) {
     await db.transaction('rw', [db.businesses, db.outbox], () =>
-      saveRow('businesses', { ...current, business_type: next, template_keys: [next] }));
+      saveRow('businesses', { ...current, business_type: next, template_keys: [templateKey(next)] }));
+    setNewType(null);
   }
 
   async function add(e: FormEvent) {
@@ -27,7 +30,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
       // Business first, then the owner record, so the server finds the parent row.
       await db.transaction('rw', [db.businesses, db.members, db.outbox, db.meta], async () => {
         const business = await saveRow('businesses', await stamp<Business>(null, {
-          name: name.trim(), business_type: type, template_keys: [type],
+          name: name.trim(), business_type: type.trim(), template_keys: [templateKey(type)],
           phone: null, address: null, currency: 'NGN', language: 'en',
         }));
         await saveRow('members', await stamp<Member>(business.id, {
@@ -41,7 +44,6 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
     }
   }
 
-  const options = BUSINESS_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-5 pb-10 lg:max-w-3xl lg:p-8">
@@ -58,7 +60,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
               <Logo business={b} />
               <span className="flex-1">
                 <span className="block font-semibold">{b.name}</span>
-                <span className="block text-sm text-[#55645A]">{label(b.business_type)}</span>
+                <span className="block text-sm text-[#55645A]">{typeIcon(b.business_type)} {typeLabel(b.business_type)}</span>
               </span>
               {b.id === current.id && <span className="text-sm font-semibold">Current</span>}
             </button>
@@ -67,12 +69,19 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
       </ul>
 
       {member.role === 'owner' && (
-        <label className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
-          Business type for {current.name}
-          <select value={current.business_type} onChange={(e) => void changeType(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
-            {options}
-          </select>
-        </label>
+        newType === null ? (
+        <button type="button" onClick={() => setNewType(current.business_type)}
+          className="min-h-12 rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+          Change the type of {current.name}
+        </button>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <TypeCards value={newType} onChange={setNewType} />
+          <button type="button" onClick={() => void changeType(newType.trim())}
+            className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">Save type</button>
+          <button type="button" onClick={() => setNewType(null)} className="min-h-11 underline">Cancel</button>
+        </div>
+      )
       )}
 
       {!adding ? (
@@ -83,13 +92,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
             Business name
             <input value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
           </label>
-          <label className="flex flex-col gap-1">
-            Business type
-            <select value={type} onChange={(e) => setType(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
-              <option value="">Pick one</option>
-              {options}
-            </select>
-          </label>
+          <TypeCards value={type} onChange={setType} />
           {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
           <button type="submit" className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">Save business</button>
           <button type="button" onClick={() => setAdding(false)} className="min-h-11 underline">Cancel</button>

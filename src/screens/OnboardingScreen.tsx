@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { db, saveRow, stamp } from '../db/db';
 import type { Business, Member } from '../db/types';
-import { BUSINESS_TYPES, type BusinessTypeKey } from '../lib/businessTypes';
+import TypeCards from '../components/TypeCards';
+import { templateKey } from '../lib/businessTypes';
 
 export default function OnboardingScreen({ userId }: { userId: string }) {
   const [businessName, setBusinessName] = useState('');
   const [ownerName, setOwnerName] = useState('');
-  const [type, setType] = useState<BusinessTypeKey | null>(null);
+  const [type, setType] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,8 +26,8 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
           'businesses',
           await stamp<Business>(null, {
             name: businessName.trim(),
-            business_type: type,
-            template_keys: [type],
+            business_type: type.trim(),
+            template_keys: [templateKey(type)],
             phone: null,
             address: null,
             currency: 'NGN',
@@ -76,23 +77,7 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
           />
         </label>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-lg">What do you sell?</legend>
-          {BUSINESS_TYPES.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setType(t.key)}
-              className={`rounded-xl border p-3 text-left text-lg ${
-                type === t.key
-                  ? 'border-[#14653A] bg-green-100 font-semibold'
-                  : 'border-[#B9C6B8] bg-white'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </fieldset>
+        <TypeCards value={type} onChange={setType} />
 
         {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 

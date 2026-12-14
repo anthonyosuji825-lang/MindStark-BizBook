@@ -1,3 +1,4 @@
+import Picker from '../components/Picker';
 import { useMemo, useState } from 'react';
 import { addCustomer, recordSale } from '../db/actions';
 import { formatNaira, lineTotal, nairaToKobo } from '../db/money';
@@ -226,14 +227,8 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
           </fieldset>
 
           <section className="flex flex-col gap-2">
-            <label className="flex flex-col gap-1">
-              Customer {mode === 'paid' ? '(optional)' : '(required)'}
-              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}
-                className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
-                <option value="">— none —</option>
-                {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
+            <Picker label={`Customer ${mode === 'paid' ? '(optional)' : '(required)'}`} placeholder="Choose a customer"
+              value={customerId} options={customers} onPick={setCustomerId} />
             {!newCustomer ? (
               <button type="button" onClick={() => setNewCustomer(true)} className="text-left text-green-800 underline">
                 + New customer

@@ -8,3 +8,32 @@ body {
   background: #F2F5F0;
   color: #132019;
 }
+
+/* Dark mode */
+html.dark body { background: #101712; color: #E7EFE8; }
+html.dark .bg-\[\#F2F5F0\] { background-color: #101712; }
+html.dark .bg-white { background-color: #18221C; }
+html.dark .border-\[\#D5DED3\],
+html.dark .border-\[\#B9C6B8\] { border-color: #33453A; }
+html.dark .text-\[\#55645A\],
+html.dark .text-gray-500,
+html.dark .text-gray-600,
+html.dark .text-gray-700 { color: #A3B3A8; }
+html.dark .text-black,
+html.dark .text-\[\#0F4A2C\] { color: #E7EFE8; }
+html.dark .text-green-800,
+html.dark .text-green-900 { color: #8FD6AC; }
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-\[\#5C3A00\] { color: #FFD27A; }
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-red-900 { color: #FFB4A8; }
+html.dark .bg-\[\#DDF0E2\],
+html.dark .bg-green-100 { background-color: #1F4A33; }
+html.dark .bg-amber-100,
+html.dark .bg-\[\#FFE9BD\] { background-color: #3D3015; }
+html.dark .bg-red-100 { background-color: #42201C; }
+html.dark .bg-gray-100,
+html.dark .bg-blue-100 { background-color: #26332B; color: #E7EFE8; }

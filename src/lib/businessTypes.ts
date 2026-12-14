@@ -12,3 +12,14 @@ export const BUSINESS_TYPES = [
 ] as const;
 
 export type BusinessTypeKey = (typeof BUSINESS_TYPES)[number]['key'];
+export const TYPE_ICONS: Record<string, string> = {
+  provision_store: '🛒', barbing_salon: '💈', hair_salon: '💇', laundry: '🧺', electrical_appliances: '🔌',
+  phone_accessories: '📱', tailor: '🧵', boutique: '👗', other: '✨',
+};
+
+const isListed = (key: string) => BUSINESS_TYPES.some((t) => t.key === key);
+
+/** The built-in template to use. A type the trader typed themselves uses "other". */
+export const templateKey = (type: string) => (isListed(type) ? type : 'other');
+export const typeLabel = (type: string) => BUSINESS_TYPES.find((t) => t.key === type)?.label ?? type;
+export const typeIcon = (type: string) => TYPE_ICONS[templateKey(type)];

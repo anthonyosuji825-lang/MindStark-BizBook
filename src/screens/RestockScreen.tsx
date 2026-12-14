@@ -1,3 +1,4 @@
+import Picker from '../components/Picker';
 import { useState } from 'react';
 import Dexie from 'dexie';
 import { db } from '../db/db';
@@ -147,14 +148,7 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
         <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">Add your items first, then come back to restock.</p>
       ) : (
         <>
-          <label className="flex flex-col gap-1 text-lg">
-            What did you buy?
-            <select value={itemId} onChange={(e) => pickItem(e.target.value)}
-              className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
-              <option value="">— pick an item —</option>
-              {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-            </select>
-          </label>
+          <Picker label="What did you buy?" placeholder="Pick an item" value={itemId} options={items} onPick={pickItem} />
 
           {item && (
             <>
