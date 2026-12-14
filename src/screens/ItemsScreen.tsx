@@ -23,6 +23,7 @@ export default function ItemsScreen({
   // add form
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
+  const [kind, setKind] = useState<'product' | 'service'>('product');
   const [unit, setUnit] = useState('piece');
   const [sellPrice, setSellPrice] = useState('');
   const [costPrice, setCostPrice] = useState('');
@@ -60,16 +61,17 @@ export default function ItemsScreen({
     const cost = costPrice.trim() === '' ? null : nairaToKobo(costPrice);
     if (sell === null) return setError('Enter the selling price as a number, for example 1500.');
     if (costPrice.trim() !== '' && cost === null) return setError('Enter the cost price as a number, or leave it empty.');
-    const opening = qty.trim() === '' ? 0 : Number(qty);
+    const service = kind === 'service';
+    const opening = service || qty.trim() === '' ? 0 : Number(qty);
     if (Number.isNaN(opening) || opening < 0) return setError('Enter how many you have as a number.');
-    const reorder = alertAt.trim() === '' ? null : Number(alertAt);
+    const reorder = service || alertAt.trim() === '' ? null : Number(alertAt);
     if (reorder !== null && Number.isNaN(reorder)) return setError('Enter the low-stock number as a digit.');
 
     setBusy(true);
     setError(null);
     try {
       await addItem(businessId, {
-        name, base_unit: unit, sell_price_kobo: sell, cost_price_kobo: cost,
+        name, kind, base_unit: service ? 'job' : unit, sell_price_kobo: sell, cost_price_kobo: cost,
         opening_qty: opening, reorder_level: reorder,
       });
       resetAdd();
@@ -130,32 +132,40 @@ export default function ItemsScreen({
 
       {adding && (
         <form onSubmit={submitAdd} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+          <div className="grid grid-cols-2 gap-2">
+            {(['product', 'service'] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
+                className={`min-h-11 rounded-xl border ${kind === k ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#B9C6B8] bg-white'}`}>
+                {k === 'product' ? 'Product' : 'Service'}
+              </button>
+            ))}
+          </div>
           <label className="flex flex-col gap-1">
             Item name
             <input required value={name} onChange={(e) => setName(e.target.value)} className={box} />
           </label>
-          <label className="flex flex-col gap-1">
+          {kind === 'product' && (<label className="flex flex-col gap-1">
             You sell it by the
             <input list="units" value={unit} onChange={(e) => setUnit(e.target.value)} className={box} />
             <datalist id="units">{UNITS.map((u) => <option key={u} value={u} />)}</datalist>
-          </label>
+          </label>)}
           <label className="flex flex-col gap-1">
             Selling price (₦)
             <input required inputMode="decimal" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} className={box} />
           </label>
-          <label className="flex flex-col gap-1">
+          {kind === 'product' && (<label className="flex flex-col gap-1">
             What you bought it for (₦), for each one
             <input inputMode="decimal" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} className={box} />
             <span className="text-sm text-gray-500">Needed to show your real profit. You can add it later.</span>
-          </label>
-          <label className="flex flex-col gap-1">
+          </label>)}
+          {kind === 'product' && (<label className="flex flex-col gap-1">
             How many do you have now?
             <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} className={box} />
-          </label>
-          <label className="flex flex-col gap-1">
+          </label>)}
+          {kind === 'product' && (<label className="flex flex-col gap-1">
             Warn me when it gets down to (optional)
             <input inputMode="decimal" value={alertAt} onChange={(e) => setAlertAt(e.target.value)} className={box} />
-          </label>
+          </label>)}
 
           {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
@@ -182,17 +192,17 @@ export default function ItemsScreen({
             Selling price (₦)
             <input required inputMode="decimal" value={eSell} onChange={(e) => setESell(e.target.value)} className={box} />
           </label>
-          <label className="flex flex-col gap-1">
+          {editing.tracks_stock && (<label className="flex flex-col gap-1">
             What you bought it for (₦), for each one
             <input inputMode="decimal" value={eCost} onChange={(e) => setECost(e.target.value)} className={box} />
             <span className="text-sm text-gray-500">
               Changes only affect sales from now on. Sales you already recorded keep their old price and cost.
             </span>
-          </label>
-          <label className="flex flex-col gap-1">
+          </label>)}
+          {editing.tracks_stock && (<label className="flex flex-col gap-1">
             Warn me when it gets down to (optional)
             <input inputMode="decimal" value={eAlert} onChange={(e) => setEAlert(e.target.value)} className={box} />
-          </label>
+          </label>)}
 
           {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
@@ -214,7 +224,7 @@ export default function ItemsScreen({
         <ul className="flex flex-col gap-2">
           {items.map((item) => {
             const onHand = stock.get(item.id) ?? 0;
-            const low = item.reorder_level !== null && onHand <= item.reorder_level;
+            const low = item.tracks_stock && item.reorder_level !== null && onHand <= item.reorder_level;
             return (
               <li key={item.id}>
                 <button type="button" onClick={() => startEdit(item)}
@@ -225,9 +235,9 @@ export default function ItemsScreen({
                   </span>
                   <span className="flex justify-between text-sm text-gray-600">
                     <span className={low ? 'font-semibold text-red-700' : ''}>
-                      {onHand} {item.base_unit} in stock{low ? ' (low)' : ''}
+                      {item.tracks_stock ? `${onHand} ${item.base_unit} in stock${low ? ' (low)' : ''}` : 'Service'}
                     </span>
-                    {item.cost_price_kobo === null ? (
+                    {!item.tracks_stock ? null : item.cost_price_kobo === null ? (
                       <span className="text-amber-700">Cost price missing. Tap to add</span>
                     ) : (
                       <span>cost {formatNaira(item.cost_price_kobo)}</span>

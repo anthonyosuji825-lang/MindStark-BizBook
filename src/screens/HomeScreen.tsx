@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SaleSheet from '../components/SaleSheet';
 import Logo from '../components/Logo';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
@@ -57,11 +58,14 @@ export default function HomeScreen({
   const sales = useLive<Sale[]>(
     async () => {
       const rows = await db.sales.where('business_id').equals(business.id).reverse().sortBy('created_at');
-      return rows.filter((s) => !s.deleted_at).slice(0, 10);
+      return rows.filter((s) => !s.deleted_at);
     },
     [],
     [business.id],
   );
+  const [openSale, setOpenSale] = useState<Sale | null>(null);
+  const undone = new Set(sales.map((s) => s.reverses_id));
+  const recent = sales.filter((s) => !s.reverses_id).slice(0, 10);
   const totalOwed = useLive(
     async () => {
       let total = 0;
@@ -171,14 +175,17 @@ export default function HomeScreen({
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Recent sales</h2>
-        {sales.length === 0 ? (
+        {recent.length === 0 ? (
           <p className="text-gray-600">No sales yet.</p>
         ) : (
           <ul className="flex flex-col">
-            {sales.map((s) => (
-              <li key={s.id} className="flex justify-between border-b border-[#D5DED3] py-2">
-                <span>{new Date(s.created_at).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</span>
-                <span className="font-semibold">{formatNaira(s.total_kobo)}</span>
+            {recent.map((s) => (
+              <li key={s.id} className="border-b border-[#D5DED3]">
+                <button type="button" onClick={() => setOpenSale(s)} className="flex min-h-11 w-full items-center justify-between py-2">
+                  <span>{new Date(s.created_at).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}
+                    {undone.has(s.id) && ' · Cancelled'}</span>
+                  <span className={`font-semibold ${undone.has(s.id) ? 'line-through' : ''}`}>{formatNaira(s.total_kobo)}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -190,6 +197,7 @@ export default function HomeScreen({
       </button>
       </div>
 
+      {openSale && <SaleSheet sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
     </main>
   );
 }

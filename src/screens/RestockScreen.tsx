@@ -16,7 +16,7 @@ const METHODS: { key: PaymentMethod; label: string }[] = [
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export default function RestockScreen({ businessId, onBack }: { businessId: string; onBack: () => void }) {
-  const items = useItems(businessId);
+  const items = useItems(businessId).filter((i) => i.tracks_stock);
   const stock = useStock(businessId);
 
   const [itemId, setItemId] = useState('');

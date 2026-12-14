@@ -8,7 +8,7 @@ import type { StockMovement } from '../db/types';
 import { useItems, useLive, useStock } from '../lib/useBusinessData';
 
 export default function LostStockScreen({ businessId, onBack }: { businessId: string; onBack: () => void }) {
-  const items = useItems(businessId);
+  const items = useItems(businessId).filter((i) => i.tracks_stock);
   const stock = useStock(businessId);
   const losses = useLive<StockMovement[]>(
     async () =>
