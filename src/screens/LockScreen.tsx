@@ -56,17 +56,17 @@ export default function LockScreen({
           maxLength={6}
           value={pin}
           onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-          className="rounded-lg border border-gray-400 p-4 text-center text-3xl tracking-widest"
+          className="rounded-xl border border-[#B9C6B8] bg-white p-4 text-center text-3xl tracking-widest"
         />
         {error && (
-          <p className="rounded-lg bg-amber-100 p-3 text-center text-amber-900">
+          <p className="rounded-2xl bg-amber-100 p-3 text-center text-amber-900">
             {error}{waitSeconds > 0 ? ` (${waitSeconds}s)` : ''}
           </p>
         )}
         <button
           type="submit"
           disabled={busy || waitSeconds > 0 || pin.length < 4}
-          className="rounded-lg bg-green-700 p-4 text-xl font-semibold text-white disabled:opacity-50"
+          className="rounded-2xl bg-[#14653A] p-4 text-xl font-semibold text-white disabled:opacity-50"
         >
           Unlock
         </button>
@@ -77,13 +77,13 @@ export default function LockScreen({
           Forgot your PIN?
         </button>
       ) : (
-        <div className="flex max-w-xs flex-col gap-3 rounded-lg border border-gray-300 p-4 text-center">
+        <div className="flex max-w-xs flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4 text-center">
           <p>
             Signing out removes the PIN. You will need your email and password to get back in. Your
             records are safe.
           </p>
           <button type="button" onClick={() => void onSignOut()}
-            className="rounded-lg border border-red-700 p-3 font-semibold text-red-800">
+            className="rounded-2xl border border-red-700 bg-white p-3 font-semibold text-red-800">
             Sign out
           </button>
           <button type="button" onClick={() => setConfirmSignOut(false)} className="text-gray-600 underline">

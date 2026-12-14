@@ -135,22 +135,22 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6 pb-10">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Restock</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
 
       {items.length === 0 ? (
-        <p className="rounded-lg bg-amber-100 p-3 text-amber-900">Add your items first, then come back to restock.</p>
+        <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">Add your items first, then come back to restock.</p>
       ) : (
         <>
           <label className="flex flex-col gap-1 text-lg">
             What did you buy?
             <select value={itemId} onChange={(e) => pickItem(e.target.value)}
-              className="rounded-lg border border-gray-400 p-3 text-lg">
+              className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
               <option value="">— pick an item —</option>
               {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </select>
@@ -168,32 +168,32 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
                 <div className="flex flex-wrap gap-2">
                   {[item.base_unit, ...units.map((u) => u.unit_name)].map((name) => (
                     <button key={name} type="button" onClick={() => pickUnit(name)}
-                      className={`rounded-lg border px-4 py-2 ${unitName === name ? 'border-green-700 bg-green-100 font-semibold' : 'border-gray-400'}`}>
+                      className={`rounded-xl border px-4 py-2 ${unitName === name ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
                       {name}
                     </button>
                   ))}
                   <button type="button" onClick={() => setAddingUnit(true)}
-                    className="rounded-lg border border-dashed border-gray-400 px-4 py-2 text-green-800">
+                    className="rounded-xl border border-dashed border-[#B9C6B8] px-4 py-2 text-green-800">
                     + Bigger pack
                   </button>
                 </div>
               </div>
 
               {addingUnit && (
-                <div className="flex flex-col gap-2 rounded-lg border border-gray-300 p-3">
+                <div className="flex flex-col gap-2 rounded-2xl border border-[#D5DED3] bg-white p-3">
                   <input placeholder="Name of the pack, e.g. carton" value={newUnitName}
                     onChange={(e) => setNewUnitName(e.target.value)}
-                    className="rounded-lg border border-gray-400 p-2 text-lg" />
+                    className="rounded-xl border border-[#B9C6B8] bg-white p-2 text-lg" />
                   <input inputMode="decimal" placeholder={`How many ${item.base_unit} in one?`} value={newUnitFactor}
                     onChange={(e) => setNewUnitFactor(e.target.value)}
-                    className="rounded-lg border border-gray-400 p-2 text-lg" />
+                    className="rounded-xl border border-[#B9C6B8] bg-white p-2 text-lg" />
                   <div className="flex gap-2">
                     <button type="button" onClick={() => void saveUnit()}
-                      className="flex-1 rounded-lg bg-green-700 p-2 font-semibold text-white">
+                      className="flex-1 rounded-2xl bg-[#14653A] p-2 font-semibold text-white">
                       Save pack
                     </button>
                     <button type="button" onClick={() => setAddingUnit(false)}
-                      className="rounded-lg border border-gray-400 px-3">
+                      className="rounded-xl border border-[#B9C6B8] bg-white px-3">
                       Cancel
                     </button>
                   </div>
@@ -204,26 +204,26 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
                 <label className="flex flex-1 flex-col gap-1">
                   How many {unitName}
                   <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
-                    className="rounded-lg border border-gray-400 p-3 text-lg" />
+                    className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
                 </label>
                 <label className="flex flex-1 flex-col gap-1">
                   Paid for each (₦)
                   <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)}
-                    className="rounded-lg border border-gray-400 p-3 text-lg" />
+                    className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
                 </label>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 {METHODS.map((m) => (
                   <button key={m.key} type="button" onClick={() => setMethod(m.key)}
-                    className={`rounded-lg border p-2 ${method === m.key ? 'border-green-700 bg-green-100 font-semibold' : 'border-gray-400'}`}>
+                    className={`min-h-11 rounded-xl border p-2 ${method === m.key ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
                     {m.label}
                   </button>
                 ))}
               </div>
 
               {ready && costK !== null && (
-                <section className="rounded-lg border border-gray-300 p-3">
+                <section className="rounded-2xl border border-[#D5DED3] bg-white p-3">
                   <p>Total paid: <span className="font-semibold">{formatNaira(lineTotal(qtyN, costK))}</span></p>
                   <p>Stock after: <span className="font-semibold">{round3(onHand + baseQty)} {item.base_unit}</span></p>
                   {newAverage !== null && (
@@ -234,11 +234,11 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
             </>
           )}
 
-          {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
-          {note && <p className="rounded-lg bg-green-100 p-3 text-green-900">{note}</p>}
+          {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
+          {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
 
           <button type="button" disabled={busy || !ready} onClick={() => void save()}
-            className="rounded-lg bg-green-700 p-5 text-xl font-semibold text-white disabled:opacity-50">
+            className="rounded-2xl bg-[#14653A] p-5 text-xl font-semibold text-white disabled:opacity-50">
             {busy ? 'Saving…' : 'Save restock'}
           </button>
         </>
@@ -251,7 +251,7 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
         ) : (
           <ul className="flex flex-col gap-2">
             {recent.map((p) => (
-              <li key={p.id} className="flex items-center justify-between rounded-lg border border-gray-300 p-3">
+              <li key={p.id} className="flex items-center justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
                 <span>
                   <span className="block font-semibold">{itemsById.get(p.item_id)?.name ?? 'Item'}</span>
                   <span className="block text-sm text-gray-500">

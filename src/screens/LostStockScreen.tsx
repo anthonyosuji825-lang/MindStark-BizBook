@@ -62,10 +62,10 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6 pb-10">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Lost stock</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
@@ -76,13 +76,13 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
       </p>
 
       {items.length === 0 ? (
-        <p className="rounded-lg bg-amber-100 p-3 text-amber-900">You have no items yet.</p>
+        <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">You have no items yet.</p>
       ) : (
         <>
           <label className="flex flex-col gap-1 text-lg">
             Which item?
             <select value={itemId} onChange={(e) => { setItemId(e.target.value); setError(null); setNote(null); }}
-              className="rounded-lg border border-gray-400 p-3 text-lg">
+              className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg">
               <option value="">— pick an item —</option>
               {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </select>
@@ -92,19 +92,19 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
             <>
               <p className="text-gray-600">You have {onHand} {item.base_unit} in stock.</p>
               {item.cost_price_kobo === null && (
-                <p className="rounded-lg bg-amber-100 p-3 text-amber-900">
+                <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">
                   This item has no cost price, so the loss will count as ₦0. Add the cost price on the Items screen first.
                 </p>
               )}
               <label className="flex flex-col gap-1 text-lg">
                 How many were lost? ({item.base_unit})
                 <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
-                  className="rounded-lg border border-gray-400 p-3 text-lg" />
+                  className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {LOSS_REASONS.map((r) => (
                   <button key={r} type="button" onClick={() => setReason(r)}
-                    className={`rounded-lg border p-3 ${reason === r ? 'border-green-700 bg-green-100 font-semibold' : 'border-gray-400'}`}>
+                    className={`rounded-xl border p-3 ${reason === r ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
                     {r}
                   </button>
                 ))}
@@ -112,11 +112,11 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
             </>
           )}
 
-          {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
-          {note && <p className="rounded-lg bg-green-100 p-3 text-green-900">{note}</p>}
+          {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
+          {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
 
           <button type="button" disabled={busy || !item} onClick={() => void save()}
-            className="rounded-lg bg-red-700 p-5 text-xl font-semibold text-white disabled:opacity-50">
+            className="rounded-2xl bg-red-700 p-5 text-xl font-semibold text-white disabled:opacity-50">
             {busy ? 'Saving…' : 'Record the loss'}
           </button>
         </>
@@ -132,7 +132,7 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
               const it = itemsById.get(m.item_id);
               const value = Math.round(-m.change_qty * (m.unit_cost_kobo ?? 0));
               return (
-                <li key={m.id} className="flex items-center justify-between rounded-lg border border-gray-300 p-3">
+                <li key={m.id} className="flex items-center justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
                   <span>
                     <span className="block font-semibold">{it?.name ?? 'Item'}</span>
                     <span className="block text-sm text-gray-500">

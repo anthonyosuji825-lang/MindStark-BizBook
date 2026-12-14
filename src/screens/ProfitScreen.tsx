@@ -41,10 +41,10 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
   const verdict = report ? verdictFor(report, period) : null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6 pb-10">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Profit and loss</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
@@ -52,7 +52,7 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
       <div className="grid grid-cols-3 gap-2">
         {PERIODS.map((p) => (
           <button key={p.key} type="button" onClick={() => setPeriod(p.key)}
-            className={`rounded-lg border p-3 ${period === p.key ? 'border-green-700 bg-green-100 font-semibold' : 'border-gray-400'}`}>
+            className={`rounded-xl border p-3 ${period === p.key ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
             {p.label}
           </button>
         ))}
@@ -62,12 +62,12 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
         <p className="text-gray-600">Working it out…</p>
       ) : (
         <>
-          <section className={`rounded-lg p-4 ${TONE[verdict.tone]}`}>
+          <section className={`rounded-xl p-4 ${TONE[verdict.tone]}`}>
             <p className="text-2xl font-bold">{verdict.headline}</p>
             <p className="mt-2">{verdict.reason}</p>
           </section>
 
-          <section className="rounded-lg border border-gray-300 p-4">
+          <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
             <h2 className="mb-1 text-lg font-semibold">The numbers</h2>
             <Row label="You sold" value={report.sales} />
             <Row label="What the goods cost you" value={report.costOfGoods} minus />
@@ -92,7 +92,7 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
             )}
           </section>
 
-          <section className="rounded-lg border border-gray-300 p-4">
+          <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
             <h2 className="mb-1 text-lg font-semibold">Money in your hand</h2>
             <Row label="Money received" value={report.cashIn} />
             <Row label="Of that, old debts paid" value={report.debtsCollected} />
@@ -105,7 +105,7 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
           </section>
 
           {report.topItems.length > 0 && (
-            <section className="rounded-lg border border-gray-300 p-4">
+            <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
               <h2 className="mb-1 text-lg font-semibold">Best earners</h2>
               {report.topItems.map((i) => (
                 <Row key={i.itemId} label={`${i.name} (${i.quantity})`} value={i.profit ?? 0} />
@@ -114,7 +114,7 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
           )}
 
           {report.lossItems.length > 0 && (
-            <section className="rounded-lg border border-red-300 p-4">
+            <section className="rounded-2xl border border-red-300 bg-white p-4">
               <h2 className="mb-1 text-lg font-semibold text-red-800">Sold for less than they cost</h2>
               {report.lossItems.map((i) => (
                 <Row key={i.itemId} label={i.name} value={Math.abs(i.profit ?? 0)} minus />

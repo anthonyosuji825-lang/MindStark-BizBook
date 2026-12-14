@@ -42,9 +42,9 @@ export default function AuthScreen() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <header>
+      <header className="rounded-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-3xl font-bold">BizBook</h1>
-        <p className="mt-1 text-gray-600">Know if you really made profit this week.</p>
+        <p className="mt-1 text-[#C4E3CF]">Know if you really made profit this week.</p>
       </header>
 
       <form onSubmit={submit} className="flex flex-col gap-4">
@@ -56,7 +56,7 @@ export default function AuthScreen() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-lg border border-gray-400 p-3 text-lg"
+            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
           />
         </label>
         <label className="flex flex-col gap-1 text-lg">
@@ -68,16 +68,16 @@ export default function AuthScreen() {
             autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-lg border border-gray-400 p-3 text-lg"
+            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
           />
         </label>
 
-        {message && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{message}</p>}
+        {message && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{message}</p>}
 
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-green-700 p-4 text-xl font-semibold text-white disabled:opacity-60"
+          className="rounded-2xl bg-[#14653A] p-4 text-xl font-semibold text-white disabled:opacity-60"
         >
           {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'}
         </button>

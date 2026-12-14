@@ -51,9 +51,9 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-6 p-6">
-      <header>
+      <header className="rounded-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Let's set up your shop</h1>
-        <p className="mt-1 text-gray-600">This takes one minute. It all saves on your phone.</p>
+        <p className="mt-1 text-[#C4E3CF]">This takes one minute. It all saves on your phone.</p>
       </header>
 
       <form onSubmit={submit} className="flex flex-col gap-5">
@@ -63,7 +63,7 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
             required
             value={businessName}
             onChange={(e) => setBusinessName(e.target.value)}
-            className="rounded-lg border border-gray-400 p-3 text-lg"
+            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
           />
         </label>
         <label className="flex flex-col gap-1 text-lg">
@@ -72,7 +72,7 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
             required
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
-            className="rounded-lg border border-gray-400 p-3 text-lg"
+            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
           />
         </label>
 
@@ -83,10 +83,10 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
               key={t.key}
               type="button"
               onClick={() => setType(t.key)}
-              className={`rounded-lg border p-3 text-left text-lg ${
+              className={`rounded-xl border p-3 text-left text-lg ${
                 type === t.key
-                  ? 'border-green-700 bg-green-100 font-semibold'
-                  : 'border-gray-400 bg-white'
+                  ? 'border-[#14653A] bg-green-100 font-semibold'
+                  : 'border-[#B9C6B8] bg-white'
               }`}
             >
               {t.label}
@@ -94,12 +94,12 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
           ))}
         </fieldset>
 
-        {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
+        {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-green-700 p-4 text-xl font-semibold text-white disabled:opacity-60"
+          className="rounded-2xl bg-[#14653A] p-4 text-xl font-semibold text-white disabled:opacity-60"
         >
           {busy ? 'Saving…' : 'Start'}
         </button>

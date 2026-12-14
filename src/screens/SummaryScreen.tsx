@@ -27,10 +27,10 @@ export default function SummaryScreen({
   const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-6 pb-10">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
         <h1 className="text-2xl font-bold">Today's summary</h1>
-        <button type="button" onClick={onBack} className="rounded-lg border border-gray-400 px-3 py-2">
+        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back
         </button>
       </header>
@@ -41,11 +41,11 @@ export default function SummaryScreen({
         <>
           <p className="text-gray-600">{summary.date}</p>
 
-          <section className={`rounded-lg p-4 ${TONE[summary.verdict.tone]}`}>
+          <section className={`rounded-xl p-4 ${TONE[summary.verdict.tone]}`}>
             <p className="text-2xl font-bold">{summary.verdict.headline}</p>
           </section>
 
-          <section className="rounded-lg border border-gray-300 p-4">
+          <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
             <Row label="Sold today" value={summary.report.sales} />
             <Row label="Money received" value={summary.report.cashIn} />
             <Row label="New debts (sold, not paid)" value={summary.newDebts} />
@@ -61,7 +61,7 @@ export default function SummaryScreen({
             )}
           </section>
 
-          <section className="rounded-lg border border-gray-300 p-4">
+          <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
             <h2 className="mb-2 text-lg font-semibold">Running low</h2>
             {summary.lowStock.length === 0 ? (
               <p className="text-gray-600">Nothing is running low.</p>
@@ -81,7 +81,7 @@ export default function SummaryScreen({
             href={whatsappShareLink(summaryText(businessName, summary))}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-lg bg-green-700 p-4 text-center text-lg font-semibold text-white"
+            className="rounded-2xl bg-[#14653A] p-4 text-center text-lg font-semibold text-white"
           >
             Send this summary on WhatsApp
           </a>
