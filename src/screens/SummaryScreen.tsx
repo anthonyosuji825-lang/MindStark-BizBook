@@ -1,3 +1,4 @@
+import CashCheck from '../components/CashCheck';
 import { formatNaira } from '../db/money';
 import { dailySummary, summaryText, whatsappShareLink, type DailySummary } from '../db/summary';
 import { useLive } from '../lib/useBusinessData';
@@ -76,6 +77,8 @@ export default function SummaryScreen({
               </ul>
             )}
           </section>
+
+          <CashCheck businessId={businessId} date={summary.date} />
 
           <a
             href={whatsappShareLink(summaryText(businessName, summary))}
