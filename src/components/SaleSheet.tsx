@@ -3,6 +3,7 @@ import { db } from '../db/db';
 import { formatNaira } from '../db/money';
 import type { Sale } from '../db/types';
 import { voidSale } from '../db/voidSale';
+import ReceiptButtons from './ReceiptButtons';
 import { useLive } from '../lib/useBusinessData';
 
 export default function SaleSheet({ sale, cancelled, onClose }: { sale: Sale; cancelled: boolean; onClose: () => void }) {
@@ -40,6 +41,7 @@ export default function SaleSheet({ sale, cancelled, onClose }: { sale: Sale; ca
         {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
         {cancelled ? <p>This sale was cancelled.</p> : (
           <>
+            <ReceiptButtons sale={sale} />
             {confirm && <p>Cancel this sale? Stock and payment taken at the sale will be reversed.</p>}
             <button type="button" onClick={() => (confirm ? void cancelSale() : setConfirm(true))}
               className="rounded-2xl border border-red-700 bg-white p-3 font-semibold text-red-800">
