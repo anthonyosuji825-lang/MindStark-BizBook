@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Logo from '../components/Logo';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
 import { hasPin } from '../db/pin';
@@ -41,11 +42,10 @@ function syncMessage(s: SyncStatus | null): { text: string; tone: string } {
 }
 
 export default function HomeScreen({
-  business, email, onSell, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
+  business, onProfile, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
 }: {
   business: Business;
-  email: string;
-  onSell: () => void;
+  onProfile: () => void;
   onItems: () => void;
   onDebts: () => void;
   onExpenses: () => void;
@@ -91,15 +91,14 @@ export default function HomeScreen({
   const verdict = week ? verdictFor(week, 'week') : null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col">
-      <header className="flex flex-col gap-4 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col lg:max-w-4xl lg:p-8">
+      <header className="flex flex-col gap-4 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:rounded-3xl lg:p-8">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-xl font-extrabold">{business.name}</h1>
-            <p className="truncate text-sm text-[#C4E3CF]">{email}</p>
           </div>
-          <button type="button" onClick={onSettings} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-            Settings
+          <button type="button" onClick={onProfile} aria-label="Open profile" className="lg:hidden">
+            <Logo business={business} />
           </button>
         </div>
 
@@ -126,7 +125,7 @@ export default function HomeScreen({
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className="flex flex-1 flex-col gap-3 p-5 lg:px-0">
       {pinSet === false && (
         <button type="button" onClick={onSettings}
           className="rounded-2xl bg-[#FFE9BD] p-3 text-left text-amber-900">
@@ -147,7 +146,7 @@ export default function HomeScreen({
         </button>
       )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 lg:hidden">
           <button type="button" onClick={onExpenses} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
             <span className="block font-semibold">Expenses</span>
             <span className="block text-sm text-[#55645A]">Record spending</span>
@@ -191,12 +190,6 @@ export default function HomeScreen({
       </button>
       </div>
 
-      <div className="sticky bottom-0 bg-[#F2F5F0] px-5 py-3">
-        <button type="button" onClick={onSell}
-          className="w-full rounded-2xl bg-[#14653A] p-4 text-xl font-extrabold text-white">
-          New sale
-        </button>
-      </div>
     </main>
   );
 }

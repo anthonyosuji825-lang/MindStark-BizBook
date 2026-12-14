@@ -5,7 +5,10 @@ import { supabase } from './lib/supabase';
 import { db } from './db/db';
 import { hasPin } from './db/pin';
 import { requestSync, subscribeSyncStatus } from './db/sync';
-import type { Business } from './db/types';
+import type { Business, Member } from './db/types';
+import { BottomNav, SideNav, type View } from './components/Nav';
+import BusinessScreen from './screens/BusinessScreen';
+import ProfileScreen from './screens/ProfileScreen';
 import { signOutAndClearPin } from './lib/session';
 import { useAutoLock } from './lib/useAutoLock';
 import AuthScreen from './screens/AuthScreen';
@@ -22,10 +25,6 @@ import SaleScreen from './screens/SaleScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import SummaryScreen from './screens/SummaryScreen';
 
-type View =
-  | 'home' | 'sell' | 'items' | 'restock' | 'lost'
-  | 'debts' | 'expenses' | 'profit' | 'summary' | 'settings';
-
 function Splash({ text }: { text: string }) {
   return (
     <main className="flex min-h-screen items-center justify-center p-6 text-xl text-gray-600">
@@ -34,18 +33,21 @@ function Splash({ text }: { text: string }) {
   );
 }
 
-/** The business this signed-in person belongs to, read from the phone's own database. */
-function useBusiness(userId: string): Business | null | undefined {
-  const [business, setBusiness] = useState<Business | null | undefined>(undefined);
+/** All businesses this person belongs to, and the one they picked last. */
+function useBusinesses(userId: string) {
+  const [data, setData] = useState<{ list: Business[]; members: Member[]; activeId?: string }>();
   useEffect(() => {
     const sub = liveQuery(async () => {
-      const member = await db.members.where('user_id').equals(userId).first();
-      if (!member) return null;
-      return (await db.businesses.get(member.business_id)) ?? null;
-    }).subscribe({ next: setBusiness, error: (e) => console.error(e) });
+      const members = (await db.members.where('user_id').equals(userId).toArray()).filter((m) => !m.deleted_at);
+      const found = await db.businesses.bulkGet(members.map((m) => m.business_id));
+      const list = found.filter((b): b is Business => !!b && !b.deleted_at)
+        .sort((x, y) => x.created_at.localeCompare(y.created_at));
+      const activeId = (await db.meta.get(`active_business:${userId}`))?.value;
+      return { list, members, activeId };
+    }).subscribe({ next: setData, error: (e) => console.error(e) });
     return () => sub.unsubscribe();
   }, [userId]);
-  return business;
+  return data;
 }
 
 /**
@@ -83,7 +85,8 @@ function PinGate({ children }: { children: ReactNode }) {
 function SignedIn({ session }: { session: Session }) {
   const userId = session.user.id;
   const email = session.user.email ?? '';
-  const business = useBusiness(userId);
+  const data = useBusinesses(userId);
+  const business = data && (data.list.find((b) => b.id === data.activeId) ?? data.list[0] ?? null);
   const [firstSyncDone, setFirstSyncDone] = useState(false);
   const [view, setView] = useState<View>('home');
 
@@ -102,6 +105,7 @@ function SignedIn({ session }: { session: Session }) {
   if (!business) return <OnboardingScreen userId={userId} />;
 
   const home = () => setView('home');
+  const member = data!.members.find((m) => m.business_id === business.id)!;
   let screen: ReactNode;
   if (view === 'sell') {
     screen = <SaleScreen businessId={business.id} onDone={home} />;
@@ -127,13 +131,23 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'summary') {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} onBack={home} />;
   } else if (view === 'settings') {
-    screen = <SettingsScreen business={business} email={email} onBack={home} />;
+    screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
+  } else if (view === 'profile') {
+    screen = <ProfileScreen business={business} member={member} email={email} onSettings={() => setView('settings')} />;
+  } else if (view === 'business') {
+    screen = (
+      <BusinessScreen
+        businesses={data!.list}
+        current={business}
+        member={member}
+        onSwitch={(id) => void db.meta.put({ key: `active_business:${userId}`, value: id })}
+      />
+    );
   } else {
     screen = (
       <HomeScreen
         business={business}
-        email={email}
-        onSell={() => setView('sell')}
+        onProfile={() => setView('profile')}
         onItems={() => setView('items')}
         onDebts={() => setView('debts')}
         onExpenses={() => setView('expenses')}
@@ -143,7 +157,16 @@ function SignedIn({ session }: { session: Session }) {
       />
     );
   }
-  return <PinGate>{screen}</PinGate>;
+  const bar = view !== 'sell';
+  return (
+    <PinGate>
+      <div className="lg:flex">
+        <SideNav business={business} view={view} go={setView} />
+        <div key={business.id} className={`min-w-0 flex-1 ${bar ? 'pb-24 lg:pb-0' : ''}`}>{screen}</div>
+      </div>
+      {bar && <BottomNav view={view} go={setView} />}
+    </PinGate>
+  );
 }
 
 export default function App() {

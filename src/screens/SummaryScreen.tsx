@@ -27,8 +27,8 @@ export default function SummaryScreen({
   const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
+      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
         <h1 className="text-2xl font-bold">Today's summary</h1>
         <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
           Back

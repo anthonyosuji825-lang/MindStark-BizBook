@@ -607,3 +607,5 @@ create index purchases_reverses_idx on public.purchases (reverses_id) where reve
 -- Supabase adds public.rls_auto_enable() when "Enable RLS on new tables automatically" is on.
 -- It should not be callable from the API:
 --   revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+-- Business logo
+alter table public.businesses add column if not exists logo text;

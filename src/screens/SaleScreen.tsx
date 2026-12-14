@@ -108,7 +108,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-4 p-5">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">New sale</h1>
         <button type="button" onClick={onDone} className="rounded-xl border border-[#B9C6B8] bg-white px-3 py-2">
@@ -128,7 +128,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
             onChange={(e) => setSearch(e.target.value)}
             className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
           />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {shown.map((item) => (
               <button
                 key={item.id}
@@ -260,7 +260,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
 
           {error && <p className="rounded-lg bg-amber-100 p-3 text-amber-900">{error}</p>}
 
-          <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-[#D5DED3] bg-white p-4">
+          <div className="sticky bottom-0 -mx-5 lg:mx-0 lg:rounded-2xl flex flex-col gap-2 border-t border-[#D5DED3] bg-white p-4">
             <p className="flex items-baseline justify-between">
               <span>Total</span>
               <span className="text-3xl font-extrabold">{formatNaira(total)}</span>

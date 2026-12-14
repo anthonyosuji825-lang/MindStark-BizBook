@@ -28,6 +28,7 @@ export interface Business extends Omit<SyncFields, 'business_id'> {
   template_keys: string[];
   phone: string | null;
   address: string | null;
+  logo?: string | null;          // small image stored as a data URL
   currency: 'NGN';
   language: 'en' | 'pcm';
 }
