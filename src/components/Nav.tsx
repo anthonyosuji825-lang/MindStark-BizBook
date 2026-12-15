@@ -1,10 +1,11 @@
 import type { Business } from '../db/types';
 import Logo from './Logo';
+import type { Perm } from '../lib/permissions';
 import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -45,7 +46,11 @@ export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
   );
 }
 
-export function SideNav({ business, view, go }: { business: Business; view: View; go: (v: View) => void }) {
+const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'reports', team: 'team' };
+
+export function SideNav({ business, view, go, can }: {
+  business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean;
+}) {
   return (
     <nav className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-1 overflow-y-auto bg-[#0F4A2C] p-4 text-white lg:flex">
       <button type="button" onClick={() => go('profile')} className="mb-3 flex items-center gap-3 text-left">
@@ -56,7 +61,9 @@ export function SideNav({ business, view, go }: { business: Business; view: View
         className="mb-3 rounded-2xl bg-white p-3 font-extrabold text-[#0F4A2C]">
         New sale
       </button>
-      {(takesJobs(business.business_type) ? [SIDE[0], ['jobs', 'Jobs'] as [View, string], ...SIDE.slice(1)] : SIDE).map(([key, label]) => (
+      {(takesJobs(business.business_type) ? [SIDE[0], ['jobs', 'Jobs'] as [View, string], ...SIDE.slice(1)] : SIDE)
+        .concat(can('team') ? [['team', 'Team'] as [View, string]] : [])
+        .filter(([key]) => !NEEDS[key] || can(NEEDS[key])).map(([key, label]) => (
         <button key={key} type="button" onClick={() => go(key)} aria-current={view === key ? 'page' : undefined}
           className={`rounded-xl px-3 py-2.5 text-left ${view === key ? 'bg-[#1F6B45] font-semibold' : 'text-[#C4E3CF] hover:bg-[#175A39]'}`}>
           {label}

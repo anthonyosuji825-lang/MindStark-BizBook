@@ -9,9 +9,11 @@ const UNITS = ['piece', 'carton', 'pack', 'bag', 'bottle', 'kg', 'litre', 'dozen
 
 const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
 
-export default function ItemsScreen({
+export default function ItemsScreen({ readOnly = false,
   businessId, onBack, onRestock, onLost,
 }: {
+  readOnly?: boolean;
+  can?: (p: never) => boolean;
   businessId: string;
   onBack: () => void;
   onRestock: () => void;
@@ -46,6 +48,7 @@ export default function ItemsScreen({
   }
 
   function startEdit(item: Item) {
+    if (readOnly) return;
     setEditing(item);
     setEName(item.name);
     setESell(koboToInput(item.sell_price_kobo));
@@ -113,7 +116,7 @@ export default function ItemsScreen({
         </button>
       </header>
 
-      {!adding && !editing && (
+      {!readOnly && !adding && !editing && (
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={() => setAdding(true)}
             className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">

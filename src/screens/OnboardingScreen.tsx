@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { db, saveRow, stamp } from '../db/db';
 import type { Business, Member } from '../db/types';
+import JoinForm from '../components/JoinForm';
 import TypeCards from '../components/TypeCards';
 import { templateKey } from '../lib/businessTypes';
 
@@ -89,6 +90,7 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
           {busy ? 'Saving…' : 'Start'}
         </button>
       </form>
+      <JoinForm />
     </main>
   );
 }

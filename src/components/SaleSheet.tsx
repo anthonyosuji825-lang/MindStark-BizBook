@@ -6,7 +6,9 @@ import { voidSale } from '../db/voidSale';
 import ReceiptButtons from './ReceiptButtons';
 import { useLive } from '../lib/useBusinessData';
 
-export default function SaleSheet({ sale, cancelled, onClose }: { sale: Sale; cancelled: boolean; onClose: () => void }) {
+export default function SaleSheet({ sale, cancelled, canCancel, onClose }: {
+  sale: Sale; cancelled: boolean; canCancel: boolean; onClose: () => void;
+}) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
   const lines = useLive(async () => {
@@ -42,11 +44,11 @@ export default function SaleSheet({ sale, cancelled, onClose }: { sale: Sale; ca
         {cancelled ? <p>This sale was cancelled.</p> : (
           <>
             <ReceiptButtons sale={sale} />
-            {confirm && <p>Cancel this sale? Stock and payment taken at the sale will be reversed.</p>}
-            <button type="button" onClick={() => (confirm ? void cancelSale() : setConfirm(true))}
+            {canCancel && confirm && <p>Cancel this sale? Stock and payment taken at the sale will be reversed.</p>}
+            {canCancel && <button type="button" onClick={() => (confirm ? void cancelSale() : setConfirm(true))}
               className="rounded-2xl border border-red-700 bg-white p-3 font-semibold text-red-800">
               {confirm ? 'Yes, cancel the sale' : 'Cancel this sale'}
-            </button>
+            </button>}
           </>
         )}
         <button type="button" onClick={onClose} className="min-h-11 underline">Close</button>

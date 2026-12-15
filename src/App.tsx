@@ -8,6 +8,8 @@ import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
+import TeamScreen from './screens/TeamScreen';
+import { allowed, VIEW_PERM, type Perm } from './lib/permissions';
 import BusinessScreen from './screens/BusinessScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import { signOutAndClearPin } from './lib/session';
@@ -108,31 +110,37 @@ function SignedIn({ session }: { session: Session }) {
 
   const home = () => setView('home');
   const member = data!.members.find((m) => m.business_id === business.id)!;
+  const can = (p: Perm) => allowed(member, p);
+  const shown: View = VIEW_PERM[view] && !can(VIEW_PERM[view]) ? 'home' : view;
   let screen: ReactNode;
-  if (view === 'sell') {
+  if (shown === 'sell') {
     screen = <SaleScreen businessId={business.id} onDone={home} />;
+  } else if (shown === 'team') {
+    screen = <TeamScreen business={business} me={member} onBack={home} />;
   } else if (view === 'jobs') {
     screen = <JobsScreen business={business} onBack={home} />;
-  } else if (view === 'items') {
+  } else if (shown === 'items') {
     screen = (
       <ItemsScreen
         businessId={business.id}
+        readOnly={!can('catalog')}
+        can={can}
         onBack={home}
         onRestock={() => setView('restock')}
         onLost={() => setView('lost')}
       />
     );
-  } else if (view === 'restock') {
+  } else if (shown === 'restock') {
     screen = <RestockScreen businessId={business.id} onBack={() => setView('items')} />;
-  } else if (view === 'lost') {
+  } else if (shown === 'lost') {
     screen = <LostStockScreen businessId={business.id} onBack={() => setView('items')} />;
   } else if (view === 'debts') {
-    screen = <DebtsScreen businessId={business.id} businessName={business.name} onBack={home} />;
-  } else if (view === 'expenses') {
+    screen = <DebtsScreen canWriteOff={can('debts')} businessId={business.id} businessName={business.name} onBack={home} />;
+  } else if (shown === 'expenses') {
     screen = <ExpensesScreen businessId={business.id} businessType={business.business_type} onBack={home} />;
-  } else if (view === 'profit') {
+  } else if (shown === 'profit') {
     screen = <ProfitScreen businessId={business.id} onBack={home} />;
-  } else if (view === 'summary') {
+  } else if (shown === 'summary') {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} onBack={home} />;
   } else if (view === 'settings') {
     screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
@@ -151,6 +159,7 @@ function SignedIn({ session }: { session: Session }) {
     screen = (
       <HomeScreen
         business={business}
+        can={can}
         onProfile={() => setView('profile')}
         onJobs={() => setView('jobs')}
         onItems={() => setView('items')}
@@ -166,7 +175,7 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <PinGate>
       <div className="lg:flex">
-        <SideNav business={business} view={view} go={setView} />
+        <SideNav business={business} view={view} go={setView} can={can} />
         <div key={business.id} className={`min-w-0 flex-1 ${bar ? 'pb-24 lg:pb-0' : ''}`}>{screen}</div>
       </div>
       {bar && <BottomNav view={view} go={setView} />}

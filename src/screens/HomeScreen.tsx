@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import SaleSheet from '../components/SaleSheet';
 import { takesJobs } from '../lib/jobs';
+import type { Perm } from '../lib/permissions';
 import Logo from '../components/Logo';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
@@ -44,9 +45,10 @@ function syncMessage(s: SyncStatus | null): { text: string; tone: string } {
 }
 
 export default function HomeScreen({
-  business, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
+  business, can, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
 }: {
   business: Business;
+  can: (p: Perm) => boolean;
   onProfile: () => void;
   onJobs: () => void;
   onItems: () => void;
@@ -110,7 +112,7 @@ export default function HomeScreen({
 
         {msg.text && <p className={`self-start rounded-lg px-3 py-1 text-sm ${msg.tone}`}>{msg.text}</p>}
 
-        {verdict && (
+        {verdict && can('reports') && (
           <button type="button" onClick={onProfit} className="text-left">
             <span className={`block text-3xl font-extrabold leading-tight ${verdict.tone === 'bad' ? 'text-[#FFB4A8]' : ''}`}>
               {verdict.headline}
@@ -119,6 +121,7 @@ export default function HomeScreen({
           </button>
         )}
 
+        {can('reports') && (
         <div className="grid grid-cols-2 gap-3 border-t border-[#3F7A58] pt-3">
           <div>
             <p className="text-sm text-[#C4E3CF]">Sold today</p>
@@ -129,6 +132,7 @@ export default function HomeScreen({
             <p className="text-2xl font-semibold text-[#FFD27A]">{formatNaira(totalOwed)}</p>
           </div>
         </div>
+        )}
       </header>
 
       <div className="flex flex-1 flex-col gap-3 p-5 lg:px-0">
@@ -160,10 +164,10 @@ export default function HomeScreen({
         )}
 
         <div className="grid grid-cols-2 gap-3 lg:hidden">
-          <button type="button" onClick={onExpenses} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+          {can('expenses') && (<button type="button" onClick={onExpenses} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
             <span className="block font-semibold">Expenses</span>
             <span className="block text-sm text-[#55645A]">Record spending</span>
-          </button>
+          </button>)}
           <button type="button" onClick={onDebts} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
             <span className="block font-semibold">Who owes me</span>
             <span className="block text-sm text-[#55645A]">Debts and reminders</span>
@@ -172,14 +176,14 @@ export default function HomeScreen({
             <span className="block font-semibold">Items and stock</span>
             <span className="block text-sm text-[#55645A]">Prices and quantities</span>
           </button>
-          <button type="button" onClick={onProfit} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+          {can('reports') && (<button type="button" onClick={onProfit} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
             <span className="block font-semibold">Profit and loss</span>
             <span className="block text-sm text-[#55645A]">See the details</span>
-          </button>
-          <button type="button" onClick={onSummary} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left col-span-2">
+          </button>)}
+          {can('reports') && (<button type="button" onClick={onSummary} className="rounded-2xl border border-[#D5DED3] bg-white p-3 text-left col-span-2">
             <span className="block font-semibold">Today's summary</span>
             <span className="block text-sm text-[#55645A]">The day at a glance</span>
-          </button>
+          </button>)}
         </div>
 
       <section>
@@ -206,7 +210,7 @@ export default function HomeScreen({
       </button>
       </div>
 
-      {openSale && <SaleSheet sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
+      {openSale && <SaleSheet canCancel={can('cancel')} sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
     </main>
   );
 }

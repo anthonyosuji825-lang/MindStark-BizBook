@@ -24,9 +24,10 @@ const METHODS: { key: PaymentMethod; label: string }[] = [
 
 const KIND_LABEL = { sale: 'Bought on credit', payment: 'Paid', writeoff: 'Written off' } as const;
 
-export default function DebtsScreen({
+export default function DebtsScreen({ canWriteOff = true,
   businessId, businessName, onBack,
 }: {
+  canWriteOff?: boolean;
   businessId: string;
   businessName: string;
   onBack: () => void;
@@ -39,6 +40,7 @@ export default function DebtsScreen({
   if (selected) {
     return (
       <CustomerDetail
+        canWriteOff={canWriteOff}
         businessId={businessId}
         businessName={businessName}
         customer={selected}
@@ -104,8 +106,9 @@ export default function DebtsScreen({
 }
 
 function CustomerDetail({
-  businessId, businessName, customer, balance, onBack,
+  businessId, businessName, customer, balance, onBack, canWriteOff,
 }: {
+  canWriteOff: boolean;
   businessId: string;
   businessName: string;
   customer: Customer;
@@ -287,9 +290,9 @@ function CustomerDetail({
       {balance > 0 && (
         <section className="flex flex-col gap-3">
           {!showWriteOff ? (
-            <button type="button" onClick={() => setShowWriteOff(true)} className="text-left text-red-700 underline">
+            (canWriteOff ? <button type="button" onClick={() => setShowWriteOff(true)} className="text-left text-red-700 underline">
               Give up on this debt…
-            </button>
+            </button> : null)
           ) : (
             <div className="flex flex-col gap-3 rounded-2xl border border-red-300 bg-white p-4">
               <p className="font-semibold text-red-800">

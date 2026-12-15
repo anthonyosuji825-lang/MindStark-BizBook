@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import Logo from '../components/Logo';
 import { db, saveRow, stamp } from '../db/db';
 import type { Business, Member } from '../db/types';
+import JoinForm from '../components/JoinForm';
 import TypeCards from '../components/TypeCards';
 import { templateKey, typeIcon, typeLabel } from '../lib/businessTypes';
 
@@ -98,6 +99,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
           <button type="button" onClick={() => setAdding(false)} className="min-h-11 underline">Cancel</button>
         </form>
       )}
+      <JoinForm />
     </main>
   );
 }

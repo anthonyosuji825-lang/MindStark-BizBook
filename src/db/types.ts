@@ -35,7 +35,8 @@ export interface Business extends Omit<SyncFields, 'business_id'> {
 
 export interface Member extends SyncFields {
   user_id: Uuid;
-  role: 'owner' | 'staff';
+  role: 'owner' | 'manager' | 'staff';
+  permissions?: Record<string, boolean>;
   display_name: string | null;
 }
 
