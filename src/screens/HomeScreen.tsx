@@ -174,7 +174,7 @@ export default function HomeScreen({
       </header>
 
       {can('reports') && (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
           <button type="button" onClick={onProfit} className="flex flex-col gap-3 rounded-3xl p-5 text-left text-white lg:col-span-2 lg:p-7"
             style={{ background: 'linear-gradient(160deg,#0F4A2C,#14653A)' }}>
             <span className="flex items-center justify-between gap-2">
@@ -215,7 +215,7 @@ export default function HomeScreen({
         </div>
       )}
 
-      <div className="grid grid-cols-4 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-4 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
         {shortcuts.filter((x) => x.show).map((x) => (
           <button key={x.key} type="button" onClick={x.go}
             className={`${x.phone ? 'flex' : 'hidden lg:flex'} min-h-11 flex-col items-center gap-1.5 text-sm font-semibold lg:min-h-[72px] lg:flex-row lg:gap-3 lg:rounded-2xl lg:border lg:border-[#D5DED3] lg:bg-white lg:p-4 lg:text-left`}>
@@ -230,7 +230,7 @@ export default function HomeScreen({
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-extrabold">Needs attention</h2>
           {attention.length === 0 && <p className={`${cardCls} p-4 text-[#55645A]`}>Nothing needs your attention right now.</p>}

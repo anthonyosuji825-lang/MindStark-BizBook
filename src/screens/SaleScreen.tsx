@@ -1,5 +1,7 @@
 import Icon from '../components/Icon';
 import Picker from '../components/Picker';
+import { db } from '../db/db';
+import { useLive } from '../lib/useBusinessData';
 import { useMemo, useState } from 'react';
 import { addCustomer, recordSale } from '../db/actions';
 import { formatNaira, lineTotal, nairaToKobo } from '../db/money';
@@ -56,7 +58,17 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
   const paidKobo = mode === 'paid' ? total : mode === 'credit' ? 0 : partKobo;
   const owing = total - paidKobo;
 
-  const shown = items.filter((i) => i.name.toLowerCase().includes(search.trim().toLowerCase()));
+  // Best sellers first. Cancelled sales are negative, so they take themselves off the count.
+  const sold = useLive(async () => {
+    const totals = new Map<string, number>();
+    for (const l of await db.sale_lines.filter((x) => x.business_id === businessId).toArray()) {
+      totals.set(l.item_id, (totals.get(l.item_id) ?? 0) + l.quantity);
+    }
+    return totals;
+  }, new Map<string, number>(), [businessId]);
+  const shown = items
+    .filter((i) => i.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => (sold.get(b.id) ?? 0) - (sold.get(a.id) ?? 0) || a.name.localeCompare(b.name));
 
   function addToCart(itemId: string) {
     const item = itemsById.get(itemId);
@@ -117,7 +129,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
 
   return (
     <main className="mx-auto w-full max-w-sm p-5 pb-0 lg:max-w-6xl lg:p-8">
-      <div className="grid gap-4 lg:grid-cols-[1fr_400px] lg:items-start lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_400px] lg:items-start lg:gap-6 [&>*]:min-w-0">
         <div className="flex flex-col gap-4">
           <header className="flex items-center gap-3">
             <button type="button" onClick={onDone} aria-label="Cancel sale"
@@ -137,18 +149,18 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                   onChange={(e) => setSearch(e.target.value)}
                   className="min-w-0 flex-1 bg-transparent py-3 text-lg text-black outline-none" />
               </label>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="-mx-2 grid auto-cols-[calc((100%-0.75rem)/2)] grid-flow-col grid-rows-[repeat(2,7.25rem)] gap-3 overflow-x-auto overscroll-x-contain scroll-px-2 snap-x px-2 pb-2 pt-2 [scrollbar-width:none] lg:m-0 lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-4 lg:grid-rows-none lg:auto-rows-auto lg:overflow-visible lg:p-0">
                 {shown.map((item) => {
                   const qty = inCart.get(item.id) ?? 0;
                   const onHand = stock.get(item.id) ?? 0;
                   const low = item.tracks_stock && item.reorder_level !== null && onHand <= item.reorder_level;
                   return (
                     <button key={item.id} type="button" onClick={() => addToCart(item.id)}
-                      className={`relative flex min-h-[84px] flex-col gap-0.5 rounded-2xl p-3 text-left ${
+                      className={`relative flex min-h-[84px] min-w-0 snap-start flex-col gap-0.5 rounded-2xl p-3 text-left ${
                         qty > 0 ? 'border-2 border-[#14653A] bg-[#DDF0E2]' : 'border border-[#D5DED3] bg-white'}`}>
-                      <span className="font-semibold">{item.name}</span>
+                      <span className="line-clamp-2 font-semibold leading-snug">{item.name}</span>
                       <span className="font-extrabold text-green-800">{formatNaira(item.sell_price_kobo)}</span>
-                      <span className={`text-xs ${low ? 'text-red-800' : 'text-[#55645A]'}`}>
+                      <span className={`mt-auto text-xs ${low ? 'text-red-800' : 'text-[#55645A]'}`}>
                         {item.tracks_stock ? `${onHand} left` : 'Service'}
                       </span>
                       {qty > 0 && (
@@ -160,6 +172,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                   );
                 })}
               </div>
+              {shown.length > 4 && <p className="-mt-2 text-center text-xs text-[#55645A] lg:hidden">Swipe sideways for more items</p>}
             </>
           )}
         </div>
