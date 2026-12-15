@@ -8,6 +8,10 @@ const PATHS = {
   summary: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
   chevron: 'M9 6l6 6-6 6',
   alert: 'M12 8v5m0 4h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
+  search: 'M11 19a8 8 0 100-16 8 8 0 000 16zm10 2l-4.3-4.3',
+  back: 'M15 6l-6 6 6 6',
+  minus: 'M5 12h14',
+  plus: 'M12 5v14M5 12h14',
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 
