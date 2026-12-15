@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { db } from '../db/db';
 import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
 import type { Business } from '../db/types';
+import { canInstall, install, isInstalled, isIphone, watchInstall } from '../lib/install';
 import { applyLook, getPref, setPref } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
 
@@ -48,6 +49,8 @@ export default function SettingsExtras({ business }: { business: Business }) {
   const [note, setNote] = useState('');
   const [sync, setSync] = useState<SyncStatus | null>(null);
   useEffect(() => subscribeSyncStatus(setSync), []);
+  const [, redraw] = useState(0);
+  useEffect(() => watchInstall(() => redraw((n) => n + 1)), []);
 
   async function changePassword(e: FormEvent) {
     e.preventDefault();
@@ -70,6 +73,18 @@ export default function SettingsExtras({ business }: { business: Business }) {
 
   return (
     <>
+      {!isInstalled() && (canInstall() || isIphone()) && (
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Install BizBook</h2>
+          <p className="text-sm text-gray-600">Opens like any app from your home screen, and works without internet.</p>
+          {canInstall() ? (
+            <button type="button" className={button} onClick={() => void install()}>Install on this device</button>
+          ) : (
+            <p>On iPhone: tap the Share button, then <b>Add to Home Screen</b>.</p>
+          )}
+        </section>
+      )}
+
       <section className={card}>
         <h2 className="text-lg font-semibold">Appearance</h2>
         <Choice label="Theme" value={theme}

@@ -1,6 +1,6 @@
 // BizBook service worker: keeps the app itself (not your data) available offline.
 // Your records live in the phone's own database, so once the app can open, everything works.
-const CACHE = 'bizbook-shell-v1';
+const CACHE = 'bizbook-shell-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {

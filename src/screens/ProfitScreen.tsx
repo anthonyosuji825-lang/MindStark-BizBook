@@ -3,6 +3,7 @@ import { formatNaira } from '../db/money';
 import {
   PERIOD_LABEL, periodRange, profitAndLoss, verdictFor, type Period, type ProfitReport,
 } from '../db/reports';
+import SlowMovers from '../components/SlowMovers';
 import { useLive } from '../lib/useBusinessData';
 
 const PERIODS: { key: Period; label: string }[] = [
@@ -112,6 +113,8 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
               ))}
             </section>
           )}
+
+          <SlowMovers businessId={businessId} />
 
           {report.lossItems.length > 0 && (
             <section className="rounded-2xl border border-red-300 bg-white p-4">
