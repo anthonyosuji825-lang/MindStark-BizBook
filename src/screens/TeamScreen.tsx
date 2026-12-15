@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Switches from '../components/Switches';
 import { db, saveRow, todayLagos } from '../db/db';
 import { formatNaira } from '../db/money';
@@ -46,6 +46,16 @@ export default function TeamScreen({ business, me, onBack }: { business: Busines
   const [perms, setPerms] = useState(defaultsFor('staff'));
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [prices, setPrices] = useState<{ id: string; item_id: string; old_kobo: number; new_kobo: number; changed_by: string | null; changed_at: string }[]>([]);
+  const itemNames = useLive(async () => new Map((await db.items.where('business_id').equals(business.id).toArray()).map((i) => [i.id, i.name])),
+    new Map<string, string>(), [business.id]);
+
+  useEffect(() => {
+    if (!allowed(me, 'reports')) return;
+    // Held on the server only, so this needs a connection. The table appears once its database script has been run.
+    void supabase.from('price_log').select('*').eq('business_id', business.id)
+      .order('changed_at', { ascending: false }).limit(15).then(({ data: rows }) => setPrices(rows ?? []));
+  }, [business.id, me]);
 
   const data = useLive(async () => {
     const today = todayLagos();
@@ -98,6 +108,18 @@ export default function TeamScreen({ business, me, onBack }: { business: Busines
             </div>
           )}
           <p className="text-sm text-gray-600">Shows what each person's phone has synced so far.</p>
+        </section>
+      )}
+
+      {prices.length > 0 && (
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Recent price changes</h2>
+          {prices.map((p) => (
+            <p key={p.id} className="flex flex-col">
+              <span>{itemNames.get(p.item_id) ?? 'Item'}: {formatNaira(p.old_kobo)} to {formatNaira(p.new_kobo)}</span>
+              <span className="text-sm text-gray-600">{name(p.changed_by)} · {new Date(p.changed_at).toLocaleString('en-NG')}</span>
+            </p>
+          ))}
         </section>
       )}
 
