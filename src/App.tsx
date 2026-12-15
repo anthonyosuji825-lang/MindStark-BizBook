@@ -163,6 +163,7 @@ function SignedIn({ session }: { session: Session }) {
         onProfile={() => setView('profile')}
         onJobs={() => setView('jobs')}
         onItems={() => setView('items')}
+        onRestock={() => setView('restock')}
         onDebts={() => setView('debts')}
         onExpenses={() => setView('expenses')}
         onProfit={() => setView('profit')}

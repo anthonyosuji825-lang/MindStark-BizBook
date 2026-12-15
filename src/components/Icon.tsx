@@ -1,0 +1,23 @@
+const PATHS = {
+  expense: 'M12 3v18M17 7H9.5a3 3 0 000 6h5a3 3 0 010 6H6',
+  stock: 'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10',
+  debt: 'M16 11a4 4 0 10-8 0M4 21c1-4 4-6 8-6s7 2 8 6',
+  job: 'M4 8h16v12H4zM9 8V5h6v3',
+  items: 'M4 6h16M4 12h16M4 18h10',
+  chart: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  summary: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+  chevron: 'M9 6l6 6-6 6',
+  alert: 'M12 8v5m0 4h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
+  lock: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export default function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
