@@ -180,6 +180,45 @@ async function pushAll(): Promise<'ok' | 'offline'> {
 // PULL
 // ---------------------------------------------------------------------------
 
+/** The server no longer sends costs on these rows, so keep the ones already here. */
+async function keepCosts(table: SyncTable, rows: Row[]): Promise<void> {
+  const field = table === 'items' ? 'cost_price_kobo'
+    : table === 'sale_lines' || table === 'stock_movements' ? 'unit_cost_kobo' : null;
+  if (!field) return;
+  const old = await tableOf(table).bulkGet(rows.map((r) => r.id));
+  rows.forEach((r, i) => {
+    if (r[field] === null) r[field] = (old[i] as unknown as Row | undefined)?.[field] ?? null;
+  });
+}
+
+/** Costs live in protected tables. People without permission simply receive none. */
+async function pullCosts(): Promise<void> {
+  for (const table of ['item_costs', 'line_costs'] as const) {
+    const key = `cursor:${table}`;
+    const since = (await db.meta.get(key))?.value ?? EPOCH;
+    let last = since;
+    for (let from = 0; ; from += PULL_PAGE) {
+      const { data, error } = await supabase.from(table).select('*').gte('synced_at', since)
+        .order('synced_at', { ascending: true }).order('id', { ascending: true })
+        .range(from, from + PULL_PAGE - 1);
+      // The database script has not been run yet.
+      if (error && (error.code === 'PGRST205' || error.code === '42P01')) return;
+      if (error) throw error;
+      for (const c of data ?? []) {
+        const waiting = await db.outbox.where('row_id').equals(c.id).count();
+        if (!waiting) {
+          if (table === 'item_costs') await db.items.update(c.id, { cost_price_kobo: c.unit_cost_kobo });
+          else if (c.source === 'sale_lines') await db.sale_lines.update(c.id, { unit_cost_kobo: c.unit_cost_kobo });
+          else await db.stock_movements.update(c.id, { unit_cost_kobo: c.unit_cost_kobo });
+        }
+        last = c.synced_at;
+      }
+      if ((data?.length ?? 0) < PULL_PAGE) break;
+    }
+    await db.meta.put({ key, value: last });
+  }
+}
+
 async function pullAll(): Promise<void> {
   for (const table of SYNC_ORDER) {
     const cursorKey = `cursor:${table}`;
@@ -207,7 +246,8 @@ async function pullAll(): Promise<void> {
           (await db.outbox.where('row_id').anyOf(ids).toArray()).map((e) => e.row_id),
         );
         const fresh = rows.filter((r) => !unsent.has(r.id));
-        if (fresh.length) await local.bulkPut(fresh);
+            await keepCosts(table, fresh);
+    if (fresh.length) await local.bulkPut(fresh);
       });
 
       const last = rows[rows.length - 1].synced_at as string;
@@ -267,6 +307,7 @@ export async function syncNow(): Promise<void> {
       return;
     }
     await pullAll();
+    await pullCosts();
 
     failures = 0;
     const stillStuck = await db.outbox.filter((e) => e.attempts >= STUCK_AFTER).count();
