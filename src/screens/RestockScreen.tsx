@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Picker from '../components/Picker';
 import { useState } from 'react';
 import Dexie from 'dexie';
@@ -15,7 +16,8 @@ const METHODS: { key: PaymentMethod; label: string }[] = [
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-export default function RestockScreen({ businessId, onBack }: { businessId: string; onBack: () => void }) {
+export default function RestockScreen({ tabs, businessId, onBack }: {
+  tabs?: ReactNode; businessId: string; onBack: () => void }) {
   const items = useItems(businessId).filter((i) => i.tracks_stock);
   const stock = useStock(businessId);
 
@@ -143,6 +145,8 @@ export default function RestockScreen({ businessId, onBack }: { businessId: stri
           Back
         </button>
       </header>
+
+      {tabs}
 
       {items.length === 0 ? (
         <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">Add your items first, then come back to restock.</p>

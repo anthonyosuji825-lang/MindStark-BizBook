@@ -5,7 +5,7 @@
 }
 
 body {
-  background: #F2F5F0;
+  background: #F4F7F3;
   color: #132019;
 }
 
@@ -37,3 +37,15 @@ html.dark .bg-\[\#FFE9BD\] { background-color: #3D3015; }
 html.dark .bg-red-100 { background-color: #42201C; }
 html.dark .bg-gray-100,
 html.dark .bg-blue-100 { background-color: #26332B; color: #E7EFE8; }
+
+/* Dark mode for the dashboard colours */
+html.dark .border-\[\#E3EAE1\], html.dark .border-\[\#CBD6C9\] { border-color: #33453A; }
+html.dark .bg-\[\#E6F2E9\], html.dark .bg-\[\#E9F5EC\] { background-color: #1F4A33; color: #E7EFE8; }
+html.dark .bg-\[\#E8EEE6\] { background-color: #26332B; }
+html.dark .bg-\[\#FFF4DC\] { background-color: #3D3015; }
+html.dark .border-\[\#F3DFAE\] { border-color: #5A4820; }
+html.dark .text-\[\#7A4B00\] { color: #FFD27A; }
+html.dark .text-\[\#5B6B60\] { color: #A3B3A8; }
+html.dark .text-\[\#14653A\] { color: #8FD6AC; }
+html.dark .bg-\[\#FFE7E3\] { background-color: #42201C; }
+html.dark .text-\[\#A12A1D\] { color: #FFB4A8; }

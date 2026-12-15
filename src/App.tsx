@@ -8,6 +8,7 @@ import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
+import StockTabs from './components/StockTabs';
 import TeamScreen from './screens/TeamScreen';
 import { allowed, VIEW_PERM, type Perm } from './lib/permissions';
 import BusinessScreen from './screens/BusinessScreen';
@@ -122,18 +123,17 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'items') {
     screen = (
       <ItemsScreen
+        tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null}
         businessId={business.id}
         readOnly={!can('catalog')}
         can={can}
         onBack={home}
-        onRestock={() => setView('restock')}
-        onLost={() => setView('lost')}
       />
     );
   } else if (shown === 'restock') {
-    screen = <RestockScreen businessId={business.id} onBack={() => setView('items')} />;
+    screen = <RestockScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} onBack={() => setView('items')} />;
   } else if (shown === 'lost') {
-    screen = <LostStockScreen businessId={business.id} onBack={() => setView('items')} />;
+    screen = <LostStockScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} onBack={() => setView('items')} />;
   } else if (view === 'debts') {
     screen = <DebtsScreen canWriteOff={can('debts')} businessId={business.id} businessName={business.name} onBack={home} />;
   } else if (shown === 'expenses') {
@@ -160,10 +160,10 @@ function SignedIn({ session }: { session: Session }) {
       <HomeScreen
         business={business}
         can={can}
+        name={member.display_name?.split(' ')[0]}
         onProfile={() => setView('profile')}
         onJobs={() => setView('jobs')}
         onItems={() => setView('items')}
-        onRestock={() => setView('restock')}
         onDebts={() => setView('debts')}
         onExpenses={() => setView('expenses')}
         onProfit={() => setView('profit')}

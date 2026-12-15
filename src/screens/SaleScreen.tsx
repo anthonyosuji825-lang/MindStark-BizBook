@@ -38,6 +38,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
   const [custName, setCustName] = useState('');
   const [custPhone, setCustPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [priceFor, setPriceFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -123,27 +124,27 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
   }
 
   const inCart = new Map(lines.map((l) => [l.item.id, l.qty]));
-  const count = lines.reduce((sum, l) => sum + (l.qty > 0 ? 1 : 0), 0);
+  const count = lines.reduce((sum, l) => sum + (l.qty > 0 ? l.qty : 0), 0);
   const segment = (on: boolean, base: string) =>
-    `${base} min-h-11 rounded-xl font-semibold ${on ? 'bg-[#14653A] text-white' : ''}`;
+    `${base} min-h-11 rounded-[11px] font-semibold ${on ? 'bg-[#14653A] text-white' : ''}`;
 
   return (
-    <main className="mx-auto w-full max-w-sm p-5 pb-0 lg:max-w-6xl lg:p-8">
+    <main className="mx-auto w-full max-w-sm p-4 pb-0 lg:max-w-[1180px] lg:p-8">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_400px] lg:items-start lg:gap-6 [&>*]:min-w-0">
         <div className="flex flex-col gap-4">
           <header className="flex items-center gap-3">
             <button type="button" onClick={onDone} aria-label="Cancel sale"
-              className="flex size-11 items-center justify-center rounded-2xl border border-[#D5DED3] bg-white">
+              className="flex size-11 items-center justify-center rounded-[14px] border border-[#E3EAE1] bg-white">
               <Icon name="back" />
             </button>
-            <h1 className="text-2xl font-extrabold">New sale</h1>
+            <h1 className="text-[22px] font-extrabold lg:text-[28px]">New sale</h1>
           </header>
 
           {items.length === 0 ? (
             <FirstItem businessId={businessId} />
           ) : (
             <>
-              <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-[#D5DED3] bg-white px-3 text-[#55645A]">
+              <label className="flex min-h-12 items-center gap-2 rounded-[18px] border border-[#E3EAE1] bg-white px-3.5 text-[#5B6B60]">
                 <Icon name="search" />
                 <input aria-label="Search items" placeholder="Search items" value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -156,8 +157,8 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                   const low = item.tracks_stock && item.reorder_level !== null && onHand <= item.reorder_level;
                   return (
                     <button key={item.id} type="button" onClick={() => addToCart(item.id)}
-                      className={`relative flex min-h-[84px] min-w-0 snap-start flex-col gap-0.5 rounded-2xl p-3 text-left ${
-                        qty > 0 ? 'border-2 border-[#14653A] bg-[#DDF0E2]' : 'border border-[#D5DED3] bg-white'}`}>
+                      className={`relative flex min-h-[84px] min-w-0 snap-start flex-col gap-0.5 rounded-[18px] p-3 text-left ${
+                        qty > 0 ? 'border-2 border-[#14653A] bg-[#E9F5EC]' : 'border border-[#E3EAE1] bg-white'}`}>
                       <span className="line-clamp-2 font-semibold leading-snug">{item.name}</span>
                       <span className="font-extrabold text-green-800">{formatNaira(item.sell_price_kobo)}</span>
                       <span className={`mt-auto text-xs ${low ? 'text-red-800' : 'text-[#55645A]'}`}>
@@ -178,40 +179,45 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
         </div>
 
         {items.length > 0 && (
-          <section className="flex flex-col gap-4 lg:sticky lg:top-6 lg:rounded-3xl lg:border lg:border-[#D5DED3] lg:bg-white lg:p-5">
+          <section className="flex flex-col gap-4 lg:sticky lg:top-6 lg:rounded-3xl lg:border lg:border-[#E3EAE1] lg:bg-white lg:p-5">
             <h2 className="hidden text-lg font-extrabold lg:block">Current sale</h2>
             {lines.length === 0 && <p className="hidden text-[#55645A] lg:block">Tap an item to start the sale.</p>}
 
             {lines.length > 0 && (
-              <div className="rounded-2xl border border-[#D5DED3] bg-white px-3 lg:border-0 lg:px-0">
+              <div className="rounded-[18px] border border-[#E3EAE1] bg-white px-3.5 py-1.5 lg:border-0 lg:px-0">
                 {lines.map(({ c, item, qty, price, ok }) => {
                   const onHand = stock.get(item.id) ?? 0;
+                  const editing = priceFor === c.itemId;
+                  const less = () => (qty > 1 ? change(c.itemId, { qty: String(qty - 1) }) : setCart((p) => p.filter((l) => l.itemId !== c.itemId)));
                   return (
-                    <div key={c.itemId} className="flex flex-col gap-2 border-b border-[#D5DED3] py-3 last:border-0">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold">{item.name}</span>
-                        <button type="button" onClick={() => setCart((p) => p.filter((l) => l.itemId !== c.itemId))}
-                          className="min-h-9 text-sm text-red-800 underline">Remove</button>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button type="button" aria-label={`One less ${item.name}`} disabled={!(qty > 1)}
-                          onClick={() => change(c.itemId, { qty: String(qty - 1) })}
-                          className="flex size-10 items-center justify-center rounded-xl border border-[#B9C6B8] bg-white disabled:opacity-40"><Icon name="minus" size={18} /></button>
+                    <div key={c.itemId} className="border-b border-[#E3EAE1] py-2.5 last:border-0">
+                      <div className="flex items-center gap-2.5">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{item.name}</span>
+                          {editing ? (
+                            <label className="flex items-center gap-1 text-[13px] text-[#5B6B60]">₦
+                              <input autoFocus aria-label={`Price each for ${item.name} in naira`} inputMode="decimal" value={c.price}
+                                onChange={(e) => change(c.itemId, { price: e.target.value })} onBlur={() => setPriceFor(null)}
+                                className="h-8 w-24 rounded-lg border border-[#B9C6B8] bg-white px-2 text-black" />
+                            </label>
+                          ) : (
+                            <button type="button" onClick={() => setPriceFor(c.itemId)} aria-label={`Change price of ${item.name}`}
+                              className="text-[13px] text-[#5B6B60]">
+                              {ok ? formatNaira(price as number) : c.price} each
+                            </button>
+                          )}
+                        </span>
+                        <button type="button" aria-label={qty > 1 ? `One less ${item.name}` : `Remove ${item.name}`} onClick={less}
+                          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD6C9] bg-white"><Icon name="minus" size={18} /></button>
                         <input aria-label={`How many ${item.name}`} inputMode="decimal" value={c.qty}
                           onChange={(e) => change(c.itemId, { qty: e.target.value })}
-                          className="h-10 w-12 rounded-xl border border-[#B9C6B8] bg-white text-center font-extrabold" />
+                          className="w-7 bg-transparent text-center font-extrabold" />
                         <button type="button" aria-label={`One more ${item.name}`}
                           onClick={() => change(c.itemId, { qty: String((qty || 0) + 1) })}
-                          className="flex size-10 items-center justify-center rounded-xl border border-[#B9C6B8] bg-white"><Icon name="plus" size={18} /></button>
-                        <label className="flex min-w-0 flex-1 items-center gap-1 text-sm text-[#55645A]">
-                          ₦
-                          <input aria-label={`Price each for ${item.name} in naira`} inputMode="decimal" value={c.price}
-                            onChange={(e) => change(c.itemId, { price: e.target.value })}
-                            className="h-10 w-full min-w-0 rounded-xl border border-[#B9C6B8] bg-white px-2 text-base text-black" />
-                        </label>
+                          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD6C9] bg-white"><Icon name="plus" size={18} /></button>
                         <span className="min-w-16 text-right font-extrabold">{ok ? formatNaira(lineTotal(qty, price as number)) : '—'}</span>
                       </div>
-                      {item.tracks_stock && ok && qty > onHand && <p className="text-sm text-amber-900">Only {onHand} in stock</p>}
+                      {item.tracks_stock && ok && qty > onHand && <p className="mt-1 text-sm text-amber-900">Only {onHand} in stock</p>}
                     </div>
                   );
                 })}
@@ -222,13 +228,13 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
               <>
                 <fieldset className="flex flex-col gap-2">
                   <legend className="mb-2 font-extrabold">How did they pay?</legend>
-                  <div className="grid grid-cols-3 gap-1 rounded-2xl bg-gray-100 p-1">
+                  <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#E8EEE6] p-1">
                     {([['paid', 'Paid'], ['part', 'Part paid'], ['credit', 'Owing']] as [PayMode, string][]).map(([k, label]) => (
                       <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={segment(mode === k, '')}>{label}</button>
                     ))}
                   </div>
                   {mode !== 'credit' && (
-                    <div className="grid grid-cols-3 gap-1 rounded-2xl bg-gray-100 p-1">
+                    <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#E8EEE6] p-1">
                       {METHODS.map((m) => (
                         <button key={m.key} type="button" aria-pressed={method === m.key} onClick={() => setMethod(m.key)} className={segment(method === m.key, '')}>{m.label}</button>
                       ))}
@@ -247,7 +253,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                 </fieldset>
 
                 <div className="flex flex-col gap-2">
-                  <Picker label={`Customer ${mode === 'paid' ? '(optional)' : '(required)'}`} placeholder="Choose a customer"
+                  <Picker row label={`Customer ${mode === 'paid' ? '(optional)' : '(required)'}`} placeholder={mode === 'paid' ? 'Add a customer (optional)' : 'Choose the customer (required)'}
                     value={customerId} options={customers} onPick={setCustomerId} />
                   {!newCustomer ? (
                     <button type="button" onClick={() => setNewCustomer(true)} className="min-h-11 text-left text-green-800 underline">+ New customer</button>
@@ -267,10 +273,10 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
 
                 {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
-                <div className="sticky bottom-0 -mx-5 flex flex-col gap-2 border-t border-[#D5DED3] bg-white px-5 pb-5 pt-3 lg:static lg:mx-0 lg:border-0 lg:p-0">
+                <div className="sticky bottom-0 -mx-4 flex flex-col gap-2.5 border-t border-[#E3EAE1] bg-white px-4 pb-5 pt-3.5 lg:static lg:mx-0 lg:border-0 lg:p-0">
                   <p className="flex items-baseline justify-between">
                     <span className="text-[#55645A]">{count} {count === 1 ? 'item' : 'items'}</span>
-                    <span className="text-3xl font-extrabold">{formatNaira(total)}</span>
+                    <span className="text-[32px] font-extrabold">{formatNaira(total)}</span>
                   </p>
                   <button type="button" disabled={busy} onClick={() => void save()}
                     className="min-h-14 rounded-2xl bg-[#14653A] text-xl font-extrabold text-white disabled:opacity-60">

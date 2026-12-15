@@ -1,8 +1,9 @@
+import Icon from './Icon';
 import { useState } from 'react';
 
 /** A button that opens a searchable panel of choices. */
-export default function Picker({ label, placeholder, value, options, onPick }: {
-  label: string; placeholder: string; value: string;
+export default function Picker({ label, placeholder, value, options, onPick, row }: {
+  row?: boolean; label: string; placeholder: string; value: string;
   options: { id: string; name: string }[]; onPick: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -10,15 +11,18 @@ export default function Picker({ label, placeholder, value, options, onPick }: {
   const chosen = options.find((o) => o.id === value);
   const found = options.filter((o) => o.name.toLowerCase().includes(search.trim().toLowerCase()));
   const close = () => { setOpen(false); setSearch(''); };
-  const row = 'min-h-12 shrink-0 rounded-xl border px-3 text-left';
+  const optionCls = 'min-h-12 shrink-0 rounded-xl border px-3 text-left';
 
   return (
     <div className="flex flex-col gap-1">
-      <span>{label}</span>
+      <span className={row ? 'sr-only' : ''}>{label}</span>
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
-        className="flex min-h-12 items-center justify-between rounded-2xl border border-[#B9C6B8] bg-white px-3 text-left text-lg">
-        {chosen?.name ?? placeholder}
-        <span aria-hidden="true">›</span>
+        className={row
+          ? 'flex min-h-[52px] items-center gap-3 rounded-[18px] border border-[#E3EAE1] bg-white px-3.5 text-left'
+          : 'flex min-h-12 items-center justify-between rounded-2xl border border-[#B9C6B8] bg-white px-3 text-left text-lg'}>
+        {row && <span className="text-[#5B6B60]"><Icon name="user" /></span>}
+        <span className={`flex-1 ${row && !chosen ? 'text-[#5B6B60]' : ''}`}>{chosen?.name ?? placeholder}</span>
+        <span aria-hidden="true" className="text-[#5B6B60]">›</span>
       </button>
 
       {open && (
@@ -35,13 +39,13 @@ export default function Picker({ label, placeholder, value, options, onPick }: {
               onChange={(e) => setSearch(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3" />
             <div className="flex flex-col gap-2 overflow-y-auto">
               {value && (
-                <button type="button" onClick={() => { onPick(''); close(); }} className={`${row} border-[#D5DED3]`}>
+                <button type="button" onClick={() => { onPick(''); close(); }} className={`${optionCls} border-[#D5DED3]`}>
                   Clear choice
                 </button>
               )}
               {found.map((o) => (
                 <button key={o.id} type="button" onClick={() => { onPick(o.id); close(); }}
-                  className={`${row} ${o.id === value ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#D5DED3]'}`}>
+                  className={`${optionCls} ${o.id === value ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#D5DED3]'}`}>
                   {o.name}
                 </button>
               ))}

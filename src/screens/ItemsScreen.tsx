@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
 import { addItem } from '../db/actions';
 import { updateItem } from '../db/items';
@@ -9,15 +10,14 @@ const UNITS = ['piece', 'carton', 'pack', 'bag', 'bottle', 'kg', 'litre', 'dozen
 
 const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
 
-export default function ItemsScreen({ readOnly = false,
-  businessId, onBack, onRestock, onLost,
+export default function ItemsScreen({ tabs, readOnly = false,
+  businessId, onBack,
 }: {
+  tabs?: ReactNode;
   readOnly?: boolean;
   can?: (p: never) => boolean;
   businessId: string;
   onBack: () => void;
-  onRestock: () => void;
-  onLost: () => void;
 }) {
   const items = useItems(businessId);
   const stock = useStock(businessId);
@@ -116,21 +116,13 @@ export default function ItemsScreen({ readOnly = false,
         </button>
       </header>
 
+      {tabs}
+
       {!readOnly && !adding && !editing && (
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => setAdding(true)}
-            className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">
-            Add an item
-          </button>
-          <button type="button" onClick={onRestock}
-            className="rounded-2xl border border-[#14653A] bg-white p-4 text-lg font-semibold text-green-800">
-            Restock
-          </button>
-          <button type="button" onClick={onLost}
-            className="col-span-2 rounded-2xl border border-red-700 bg-white p-3 text-lg font-semibold text-red-800">
-            Lost stock (expired, damaged, missing)
-          </button>
-        </div>
+        <button type="button" onClick={() => setAdding(true)}
+          className="min-h-14 rounded-2xl bg-[#14653A] text-lg font-semibold text-white">
+          Add an item
+        </button>
       )}
 
       {adding && (

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Picker from '../components/Picker';
 import { useState } from 'react';
 import Dexie from 'dexie';
@@ -7,7 +8,8 @@ import { formatNaira } from '../db/money';
 import type { StockMovement } from '../db/types';
 import { useItems, useLive, useStock } from '../lib/useBusinessData';
 
-export default function LostStockScreen({ businessId, onBack }: { businessId: string; onBack: () => void }) {
+export default function LostStockScreen({ tabs, businessId, onBack }: {
+  tabs?: ReactNode; businessId: string; onBack: () => void }) {
   const items = useItems(businessId).filter((i) => i.tracks_stock);
   const stock = useStock(businessId);
   const losses = useLive<StockMovement[]>(
@@ -70,6 +72,8 @@ export default function LostStockScreen({ businessId, onBack }: { businessId: st
           Back
         </button>
       </header>
+
+      {tabs}
 
       <p className="text-gray-600">
         Expired, damaged or missing goods. This takes them off your stock and counts them as a loss in

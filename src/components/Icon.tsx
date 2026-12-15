@@ -12,6 +12,7 @@ const PATHS = {
   back: 'M15 6l-6 6 6 6',
   minus: 'M5 12h14',
   plus: 'M12 5v14M5 12h14',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   lock: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3',
 } as const;
 
