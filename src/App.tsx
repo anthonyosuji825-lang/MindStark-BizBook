@@ -16,6 +16,7 @@ import ProfileScreen from './screens/ProfileScreen';
 import { signOutAndClearPin } from './lib/session';
 import { getPref } from './lib/prefs';
 import { useAutoLock } from './lib/useAutoLock';
+import AppLoader from './components/AppLoader';
 import AuthScreen from './screens/AuthScreen';
 import DebtsScreen from './screens/DebtsScreen';
 import ExpensesScreen from './screens/ExpensesScreen';
@@ -31,11 +32,7 @@ import SettingsScreen from './screens/SettingsScreen';
 import SummaryScreen from './screens/SummaryScreen';
 
 function Splash({ text }: { text: string }) {
-  return (
-    <main className="flex min-h-screen items-center justify-center p-6 text-xl text-gray-600">
-      {text}
-    </main>
-  );
+  return <AppLoader text={text} />;
 }
 
 /** All businesses this person belongs to, and the one they picked last. */
