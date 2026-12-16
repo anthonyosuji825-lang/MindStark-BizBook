@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useState } from 'react';
 import { db } from '../db/db';
 import { addDrawing, addExpense, undoExpense, visibleExpenses } from '../db/expenses';
@@ -78,13 +79,8 @@ export default function ExpensesScreen({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Expenses</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+      <PageHeader title="Expenses" onBack={onBack} />
 
       <label className="flex flex-col gap-1 text-lg">
         How much did you spend? (₦)
@@ -101,7 +97,7 @@ export default function ExpensesScreen({
       <div className="grid grid-cols-2 gap-2">
         {categories.map((c) => (
           <button key={c} type="button" onClick={() => void save(c)}
-            className="rounded-2xl border border-[#D5DED3] bg-white p-4 text-left font-semibold text-green-900 active:bg-green-100">
+            className="rounded-2xl border border-[#E3EAE1] bg-white p-4 text-left font-semibold text-green-900 active:bg-green-100">
             {c}
           </button>
         ))}
@@ -112,7 +108,7 @@ export default function ExpensesScreen({
       </div>
 
       {otherOpen && (
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#D5DED3] bg-white p-3">
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#E3EAE1] bg-white p-3">
           <input placeholder="What was it for?" value={otherName} onChange={(e) => setOtherName(e.target.value)}
             className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
           <button type="button" onClick={() => void save(otherName)}
@@ -146,7 +142,7 @@ export default function ExpensesScreen({
         ) : (
           <ul className="flex flex-col gap-2">
             {recent.map((e) => (
-              <li key={e.id} className="flex items-center justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
+              <li key={e.id} className="flex items-center justify-between rounded-2xl border border-[#E3EAE1] bg-white p-3">
                 <span>
                   <span className="block">{e.category}</span>
                   <span className="block text-sm text-gray-500">{e.occurred_on}</span>

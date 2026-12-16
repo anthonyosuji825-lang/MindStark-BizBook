@@ -37,7 +37,7 @@ export default function SaleSheet({ sale, cancelled, canCancel, onClose }: {
             <span>{l.quantity} × {l.name}</span><span>{formatNaira(l.line_total_kobo)}</span>
           </p>
         ))}
-        <p className="flex justify-between border-t border-[#D5DED3] pt-2 font-extrabold">
+        <p className="flex justify-between border-t border-[#E3EAE1] pt-2 font-extrabold">
           <span>Total</span><span>{formatNaira(sale.total_kobo)}</span>
         </p>
         {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}

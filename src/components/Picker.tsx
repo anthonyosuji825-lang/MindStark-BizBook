@@ -39,13 +39,13 @@ export default function Picker({ label, placeholder, value, options, onPick, row
               onChange={(e) => setSearch(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3" />
             <div className="flex flex-col gap-2 overflow-y-auto">
               {value && (
-                <button type="button" onClick={() => { onPick(''); close(); }} className={`${optionCls} border-[#D5DED3]`}>
+                <button type="button" onClick={() => { onPick(''); close(); }} className={`${optionCls} border-[#E3EAE1]`}>
                   Clear choice
                 </button>
               )}
               {found.map((o) => (
                 <button key={o.id} type="button" onClick={() => { onPick(o.id); close(); }}
-                  className={`${optionCls} ${o.id === value ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#D5DED3]'}`}>
+                  className={`${optionCls} ${o.id === value ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#E3EAE1]'}`}>
                   {o.name}
                 </button>
               ))}

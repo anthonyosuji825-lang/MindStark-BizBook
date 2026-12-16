@@ -6,7 +6,7 @@ import { canInstall, install, isInstalled, isIphone, watchInstall } from '../lib
 import { applyLook, getPref, setPref } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
 
-const card = 'flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4';
+const card = 'flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4';
 const button = 'min-h-11 rounded-xl border border-[#B9C6B8] bg-white px-3 font-semibold';
 
 function Choice({ label, value, options, onPick }: {

@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import type { ReactNode } from 'react';
 import Picker from '../components/Picker';
 import { useState } from 'react';
@@ -65,13 +66,8 @@ export default function LostStockScreen({ tabs, businessId, onBack }: {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Lost stock</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+      <PageHeader title="Lost stock" onBack={onBack} />
 
       {tabs}
 
@@ -131,7 +127,7 @@ export default function LostStockScreen({ tabs, businessId, onBack }: {
               const it = itemsById.get(m.item_id);
               const value = Math.round(-m.change_qty * (m.unit_cost_kobo ?? 0));
               return (
-                <li key={m.id} className="flex items-center justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
+                <li key={m.id} className="flex items-center justify-between rounded-2xl border border-[#E3EAE1] bg-white p-3">
                   <span>
                     <span className="block font-semibold">{it?.name ?? 'Item'}</span>
                     <span className="block text-sm text-gray-500">

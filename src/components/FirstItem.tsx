@@ -39,7 +39,7 @@ export default function FirstItem({ businessId }: { businessId: string }) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+    <form onSubmit={save} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
       <h2 className="text-lg font-semibold">Add your first {word}</h2>
       {suggestions && (
         <div className="flex flex-wrap gap-2">

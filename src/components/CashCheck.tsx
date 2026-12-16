@@ -45,7 +45,7 @@ export default function CashCheck({ businessId, date }: { businessId: string; da
   const gap = saved ? saved.counted - expected : 0;
 
   return (
-    <form onSubmit={check} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+    <form onSubmit={check} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
       <h2 className="text-lg font-semibold">Cash check</h2>
       <p className="text-sm text-gray-600">
         Cash received today: {formatNaira(cashIn)}. Cash spent: {formatNaira(cashOut)}.

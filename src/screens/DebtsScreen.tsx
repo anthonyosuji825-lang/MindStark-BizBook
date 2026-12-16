@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useState } from 'react';
 import { db } from '../db/db';
 import {
@@ -57,15 +58,10 @@ export default function DebtsScreen({ canWriteOff = true,
   const totalOwed = owing.reduce((sum, c) => sum + (balances.get(c.id) ?? 0), 0);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Who owes me</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+      <PageHeader title="Who owes me" onBack={onBack} />
 
-      <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
+      <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
         <p className="text-gray-600">Total owed to you</p>
         <p className="text-4xl font-extrabold text-amber-800">{formatNaira(totalOwed)}</p>
       </section>
@@ -93,7 +89,7 @@ export default function DebtsScreen({ canWriteOff = true,
             {paidUp.map((c) => (
               <li key={c.id}>
                 <button type="button" onClick={() => setSelectedId(c.id)}
-                  className="w-full rounded-2xl border border-[#D5DED3] bg-white p-3 text-left text-gray-700">
+                  className="w-full rounded-2xl border border-[#E3EAE1] bg-white p-3 text-left text-gray-700">
                   {c.name}
                 </button>
               </li>
@@ -185,15 +181,10 @@ function CustomerDetail({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">{customer.name}</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+      <PageHeader title={customer.name} onBack={onBack} />
 
-      <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
+      <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
         <p className="text-gray-600">{balance > 0 ? 'Owes you' : 'Owes you nothing'}</p>
         <p className={`text-4xl font-extrabold ${balance > 0 ? 'text-amber-800' : 'text-green-800'}`}>
           {formatNaira(Math.max(balance, 0))}
@@ -204,7 +195,7 @@ function CustomerDetail({
       {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
 
       {balance > 0 && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
           <h2 className="text-lg font-semibold">Remind on WhatsApp</h2>
           {customer.phone && link ? (
             <a
@@ -239,7 +230,7 @@ function CustomerDetail({
       )}
 
       {balance > 0 && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
           <h2 className="text-lg font-semibold">They paid me</h2>
           <input
             inputMode="decimal"
@@ -273,7 +264,7 @@ function CustomerDetail({
         ) : (
           <ul className="flex flex-col gap-2">
             {history.map((h) => (
-              <li key={h.id} className="flex justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
+              <li key={h.id} className="flex justify-between rounded-2xl border border-[#E3EAE1] bg-white p-3">
                 <span>
                   <span className="block">{KIND_LABEL[h.kind]}</span>
                   <span className="block text-sm text-gray-500">{h.date}</span>

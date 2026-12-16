@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from 'react';
 import Switches from '../components/Switches';
 import { db, saveRow, todayLagos } from '../db/db';
@@ -8,7 +9,7 @@ import { allowed, defaultsFor } from '../lib/permissions';
 import { supabase } from '../lib/supabase';
 import { useLive } from '../lib/useBusinessData';
 
-const card = 'flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4';
+const card = 'flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4';
 const primary = 'rounded-2xl bg-[#14653A] p-3 text-lg font-semibold text-white';
 type Who = Member & { created_by?: string };
 
@@ -82,11 +83,8 @@ export default function TeamScreen({ business, me, onBack }: { business: Busines
   const share = `Join ${business.name} on BizBook. Open BizBook, sign up or sign in, tap "I have an invite code" and enter: ${code}. The code works once and expires in 24 hours.`;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-5 pb-10 lg:max-w-3xl lg:p-8">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Team</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">Back</button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+      <PageHeader title="Team" onBack={onBack} />
 
       {canSeeActivity && (
         <section className={card}>

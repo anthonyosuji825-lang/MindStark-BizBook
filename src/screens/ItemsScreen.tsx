@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
 import { addItem } from '../db/actions';
@@ -108,13 +109,8 @@ export default function ItemsScreen({ tabs, readOnly = false,
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Items and stock</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+      <PageHeader title="Items and stock" onBack={onBack} />
 
       {tabs}
 
@@ -126,7 +122,7 @@ export default function ItemsScreen({ tabs, readOnly = false,
       )}
 
       {adding && (
-        <form onSubmit={submitAdd} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+        <form onSubmit={submitAdd} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
           <div className="grid grid-cols-2 gap-2">
             {(['product', 'service'] as const).map((k) => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
@@ -223,7 +219,7 @@ export default function ItemsScreen({ tabs, readOnly = false,
             return (
               <li key={item.id}>
                 <button type="button" onClick={() => startEdit(item)}
-                  className="w-full rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+                  className="w-full rounded-2xl border border-[#E3EAE1] bg-white p-3 text-left">
                   <span className="flex justify-between gap-3">
                     <span className="font-semibold">{item.name}</span>
                     <span>{formatNaira(item.sell_price_kobo)}</span>

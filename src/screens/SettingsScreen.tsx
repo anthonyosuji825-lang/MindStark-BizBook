@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useState } from 'react';
 import SettingsExtras from '../components/SettingsExtras';
 import { clearPin, hasPin, isValidPin, setPin, verifyPin } from '../db/pin';
@@ -73,14 +74,9 @@ export default function SettingsScreen({
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-5 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+      <PageHeader title="Settings" onBack={onBack} />
 
-      <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
+      <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
         <p className="font-semibold">{business.name}</p>
         <p className="text-gray-600">{typeLabel}</p>
         <p className="mt-2 text-sm text-gray-600">Signed in as {email}</p>
@@ -88,7 +84,7 @@ export default function SettingsScreen({
 
       {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
         <h2 className="text-lg font-semibold">PIN lock</h2>
         <p className="text-sm text-gray-600">
           Keeps staff and family from browsing your books on this phone. It locks when the app is left unused.

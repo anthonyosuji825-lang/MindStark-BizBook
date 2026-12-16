@@ -177,7 +177,7 @@ export default function LockScreen({
               Forgot your PIN?
             </button>
           ) : (
-            <div className="bb-rise flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4 text-center dark:border-[#33453A] dark:bg-[#18221C]">
+            <div className="bb-rise flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4 text-center dark:border-[#33453A] dark:bg-[#18221C]">
               <p className="text-[0.95rem] text-[#132019] dark:text-[#E7EFE8]">
                 Signing out removes the PIN. You will need your email and password to get back in. Your
                 records are safe.

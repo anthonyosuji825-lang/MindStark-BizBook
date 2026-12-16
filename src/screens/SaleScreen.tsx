@@ -150,22 +150,27 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                   onChange={(e) => setSearch(e.target.value)}
                   className="min-w-0 flex-1 bg-transparent py-3 text-lg text-black outline-none" />
               </label>
-              <div className="-mx-2 grid auto-cols-[calc((100%-0.75rem)/2)] grid-flow-col grid-rows-[repeat(2,7.25rem)] gap-3 overflow-x-auto overscroll-x-contain scroll-px-2 snap-x px-2 pb-2 pt-2 [scrollbar-width:none] lg:m-0 lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-4 lg:grid-rows-none lg:auto-rows-auto lg:overflow-visible lg:p-0">
+              <div className="-mx-2 grid auto-cols-[calc((100%-0.75rem)/2)] grid-flow-col grid-rows-[repeat(2,7.25rem)] gap-3 overflow-x-auto overscroll-x-contain scroll-px-2 snap-x px-2 pb-4 pt-2 [scrollbar-width:none] lg:m-0 lg:auto-cols-auto lg:grid-flow-row lg:grid-cols-4 lg:grid-rows-none lg:auto-rows-[7.25rem] lg:overflow-visible lg:p-0">
                 {shown.map((item) => {
                   const qty = inCart.get(item.id) ?? 0;
                   const onHand = stock.get(item.id) ?? 0;
                   const low = item.tracks_stock && item.reorder_level !== null && onHand <= item.reorder_level;
                   return (
                     <button key={item.id} type="button" onClick={() => addToCart(item.id)}
-                      className={`relative flex min-h-[84px] min-w-0 snap-start flex-col gap-0.5 rounded-[18px] p-3 text-left ${
-                        qty > 0 ? 'border-2 border-[#14653A] bg-[#E9F5EC]' : 'border border-[#E3EAE1] bg-white'}`}>
-                      <span className="line-clamp-2 font-semibold leading-snug">{item.name}</span>
-                      <span className="font-extrabold text-green-800">{formatNaira(item.sell_price_kobo)}</span>
-                      <span className={`mt-auto text-xs ${low ? 'text-red-800' : 'text-[#55645A]'}`}>
-                        {item.tracks_stock ? `${onHand} left` : 'Service'}
+                      className={`group relative flex h-full min-w-0 snap-start flex-col justify-between rounded-[18px] p-3.5 text-left transition duration-150 ease-out active:scale-[0.97] lg:hover:-translate-y-0.5 ${
+                        qty > 0
+                          ? 'border-2 border-[#14653A] bg-[#E9F5EC] shadow-[0_10px_22px_-10px_rgba(20,101,58,0.55)]'
+                          : 'border border-[#E3EAE1] bg-white shadow-[0_1px_2px_rgba(14,26,19,0.06),0_8px_18px_-12px_rgba(14,26,19,0.22)] lg:hover:shadow-[0_1px_2px_rgba(14,26,19,0.06),0_14px_26px_-12px_rgba(14,26,19,0.3)]'}`}>
+                      <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{item.name}</span>
+                      <span className="flex items-end justify-between gap-2">
+                        <span className="text-[17px] font-extrabold leading-none text-green-800">{formatNaira(item.sell_price_kobo)}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          !item.tracks_stock ? 'bg-green-100 text-green-900' : low ? 'bg-red-100 text-red-900' : 'bg-gray-100 text-[#55645A]'}`}>
+                          {item.tracks_stock ? `${onHand} left` : 'Service'}
+                        </span>
                       </span>
                       {qty > 0 && (
-                        <span className="absolute -right-2 -top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#14653A] px-1.5 text-sm font-extrabold text-white">
+                        <span className="absolute -right-2 -top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#14653A] px-1.5 text-sm font-extrabold text-white shadow-md ring-2 ring-white">
                           {qty}
                         </span>
                       )}
@@ -173,7 +178,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                   );
                 })}
               </div>
-              {shown.length > 4 && <p className="-mt-2 text-center text-xs text-[#55645A] lg:hidden">Swipe sideways for more items</p>}
+              {shown.length > 4 && <p className="-mt-3 text-center text-xs text-[#55645A] lg:hidden">Swipe sideways for more items</p>}
             </>
           )}
         </div>
@@ -258,7 +263,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
                   {!newCustomer ? (
                     <button type="button" onClick={() => setNewCustomer(true)} className="min-h-11 text-left text-green-800 underline">+ New customer</button>
                   ) : (
-                    <div className="flex flex-col gap-2 rounded-2xl border border-[#D5DED3] bg-white p-3">
+                    <div className="flex flex-col gap-2 rounded-2xl border border-[#E3EAE1] bg-white p-3">
                       <input aria-label="Customer name" placeholder="Customer name" value={custName} onChange={(e) => setCustName(e.target.value)}
                         className="rounded-xl border border-[#B9C6B8] bg-white p-2 text-lg" />
                       <input aria-label="Customer phone" placeholder="Phone (for WhatsApp)" inputMode="tel" value={custPhone}

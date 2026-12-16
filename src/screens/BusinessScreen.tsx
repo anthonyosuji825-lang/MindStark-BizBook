@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useState, type FormEvent } from 'react';
 import Logo from '../components/Logo';
 import { db, saveRow, stamp } from '../db/db';
@@ -47,17 +48,15 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
 
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-5 pb-10 lg:max-w-3xl lg:p-8">
-      <header className="-mx-5 -mt-5 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">My businesses</h1>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+      <PageHeader title="My businesses" />
 
       <ul className="grid gap-3 lg:grid-cols-2">
         {businesses.map((b) => (
           <li key={b.id}>
             <button type="button" onClick={() => onSwitch(b.id)}
               className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${
-                b.id === current.id ? 'border-[#14653A] bg-[#DDF0E2] ring-1 ring-[#14653A]' : 'border-[#D5DED3] bg-white'}`}>
+                b.id === current.id ? 'border-[#14653A] bg-[#DDF0E2] ring-1 ring-[#14653A]' : 'border-[#E3EAE1] bg-white'}`}>
               <Logo business={b} />
               <span className="flex-1">
                 <span className="block font-semibold">{b.name}</span>
@@ -72,7 +71,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
       {member.role === 'owner' && (
         newType === null ? (
         <button type="button" onClick={() => setNewType(current.business_type)}
-          className="min-h-12 rounded-2xl border border-[#D5DED3] bg-white p-3 text-left">
+          className="min-h-12 rounded-2xl border border-[#E3EAE1] bg-white p-3 text-left">
           Change the type of {current.name}
         </button>
       ) : (
@@ -88,7 +87,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
       {!adding ? (
         <button type="button" onClick={() => setAdding(true)} className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">Add a business</button>
       ) : (
-        <form onSubmit={add} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+        <form onSubmit={add} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
           <label className="flex flex-col gap-1">
             Business name
             <input value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />

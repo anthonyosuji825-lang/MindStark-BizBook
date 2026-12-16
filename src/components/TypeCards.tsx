@@ -9,7 +9,7 @@ export default function TypeCards({ value, onChange }: { value: string; onChange
         {BUSINESS_TYPES.map((t) => (
           <button key={t.key} type="button" aria-pressed={selected === t.key} onClick={() => onChange(t.key)}
             className={`flex min-h-24 flex-col items-start justify-between gap-2 rounded-2xl border p-3 text-left ${
-              selected === t.key ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#D5DED3] bg-white'}`}>
+              selected === t.key ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#E3EAE1] bg-white'}`}>
             <span aria-hidden="true" className="text-2xl">{TYPE_ICONS[t.key]}</span>
             {t.label}
           </button>

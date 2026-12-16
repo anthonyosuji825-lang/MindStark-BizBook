@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Logo from '../components/Logo';
 import { db, saveRow } from '../db/db';
@@ -50,15 +51,10 @@ export default function ProfileScreen({ business, member, email, onSettings }: {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-5 pb-10 lg:max-w-3xl lg:p-8">
-      <header className="-mx-5 -mt-5 rounded-b-3xl bg-[#0F4A2C] flex items-center justify-between gap-3 p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Profile</h1>
-        <button type="button" onClick={onSettings} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Settings
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+      <PageHeader title="Profile" action={<button type="button" onClick={onSettings} className="min-h-11 rounded-[14px] border border-[#E3EAE1] bg-white px-3.5 font-semibold">Settings</button>} />
 
-      <form onSubmit={save} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+      <form onSubmit={save} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
         <div className="flex items-center gap-4">
           <Logo business={{ ...business, name, logo }} size="size-20" />
           {isOwner && (

@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import type { ReactNode } from 'react';
 import Picker from '../components/Picker';
 import { useState } from 'react';
@@ -138,13 +139,8 @@ export default function RestockScreen({ tabs, businessId, onBack }: {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-5 pb-10">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Restock</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">
-          Back
-        </button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+      <PageHeader title="Restock" onBack={onBack} />
 
       {tabs}
 
@@ -178,7 +174,7 @@ export default function RestockScreen({ tabs, businessId, onBack }: {
               </div>
 
               {addingUnit && (
-                <div className="flex flex-col gap-2 rounded-2xl border border-[#D5DED3] bg-white p-3">
+                <div className="flex flex-col gap-2 rounded-2xl border border-[#E3EAE1] bg-white p-3">
                   <input placeholder="Name of the pack, e.g. carton" value={newUnitName}
                     onChange={(e) => setNewUnitName(e.target.value)}
                     className="rounded-xl border border-[#B9C6B8] bg-white p-2 text-lg" />
@@ -221,7 +217,7 @@ export default function RestockScreen({ tabs, businessId, onBack }: {
               </div>
 
               {ready && costK !== null && (
-                <section className="rounded-2xl border border-[#D5DED3] bg-white p-3">
+                <section className="rounded-2xl border border-[#E3EAE1] bg-white p-3">
                   <p>Total paid: <span className="font-semibold">{formatNaira(lineTotal(qtyN, costK))}</span></p>
                   <p>Stock after: <span className="font-semibold">{round3(onHand + baseQty)} {item.base_unit}</span></p>
                   {newAverage !== null && (
@@ -249,7 +245,7 @@ export default function RestockScreen({ tabs, businessId, onBack }: {
         ) : (
           <ul className="flex flex-col gap-2">
             {recent.map((p) => (
-              <li key={p.id} className="flex items-center justify-between rounded-2xl border border-[#D5DED3] bg-white p-3">
+              <li key={p.id} className="flex items-center justify-between rounded-2xl border border-[#E3EAE1] bg-white p-3">
                 <span>
                   <span className="block font-semibold">{itemsById.get(p.item_id)?.name ?? 'Item'}</span>
                   <span className="block text-sm text-gray-500">

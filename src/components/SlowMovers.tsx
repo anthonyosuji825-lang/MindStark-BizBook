@@ -23,7 +23,7 @@ export default function SlowMovers({ businessId }: { businessId: string }) {
   if (slow.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-[#D5DED3] bg-white p-4">
+    <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
       <h2 className="mb-1 text-lg font-semibold">Not selling</h2>
       <p className="mb-2 text-sm text-gray-600">In stock, but not sold in the last {DAYS} days. Your money is tied up in these.</p>
       {slow.map(({ item, qty }) => (

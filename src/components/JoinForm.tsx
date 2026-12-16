@@ -31,7 +31,7 @@ export default function JoinForm() {
     return <button type="button" onClick={() => setOpen(true)} className="min-h-12 rounded-2xl border border-[#14653A] bg-white p-3 font-semibold text-green-800">I have an invite code</button>;
   }
   return (
-    <form onSubmit={join} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+    <form onSubmit={join} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
       <label className="flex flex-col gap-1">
         Invite code
         <input value={code} autoCapitalize="characters" onChange={(e) => setCode(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg uppercase" />

@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useState, type FormEvent } from 'react';
 import Picker from '../components/Picker';
 import { addCustomer, recordSale } from '../db/actions';
@@ -106,16 +107,13 @@ export default function JobsScreen({ business, onBack }: { business: Business; o
   const shown = jobs.filter((j) => j.job.status === tab);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-5 pb-10 lg:max-w-3xl lg:p-8">
-      <header className="-mx-5 -mt-5 flex items-center justify-between gap-3 rounded-b-3xl bg-[#0F4A2C] p-5 text-white lg:mx-0 lg:mt-0 lg:rounded-3xl">
-        <h1 className="text-2xl font-bold">Jobs</h1>
-        <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-[#7FB595] px-3">Back</button>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+      <PageHeader title="Jobs" onBack={onBack} />
 
       {!adding ? (
         <button type="button" onClick={() => setAdding(true)} className={primary}>New job</button>
       ) : (
-        <form onSubmit={add} className="flex flex-col gap-3 rounded-2xl border border-[#D5DED3] bg-white p-4">
+        <form onSubmit={add} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
           <Picker label="Customer" placeholder="Choose a customer" value={customerId} options={customers} onPick={setCustomerId} />
           {!customerId && (
             <div className="grid grid-cols-2 gap-2">
@@ -175,7 +173,7 @@ export default function JobsScreen({ business, onBack }: { business: Business; o
         {shown.map(({ job, customer, balance, cancelled }) => {
           const link = readyLink(customer);
           return (
-            <li key={job.id} className="flex flex-col gap-2 rounded-2xl border border-[#D5DED3] bg-white p-4">
+            <li key={job.id} className="flex flex-col gap-2 rounded-2xl border border-[#E3EAE1] bg-white p-4">
               <p className="flex justify-between gap-3">
                 <span className="font-semibold">{customer?.name ?? 'Customer'}</span>
                 {job.due_on && (
