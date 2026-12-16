@@ -123,7 +123,7 @@ function SignedIn({ session }: { session: Session }) {
         tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null}
         businessId={business.id}
         readOnly={!can('catalog')}
-        can={can}
+        showCosts={can('reports')}
         onBack={home}
       />
     );

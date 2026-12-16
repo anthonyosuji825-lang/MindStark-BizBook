@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
 import { addItem } from '../db/actions';
 import { updateItem } from '../db/items';
+import Icon from '../components/Icon';
+import { ItemBig, ItemRow, SHADOW, type ItemView } from '../components/ItemCards';
 import { formatNaira, nairaToKobo } from '../db/money';
 import type { Item } from '../db/types';
 import { koboToInput, useItems, useStock } from '../lib/useBusinessData';
@@ -11,12 +13,12 @@ const UNITS = ['piece', 'carton', 'pack', 'bag', 'bottle', 'kg', 'litre', 'dozen
 
 const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
 
-export default function ItemsScreen({ tabs, readOnly = false,
+export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
   businessId, onBack,
 }: {
   tabs?: ReactNode;
   readOnly?: boolean;
-  can?: (p: never) => boolean;
+  showCosts?: boolean;
   businessId: string;
   onBack: () => void;
 }) {
@@ -42,6 +44,8 @@ export default function ItemsScreen({ tabs, readOnly = false,
 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'low' | 'out' | 'service'>('all');
+  const [search, setSearch] = useState('');
 
   function resetAdd() {
     setName(''); setUnit('piece'); setSellPrice(''); setCostPrice(''); setQty(''); setAlertAt('');
@@ -108,16 +112,56 @@ export default function ItemsScreen({ tabs, readOnly = false,
     }
   }
 
+  const biggest = Math.max(1, ...items.filter((i) => i.tracks_stock).map((i) => stock.get(i.id) ?? 0));
+  const views: ItemView[] = items.map((item) => {
+    const onHand = stock.get(item.id) ?? 0;
+    const reorder = item.reorder_level;
+    const state = !item.tracks_stock ? 'service' : onHand <= 0 ? 'out'
+      : reorder !== null && onHand <= reorder ? 'low' : 'ok';
+    const full = reorder ? reorder * 3 : biggest;
+    const cost = item.cost_price_kobo;
+    return {
+      item, onHand, state, level: Math.min(100, Math.round((onHand / full) * 100)),
+      margin: showCosts && cost !== null && item.sell_price_kobo > 0 ? ((item.sell_price_kobo - cost) / item.sell_price_kobo) * 100 : null,
+      needsCost: showCosts && item.tracks_stock && cost === null,
+    };
+  });
+  const count = { low: views.filter((v) => v.state === 'low').length, out: views.filter((v) => v.state === 'out').length,
+    service: views.filter((v) => v.state === 'service').length };
+  const healthy = views.length - count.low - count.out - count.service;
+  const value = views.reduce((sum, v) => sum + (v.item.cost_price_kobo ?? 0) * Math.max(0, v.onHand), 0);
+  const shown = views.filter((v) => (filter === 'all' || (filter === 'service' ? v.state === 'service' : v.state === filter))
+    && v.item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const open = (item: Item) => () => startEdit(item);
+  const chips: ['all' | 'low' | 'out' | 'service', string][] = [
+    ['all', `All ${views.length}`], ['low', `Low ${count.low}`], ['out', `Out ${count.out}`], ['service', `Services ${count.service}`]];
+  const statCard = (label: string, big: string, sub: string, tone: string, icon: 'stock' | 'chart' | 'alert' | 'expense') => (
+    <div className={`flex items-center gap-3.5 rounded-[20px] border border-[#E3EAE1] bg-white p-4 ${SHADOW}`}>
+      <span className={`flex size-[46px] shrink-0 items-center justify-center rounded-[14px] ${tone}`}><Icon name={icon} /></span>
+      <span>
+        <span className="block text-[13px] text-[#5B6B60]">{label}</span>
+        <span className="block text-2xl font-extrabold leading-tight">{big}</span>
+        <span className="text-[13px] text-[#5B6B60]">{sub}</span>
+      </span>
+    </div>
+  );
+  const addButton = 'items-center gap-2 rounded-full bg-gradient-to-br from-[#14653A] to-[#0F4A2C] font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition active:scale-[0.97]';
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
-      <PageHeader title="Items and stock" onBack={onBack} />
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-3.5 p-4 pb-10 lg:max-w-[1180px] lg:gap-5 lg:px-8 lg:py-7">
+      <PageHeader title="Items and stock" onBack={onBack}
+        action={!readOnly && !adding && !editing ? (
+          <button type="button" onClick={() => setAdding(true)} className={`hidden h-[52px] px-5 lg:flex ${addButton}`}>
+            <Icon name="plus" />Add item
+          </button>
+        ) : undefined} />
 
       {tabs}
 
       {!readOnly && !adding && !editing && (
-        <button type="button" onClick={() => setAdding(true)}
-          className="min-h-14 rounded-2xl bg-[#14653A] text-lg font-semibold text-white">
-          Add an item
+        <button type="button" onClick={() => setAdding(true)} aria-label="Add an item"
+          className={`fixed bottom-24 right-[max(1.125rem,calc(50%-11.5rem))] z-30 flex h-14 px-5 lg:hidden ${addButton}`}>
+          <Icon name="plus" />Add item
         </button>
       )}
 
@@ -210,35 +254,66 @@ export default function ItemsScreen({ tabs, readOnly = false,
       )}
 
       {items.length === 0 && !adding ? (
-        <p className="text-gray-600">No items yet. Add what you sell, one by one.</p>
+        <p className="text-[#5B6B60]">No items yet. Add what you sell, one by one.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((item) => {
-            const onHand = stock.get(item.id) ?? 0;
-            const low = item.tracks_stock && item.reorder_level !== null && onHand <= item.reorder_level;
-            return (
-              <li key={item.id}>
-                <button type="button" onClick={() => startEdit(item)}
-                  className="w-full rounded-2xl border border-[#E3EAE1] bg-white p-3 text-left">
-                  <span className="flex justify-between gap-3">
-                    <span className="font-semibold">{item.name}</span>
-                    <span>{formatNaira(item.sell_price_kobo)}</span>
-                  </span>
-                  <span className="flex justify-between text-sm text-gray-600">
-                    <span className={low ? 'font-semibold text-red-700' : ''}>
-                      {item.tracks_stock ? `${onHand} ${item.base_unit} in stock${low ? ' (low)' : ''}` : 'Service'}
-                    </span>
-                    {!item.tracks_stock ? null : item.cost_price_kobo === null ? (
-                      <span className="text-amber-700">Cost price missing. Tap to add</span>
-                    ) : (
-                      <span>cost {formatNaira(item.cost_price_kobo)}</span>
-                    )}
-                  </span>
+        <>
+          <div className="hidden gap-4 lg:grid lg:grid-cols-4">
+            {statCard('Items', String(views.length), `${count.service} ${count.service === 1 ? 'is a service' : 'are services'}`, 'bg-[#E6F2E9] text-[#14653A]', 'stock')}
+            {showCosts ? statCard('Stock value', formatNaira(value), 'at cost price', 'bg-[#EEF1EC] text-[#5B6B60]', 'expense')
+              : statCard('In stock', String(healthy), 'healthy items', 'bg-[#EEF1EC] text-[#5B6B60]', 'chart')}
+            {statCard('Running low', String(count.low), 'restock soon', 'bg-[#FFE7E3] text-[#A12A1D]', 'alert')}
+            {statCard('Out of stock', String(count.out), 'not available', 'bg-[#FFF4DC] text-[#7A4B00]', 'chart')}
+          </div>
+
+          <section className={`flex flex-col gap-3 rounded-[20px] border border-[#E3EAE1] bg-white p-4 lg:hidden ${SHADOW}`}>
+            <span className="flex items-end justify-between">
+              <span>
+                <span className="block text-[13px] text-[#5B6B60]">{showCosts ? 'Stock value' : 'Items in stock'}</span>
+                <span className="text-[28px] font-extrabold leading-tight">{showCosts ? formatNaira(value) : healthy}</span>
+              </span>
+              <span className="text-right">
+                <span className="block text-[26px] font-extrabold leading-tight">{views.length}</span>
+                <span className="text-[13px] text-[#5B6B60]">items</span>
+              </span>
+            </span>
+            <span aria-hidden="true" className="flex h-2.5 gap-[3px] overflow-hidden rounded-full">
+              <span className="rounded-full bg-gradient-to-r from-[#14653A] to-[#3FA56A]" style={{ flex: Math.max(healthy, 0.0001) }} />
+              <span className="rounded-full bg-[#E5604A]" style={{ flex: count.low || 0.0001 }} />
+              <span className="rounded-full bg-[#CBD6C9]" style={{ flex: count.out || 0.0001 }} />
+            </span>
+            <span className="flex gap-3.5 text-[13px] text-[#5B6B60]">
+              <span><b className="text-[#14653A]">●</b> {healthy} healthy</span>
+              <span><b className="text-[#E5604A]">●</b> {count.low} low</span>
+              <span><b className="text-[#9AA79E]">●</b> {count.out} out</span>
+            </span>
+          </section>
+
+          <div className="flex flex-col gap-3.5 lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-4">
+            <label className={`flex min-h-12 items-center gap-2.5 rounded-[18px] border border-[#E3EAE1] bg-white px-3.5 text-[#5B6B60] lg:w-64 lg:min-h-11 lg:rounded-full ${SHADOW}`}>
+              <Icon name="search" size={18} />
+              <input aria-label="Search items" placeholder="Search items" value={search} onChange={(e) => setSearch(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-black outline-none" />
+            </label>
+            <div className="-mx-4 -mb-2 flex gap-2 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] lg:m-0 lg:overflow-visible lg:p-0">
+              {chips.map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
+                  className={`min-h-10 shrink-0 rounded-full border px-3.5 font-semibold ${filter === key
+                    ? 'border-[#14653A] bg-[#14653A] text-white shadow-[0_6px_14px_-8px_rgba(20,101,58,0.7)]'
+                    : `border-[#E3EAE1] bg-white ${SHADOW}`}`}>
+                  {label}
                 </button>
-              </li>
-            );
-          })}
-        </ul>
+              ))}
+            </div>
+          </div>
+
+          {shown.length === 0 && <p className="py-4 text-center text-[#5B6B60]">No items match.</p>}
+          <ul className="flex flex-col gap-2.5 lg:hidden [&>*]:min-w-0">
+            {shown.map((v) => <li key={v.item.id}><ItemRow v={v} onOpen={open(v.item)} /></li>)}
+          </ul>
+          <ul className="hidden gap-4 lg:grid lg:grid-cols-3 [&>*]:min-w-0">
+            {shown.map((v) => <li key={v.item.id} className="flex flex-col [&>button]:h-full"><ItemBig v={v} onOpen={open(v.item)} /></li>)}
+          </ul>
+        </>
       )}
     </main>
   );
