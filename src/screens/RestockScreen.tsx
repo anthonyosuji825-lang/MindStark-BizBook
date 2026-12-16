@@ -1,9 +1,11 @@
 import PageHeader from '../components/PageHeader';
 import type { ReactNode } from 'react';
 import Picker from '../components/Picker';
+import { CARD, Chip, EmptyEntries, EntryCard, FIELD, Label, Notice, PRIMARY, PickedItem, SectionTitle } from '../components/StockBits';
+import { friendlyDate } from '../lib/friendlyDate';
 import { useState } from 'react';
 import Dexie from 'dexie';
-import { db } from '../db/db';
+import { db, todayLagos } from '../db/db';
 import { formatNaira, lineTotal, nairaToKobo, weightedAverageCost } from '../db/money';
 import { addItemUnit, recordPurchase, undoPurchase } from '../db/restock';
 import type { ItemUnit, PaymentMethod, Purchase } from '../db/types';
@@ -138,131 +140,120 @@ export default function RestockScreen({ tabs, businessId, onBack }: {
     }
   }
 
+  const today = todayLagos();
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-[1180px] lg:p-8">
       <PageHeader title="Restock" onBack={onBack} />
 
       {tabs}
 
-      {items.length === 0 ? (
-        <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">Add your items first, then come back to restock.</p>
-      ) : (
-        <>
-          <Picker label="What did you buy?" placeholder="Pick an item" value={itemId} options={items} onPick={pickItem} />
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4">
+          {items.length === 0 ? (
+            <Notice tone="warn">Add your items first, then come back to restock.</Notice>
+          ) : (
+            <section className={`${CARD} flex flex-col gap-4 p-4`}>
+              <Picker row icon="stock" label="What did you buy?" placeholder="Pick an item" value={itemId} options={items} onPick={pickItem} />
 
-          {item && (
-            <>
-              <p className="text-gray-600">
-                You have {onHand} {item.base_unit} now.
-                {item.cost_price_kobo !== null ? ` Average cost: ${formatNaira(item.cost_price_kobo)} each.` : ' No cost price yet.'}
-              </p>
+              {item && (
+                <>
+                  <PickedItem name={item.name}>
+                    <span className="font-semibold text-[#14653A]">{onHand} {item.base_unit}</span> in stock
+                    {item.cost_price_kobo !== null ? ` · avg cost ${formatNaira(item.cost_price_kobo)}` : ' · no cost price yet'}
+                  </PickedItem>
 
-              <div>
-                <p className="mb-1 text-lg">Bought by the</p>
-                <div className="flex flex-wrap gap-2">
-                  {[item.base_unit, ...units.map((u) => u.unit_name)].map((name) => (
-                    <button key={name} type="button" onClick={() => pickUnit(name)}
-                      className={`rounded-xl border px-4 py-2 ${unitName === name ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
-                      {name}
-                    </button>
-                  ))}
-                  <button type="button" onClick={() => setAddingUnit(true)}
-                    className="rounded-xl border border-dashed border-[#B9C6B8] px-4 py-2 text-green-800">
-                    + Bigger pack
-                  </button>
-                </div>
-              </div>
-
-              {addingUnit && (
-                <div className="flex flex-col gap-2 rounded-2xl border border-[#E3EAE1] bg-white p-3">
-                  <input placeholder="Name of the pack, e.g. carton" value={newUnitName}
-                    onChange={(e) => setNewUnitName(e.target.value)}
-                    className="rounded-xl border border-[#B9C6B8] bg-white p-2 text-lg" />
-                  <input inputMode="decimal" placeholder={`How many ${item.base_unit} in one?`} value={newUnitFactor}
-                    onChange={(e) => setNewUnitFactor(e.target.value)}
-                    className="rounded-xl border border-[#B9C6B8] bg-white p-2 text-lg" />
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => void saveUnit()}
-                      className="flex-1 rounded-2xl bg-[#14653A] p-2 font-semibold text-white">
-                      Save pack
-                    </button>
-                    <button type="button" onClick={() => setAddingUnit(false)}
-                      className="rounded-xl border border-[#B9C6B8] bg-white px-3">
-                      Cancel
-                    </button>
+                  <div className="flex flex-col gap-2">
+                    <Label>Bought by the</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {[item.base_unit, ...units.map((u) => u.unit_name)].map((name) => (
+                        <Chip key={name} on={unitName === name} onClick={() => pickUnit(name)}>{name}</Chip>
+                      ))}
+                      <Chip dashed onClick={() => setAddingUnit(true)}>+ Bigger pack</Chip>
+                    </div>
                   </div>
-                </div>
-              )}
 
-              <div className="flex gap-3">
-                <label className="flex flex-1 flex-col gap-1">
-                  How many {unitName}
-                  <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)}
-                    className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
-                </label>
-                <label className="flex flex-1 flex-col gap-1">
-                  Paid for each (₦)
-                  <input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)}
-                    className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                {METHODS.map((m) => (
-                  <button key={m.key} type="button" onClick={() => setMethod(m.key)}
-                    className={`min-h-11 rounded-xl border p-2 ${method === m.key ? 'border-[#14653A] bg-[#DDF0E2] font-semibold ring-1 ring-[#14653A]' : 'border-[#B9C6B8] bg-white'}`}>
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-
-              {ready && costK !== null && (
-                <section className="rounded-2xl border border-[#E3EAE1] bg-white p-3">
-                  <p>Total paid: <span className="font-semibold">{formatNaira(lineTotal(qtyN, costK))}</span></p>
-                  <p>Stock after: <span className="font-semibold">{round3(onHand + baseQty)} {item.base_unit}</span></p>
-                  {newAverage !== null && (
-                    <p>New average cost: <span className="font-semibold">{formatNaira(newAverage)}</span> each</p>
+                  {addingUnit && (
+                    <div className="flex flex-col gap-2.5 rounded-[16px] border border-dashed border-[#B9C6B8] bg-[#E8EEE6] p-3">
+                      <input aria-label="Name of the pack" placeholder="Name of the pack, e.g. carton" value={newUnitName}
+                        onChange={(e) => setNewUnitName(e.target.value)} className={FIELD} />
+                      <input aria-label="Items in one pack" inputMode="decimal" placeholder={`How many ${item.base_unit} in one?`}
+                        value={newUnitFactor} onChange={(e) => setNewUnitFactor(e.target.value)} className={FIELD} />
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => void saveUnit()}
+                          className="min-h-12 flex-1 rounded-2xl bg-[#14653A] font-bold text-white active:scale-[0.98]">Save pack</button>
+                        <button type="button" onClick={() => setAddingUnit(false)}
+                          className="min-h-12 rounded-2xl border border-[#B9C6B8] bg-white px-5 font-semibold">Cancel</button>
+                      </div>
+                    </div>
                   )}
-                </section>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex min-w-0 flex-col gap-1.5">
+                      <Label>How many {unitName}</Label>
+                      <input inputMode="decimal" placeholder="0" value={qty} onChange={(e) => setQty(e.target.value)} className={FIELD} />
+                    </label>
+                    <label className="flex min-w-0 flex-col gap-1.5">
+                      <Label>Paid for each (₦)</Label>
+                      <input inputMode="decimal" placeholder="0" value={cost} onChange={(e) => setCost(e.target.value)} className={FIELD} />
+                    </label>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <Label>Paid by</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {METHODS.map((m) => (
+                        <Chip key={m.key} on={method === m.key} onClick={() => setMethod(m.key)}>{m.label}</Chip>
+                      ))}
+                    </div>
+                  </div>
+
+                  {ready && costK !== null && (
+                    <dl className="flex flex-col gap-1.5 rounded-[16px] bg-[#E6F2E9] p-3.5 text-[0.95rem]">
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-[#5B6B60]">Total paid</dt>
+                        <dd className="text-xl font-extrabold text-[#14653A]">{formatNaira(lineTotal(qtyN, costK))}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-[#5B6B60]">Stock after</dt>
+                        <dd className="font-bold">{round3(onHand + baseQty)} {item.base_unit}</dd>
+                      </div>
+                      {newAverage !== null && (
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[#5B6B60]">New average cost</dt>
+                          <dd className="font-bold">{formatNaira(newAverage)} each</dd>
+                        </div>
+                      )}
+                    </dl>
+                  )}
+                </>
               )}
-            </>
+
+              {error && <Notice tone="warn">{error}</Notice>}
+              {note && <Notice tone="ok">{note}</Notice>}
+
+              <button type="button" disabled={busy || !ready} onClick={() => void save()} className={PRIMARY}>
+                {busy ? 'Saving…' : 'Save restock'}
+              </button>
+            </section>
           )}
+        </div>
 
-          {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
-          {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
-
-          <button type="button" disabled={busy || !ready} onClick={() => void save()}
-            className="rounded-2xl bg-[#14653A] p-5 text-xl font-semibold text-white disabled:opacity-50">
-            {busy ? 'Saving…' : 'Save restock'}
-          </button>
-        </>
-      )}
-
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">Recent restocks</h2>
-        {recent.length === 0 ? (
-          <p className="text-gray-600">None yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {recent.map((p) => (
-              <li key={p.id} className="flex items-center justify-between rounded-2xl border border-[#E3EAE1] bg-white p-3">
-                <span>
-                  <span className="block font-semibold">{itemsById.get(p.item_id)?.name ?? 'Item'}</span>
-                  <span className="block text-sm text-gray-500">
-                    {p.quantity} {p.unit_name} × {formatNaira(p.unit_cost_kobo)} · {p.occurred_on}
-                  </span>
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="font-semibold">{formatNaira(p.total_kobo)}</span>
-                  <button type="button" onClick={() => void undo(p)} className="text-sm text-red-700 underline">
-                    Undo
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="flex flex-col gap-3">
+          <SectionTitle title="Recent restocks" count={recent.length} />
+          {recent.length === 0 ? (
+            <EmptyEntries icon="stock" title="No restocks yet" text="What you buy shows up here, and you can undo a mistake." />
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {recent.map((p) => (
+                <EntryCard key={p.id} name={itemsById.get(p.item_id)?.name ?? 'Item'}
+                  sub={`${p.quantity} ${p.unit_name} × ${formatNaira(p.unit_cost_kobo)} · ${friendlyDate(p.occurred_on, today)}`}
+                  amount={formatNaira(p.total_kobo)} amountClass="text-[#14653A]" onUndo={() => void undo(p)} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

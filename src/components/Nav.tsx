@@ -1,5 +1,4 @@
 import type { Business } from '../db/types';
-import Icon from './Icon';
 import Logo from './Logo';
 import type { Perm } from '../lib/permissions';
 import { takesJobs } from '../lib/jobs';
@@ -11,23 +10,44 @@ export type View =
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   sell: 'M12 5v14M5 12h14',
-  profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
 };
 
-function NavIcon({ d }: { d: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor"
-      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+// The tab you are on is drawn solid. That is the only sign of where you are, so every tab shares one colour.
+const CUT = 'stroke-[#FFFDF8] dark:stroke-[#18221C]';
+function TabIcon({ tab, active }: { tab: View; active: boolean }) {
+  const base = { 'aria-hidden': true, viewBox: '0 0 24 24', className: 'size-[24px]', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  if (!active) {
+    const d: Record<string, string> = {
+      home: ICONS.home,
+      items: 'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10',
+      debts: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+      profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+    };
+    return <svg {...base} fill="none" stroke="currentColor" strokeWidth="2"><path d={d[tab]} /></svg>;
+  }
+  if (tab === 'home') return <svg {...base} fill="currentColor" stroke="currentColor" strokeWidth="1.6"><path d="M12 3.4l8.4 7.4V20a.8.8 0 01-.8.8H15v-5.4H9v5.4H4.4a.8.8 0 01-.8-.8v-9.2z" /></svg>;
+  if (tab === 'items') return (
+    <svg {...base} fill="currentColor" stroke="currentColor" strokeWidth="1.6">
+      <path d="M3.4 7.2L12 3.4l8.6 3.8v9.6L12 20.6l-8.6-3.8z" />
+      <path className={CUT} fill="none" strokeWidth="1.8" d="M3.6 7.3L12 11l8.4-3.7M12 11v9.4" />
+    </svg>
   );
+  if (tab === 'debts') return (
+    <svg {...base} fill="currentColor" stroke="currentColor" strokeWidth="1.6">
+      <path d="M6 3.8h12v16.4l-3-2-3 2-3-2-3 2z" />
+      <path className={CUT} fill="none" strokeWidth="1.8" d="M9 8.5h6M9 12.5h6" />
+    </svg>
+  );
+  return <svg {...base} fill="currentColor" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4.4 20.6c1-3.6 3.8-5.4 7.6-5.4s6.6 1.8 7.6 5.4z" /></svg>;
 }
 
 // Two tabs, the raised New sale button in the exact middle, two tabs.
-const TABS: { key: View; label: string; icon: React.ReactNode; match: View[] }[] = [
-  { key: 'home', label: 'Home', icon: <NavIcon d={ICONS.home} />, match: ['home'] },
-  { key: 'items', label: 'Items', icon: <Icon name="stock" />, match: ['items', 'restock', 'lost'] },
-  { key: 'sell', label: 'New sale', icon: null, match: ['sell'] },
-  { key: 'debts', label: 'Owing', icon: <Icon name="debt" />, match: ['debts'] },
-  { key: 'profile', label: 'Profile', icon: <NavIcon d={ICONS.profile} />, match: ['profile', 'settings', 'business'] },
+const TABS: { key: View; label: string; match: View[] }[] = [
+  { key: 'home', label: 'Home', match: ['home'] },
+  { key: 'items', label: 'Items', match: ['items', 'restock', 'lost'] },
+  { key: 'sell', label: 'New sale', match: ['sell'] },
+  { key: 'debts', label: 'Owing', match: ['debts'] },
+  { key: 'profile', label: 'Profile', match: ['profile', 'settings', 'business'] },
 ];
 
 const SIDE: [View, string][] = [
@@ -54,11 +74,8 @@ export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
           const active = t.match.includes(view);
           return (
             <button key={t.key} type="button" onClick={() => go(t.key)} aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[64px] flex-col items-center justify-center gap-1 text-[11px] font-bold tracking-wide transition active:scale-95 ${
-                active ? 'text-[#14653A] dark:text-[#8FD6AC]' : 'text-[#6A6F62] dark:text-[#9FAEA4]'
-              }`}>
-              {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-[#14653A] dark:bg-[#8FD6AC]" />}
-              {t.icon}
+              className="relative flex min-h-[64px] flex-col items-center justify-center gap-1 text-[11px] font-bold tracking-wide text-[#4F5648] transition active:scale-95 dark:text-[#B4C3B9]">
+              <TabIcon tab={t.key} active={active} />
               {t.label}
             </button>
           );

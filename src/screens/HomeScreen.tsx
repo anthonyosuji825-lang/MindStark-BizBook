@@ -4,6 +4,7 @@ import { takesJobs } from '../lib/jobs';
 import type { Perm } from '../lib/permissions';
 import Icon, { type IconName } from '../components/Icon';
 import Logo from '../components/Logo';
+import { Tile } from '../components/ItemCards';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
 import { hasPin } from '../db/pin';
@@ -11,7 +12,7 @@ import { formatNaira } from '../db/money';
 import { periodRange, profitAndLoss, type ProfitReport } from '../db/reports';
 import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
 import { lowStockItems, type LowStockItem } from '../db/summary';
-import type { Business, Sale } from '../db/types';
+import type { Business, PaymentMethod, Sale } from '../db/types';
 import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
 
@@ -52,6 +53,25 @@ const PAPER = `${PAPER_EDGE} ${SHADOW}`;
 const RULE = 'border-[#E4DFCF] dark:border-[#2A3A30]';
 const MUTED = 'text-[#6A6F62] dark:text-[#9FAEA4]';
 
+type SaleInfo = { name: string; qty: number; more: number; paid: number; method: PaymentMethod | null; customer: string | null };
+const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS' };
+
+/** ₦45k, ₦1.2m: short enough to sit above a chart bar. */
+function short(kobo: number): string {
+  const n = Math.round(kobo / 100);
+  if (n >= 1_000_000) return `₦${+(n / 1_000_000).toFixed(1)}m`;
+  if (n >= 1_000) return `₦${+(n / 1_000).toFixed(1)}k`;
+  return `₦${n}`;
+}
+
+function dayLabel(day: string, today: string): string {
+  if (day === today) return 'Today';
+  const y = new Date(`${today}T00:00:00Z`);
+  y.setUTCDate(y.getUTCDate() - 1);
+  if (day === y.toISOString().slice(0, 10)) return 'Yesterday';
+  return new Intl.DateTimeFormat('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+}
+
 export default function HomeScreen({
   business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
 }: {
@@ -78,7 +98,7 @@ export default function HomeScreen({
   );
   const [openSale, setOpenSale] = useState<Sale | null>(null);
   const undone = new Set(sales.map((s) => s.reverses_id));
-  const recent = sales.filter((s) => !s.reverses_id).slice(0, 5);
+  const recent = sales.filter((s) => !s.reverses_id).slice(0, 6);
   const totalOwed = useLive(
     async () => {
       let total = 0;
@@ -123,16 +143,34 @@ export default function HomeScreen({
       .filter((j) => !j.deleted_at && j.status !== 'collected' && j.due_on && j.due_on < t).length;
   }, 0, [business.id]);
   const what = useLive(async () => {
-    const out = new Map<string, string>();
+    const out = new Map<string, SaleInfo>();
     for (const sale of recent) {
       const lines = await db.sale_lines.where('sale_id').equals(sale.id).toArray();
-      const first = lines[0] ? (await db.items.get(lines[0].item_id))?.name ?? 'Item' : 'Sale';
-      out.set(sale.id, lines[0] ? `${lines[0].quantity} × ${first}${lines.length > 1 ? ` +${lines.length - 1} more` : ''}` : first);
+      const firstItem = lines[0] ? (await db.items.get(lines[0].item_id))?.name ?? 'Item' : 'Sale';
+      const pays = (await db.payments.where('sale_id').equals(sale.id).toArray()).filter((p) => !p.deleted_at);
+      const reversed = new Set(pays.map((p) => p.reverses_id).filter((id): id is string => !!id));
+      const real = pays.filter((p) => !p.reverses_id && !reversed.has(p.id));
+      const customer = sale.customer_id ? (await db.customers.get(sale.customer_id))?.name ?? null : null;
+      out.set(sale.id, {
+        name: firstItem,
+        qty: lines[0]?.quantity ?? 0,
+        more: Math.max(0, lines.length - 1),
+        paid: real.reduce((sum, p) => sum + p.amount_kobo, 0),
+        method: real[0]?.method ?? null,
+        customer,
+      });
     }
     return out;
-  }, new Map<string, string>(), [recent.map((s) => s.id).join()]);
+  }, new Map<string, SaleInfo>(), [recent.map((s) => s.id).join()]);
 
   const today = todayLagos();
+  const days = recent.reduce<{ day: string; index: number; rows: Sale[]; count: number; total: number }[]>((acc, s) => {
+    let g = acc[acc.length - 1];
+    if (!g || g.day !== s.occurred_on) { g = { day: s.occurred_on, index: acc.length, rows: [], count: 0, total: 0 }; acc.push(g); }
+    g.rows.push(s);
+    if (!undone.has(s.id)) { g.count += 1; g.total += s.total_kobo; }
+    return acc;
+  }, []);
   const salesToday = sales.filter((s) => s.occurred_on === today && !s.reverses_id && !undone.has(s.id));
   const todayTotal = sales.filter((s) => s.occurred_on === today).reduce((sum, s) => sum + s.total_kobo, 0);
   const msg = syncMessage(status);
@@ -187,16 +225,32 @@ export default function HomeScreen({
           <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${MUTED}`}>{dateLine}</p>
           {syncButton}
         </div>
-        <div className="flex items-center gap-3">
+        {/* Phone: the person comes first, the business sits under them as a badge. */}
+        <div className="mt-1 flex items-center gap-3.5 lg:hidden">
+          <button type="button" onClick={onProfile} aria-label="Open profile" className="shrink-0 rounded-[20px] shadow-[0_8px_18px_-8px_rgba(20,101,58,0.55)] ring-2 ring-[#FFFDF8] dark:ring-[#18221C]">
+            <Logo business={business} size="size-14" />
+          </button>
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-2 text-2xl font-extrabold leading-tight lg:hidden">{business.name}</h1>
-            <h1 className="hidden text-[28px] font-extrabold leading-tight lg:block">{greeting()}{first ? `, ${first}` : ''}</h1>
-            <p className={`mt-0.5 ${MUTED}`}>
-              <span className="lg:hidden">{greeting()}{first ? `, ${first}` : ''}</span>
-              <span className="hidden lg:inline">Here is how {business.name} is doing</span>
-            </p>
+            {first ? (
+              <>
+                <p className={`text-[13px] font-semibold ${MUTED}`}>{greeting()}</p>
+                <h1 className="truncate text-[28px] font-extrabold leading-[1.1] tracking-tight">{first}</h1>
+                <span className={`${PAPER} mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-bold shadow-none`}>
+                  <span className="shrink-0 text-[#14653A] dark:text-[#8FD6AC]"><Icon name="stock" size={14} /></span>
+                  <span className="truncate">{business.name}</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <p className={`text-[13px] font-semibold ${MUTED}`}>{greeting()}</p>
+                <h1 className="line-clamp-2 text-2xl font-extrabold leading-tight">{business.name}</h1>
+              </>
+            )}
           </div>
-          <button type="button" onClick={onProfile} aria-label="Open profile" className="shrink-0 lg:hidden"><Logo business={business} size="size-12" /></button>
+        </div>
+        <div className="hidden lg:block">
+          <h1 className="text-[28px] font-extrabold leading-tight">{greeting()}{first ? `, ${first}` : ''}</h1>
+          <p className={`mt-0.5 ${MUTED}`}>Here is how {business.name} is doing</p>
         </div>
       </header>
 
@@ -237,15 +291,19 @@ export default function HomeScreen({
             </span>
 
             <span aria-hidden="true" className={`border-t-[3px] border-double pt-3 ${RULE}`}>
-              <span className="flex h-16 items-end gap-2.5 lg:h-[110px]">
+              <span className="flex h-[84px] items-end gap-2.5 lg:h-[130px]">
                 {bars.map((b) => {
-                  const h = `${Math.max(6, Math.round((Math.max(0, b.total) / peak) * 100))}%`;
+                  const isToday = b.date === today;
                   return (
-                    <span key={b.date} className="flex h-full flex-1 items-end justify-center">
+                    <span key={b.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                       {b.future ? (
                         <span className="h-1.5 w-3/5 border-b border-dashed border-[#BDB7A3] dark:border-[#4A5E51]" />
                       ) : (
-                        <span style={{ height: h }} className={`w-3/5 rounded-t-[3px] ${b.date === today ? 'bg-[#14653A] dark:bg-[#8FD6AC]' : 'bg-[#1D2A22]/20 dark:bg-white/25'}`} />
+                        <>
+                          {isToday && b.total > 0 && <span className="text-[10px] font-extrabold leading-none tabular-nums text-[#14653A] dark:text-[#8FD6AC]">{short(b.total)}</span>}
+                          <span style={{ height: `${Math.max(4, Math.round((Math.max(0, b.total) / peak) * 56))}px` }}
+                            className={`w-3/5 rounded-t-[3px] ${isToday ? 'bg-gradient-to-t from-[#14653A] to-[#2C9A62] dark:from-[#5FBF8A] dark:to-[#8FD6AC]' : 'bg-[#1D2A22]/20 dark:bg-white/25'}`} />
+                        </>
                       )}
                     </span>
                   );
@@ -258,30 +316,36 @@ export default function HomeScreen({
             <span className="sr-only">Sales each day this week{todayName ? `, today is ${todayName}` : ''}. See profit and loss.</span>
           </button>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:gap-5">
-            <button type="button" onClick={onSummary} className={`${PAPER} flex min-w-0 flex-col gap-0.5 rounded-xl border-l-[4px] border-l-[#14653A] p-3.5 text-left transition active:bg-[#F6F3EA] dark:border-l-[#8FD6AC] dark:active:bg-[#1D2A22] lg:justify-center`}>
-              <span className={`text-[11px] font-bold uppercase tracking-[0.12em] ${MUTED}`}>Sold today</span>
-              <span className="mt-1 truncate text-[22px] font-extrabold tabular-nums">{formatNaira(todayTotal)}</span>
-              <span className={`text-[13px] ${MUTED}`}>{salesToday.length} {salesToday.length === 1 ? 'sale' : 'sales'}</span>
-            </button>
-            <button type="button" onClick={onDebts} className={`${PAPER} flex min-w-0 flex-col gap-0.5 rounded-xl border-l-[4px] border-l-[#D9A21B] p-3.5 text-left transition active:bg-[#F6F3EA] dark:border-l-[#D9A21B] dark:active:bg-[#1D2A22] lg:justify-center`}>
-              <span className={`text-[11px] font-bold uppercase tracking-[0.12em] ${MUTED}`}>Owed to you</span>
-              <span className="mt-1 truncate text-[22px] font-extrabold tabular-nums">{formatNaira(totalOwed.total)}</span>
-              <span className={`text-[13px] ${MUTED}`}>{totalOwed.count} {totalOwed.count === 1 ? 'customer' : 'customers'}</span>
-            </button>
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-1 lg:gap-5">
+            {[
+              { key: 'sold', shimmer: 'bb-sheen-green', icon: 'chart' as IconName, label: 'Sold today', value: formatNaira(todayTotal), sub: `${salesToday.length} ${salesToday.length === 1 ? 'sale' : 'sales'}`, go: onSummary },
+              { key: 'owed', shimmer: 'bb-sheen-amber', icon: 'debt' as IconName, label: 'Owed to you', value: formatNaira(totalOwed.total), sub: `${totalOwed.count} ${totalOwed.count === 1 ? 'customer' : 'customers'}`, go: onDebts },
+            ].map((c) => (
+              <button key={c.key} type="button" onClick={c.go}
+                className={`bb-sheen ${c.shimmer} ${PAPER_EDGE} ${SHADOW_LG} flex min-w-0 flex-col gap-3 rounded-[18px] p-4 text-left transition active:scale-[0.98] active:bg-[#F6F3EA] dark:active:bg-[#1D2A22] lg:justify-center lg:active:scale-100`}>
+                <span className="flex items-center justify-between gap-2">
+                  <span className={`whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] ${MUTED}`}>{c.label}</span>
+                  <span className="flex size-8 shrink-0 max-[380px]:hidden items-center justify-center rounded-full bg-[#1D2A22]/[0.06] text-[#1D2A22]/70 dark:bg-white/10 dark:text-white/70"><Icon name={c.icon} size={16} /></span>
+                </span>
+                <span>
+                  <span className="block truncate text-[24px] font-extrabold leading-none tabular-nums">{c.value}</span>
+                  <span className={`mt-1.5 block text-[13px] ${MUTED}`}>{c.sub}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}
 
       <section aria-label="Quick actions" className="flex flex-col gap-2.5">
         <h2 className={`text-[11px] font-bold uppercase tracking-[0.14em] ${MUTED}`}>Quick actions</h2>
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4">
+        <div className="grid grid-cols-3 gap-2.5 lg:gap-4">
           {shortcuts.map((x) => (
             <button key={x.key} type="button" onClick={x.go}
-              className={`${PAPER} flex min-h-14 items-center gap-3 rounded-xl px-3.5 text-left font-bold transition active:bg-[#F6F3EA] dark:active:bg-[#1D2A22] lg:min-h-[72px] lg:px-4`}>
-              <span className="shrink-0 text-[#14653A] dark:text-[#8FD6AC]"><Icon name={x.icon} size={22} /></span>
+              className={`${PAPER} flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl px-2 text-center font-bold transition active:scale-[0.97] active:bg-[#F6F3EA] dark:active:bg-[#1D2A22] lg:min-h-[72px] lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-left lg:active:scale-100`}>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC] lg:size-auto lg:bg-transparent lg:dark:bg-transparent"><Icon name={x.icon} size={20} /></span>
               <span className="min-w-0">
-                <span className="block lg:hidden">{x.phone}</span>
+                <span className="block text-[13px] lg:hidden">{x.phone}</span>
                 <span className="hidden lg:block">{x.title}</span>
                 <span className={`hidden text-[13px] font-normal lg:block ${MUTED}`}>{x.sub}</span>
               </span>
@@ -321,30 +385,61 @@ export default function HomeScreen({
             {can('reports') && <button type="button" onClick={onSummary} className="min-h-9 text-sm font-bold text-[#14653A] dark:text-[#8FD6AC]">See all</button>}
           </div>
           {recent.length === 0 ? (
-            <p className={`${PAPER} rounded-xl p-4 ${MUTED}`}>No sales yet. Tap New sale to start.</p>
+            <div className={`${PAPER} flex flex-col items-center gap-1 rounded-xl px-4 py-8 text-center`}>
+              <span className="flex size-12 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name="plus" size={24} /></span>
+              <span className="mt-2 font-extrabold">No sales yet</span>
+              <span className={`text-[13px] ${MUTED}`}>Tap New sale to record your first one.</span>
+            </div>
           ) : (
-            <ul className={`${PAPER} overflow-hidden rounded-xl`}>
-              {recent.map((s) => {
-                const cancelled = undone.has(s.id);
-                return (
-                  <li key={s.id} className={`border-b last:border-b-0 ${RULE}`}>
-                    <button type="button" onClick={() => setOpenSale(s)} className="flex min-h-16 w-full items-center gap-3 px-3.5 py-2.5 text-left transition active:bg-[#F6F3EA] dark:active:bg-[#1D2A22]">
-                      <span className={`w-11 shrink-0 text-[13px] tabular-nums ${MUTED}`}>
-                        <span className="block font-bold">{new Date(s.created_at).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</span>
-                        {s.occurred_on !== today && (
-                          <span className="block text-xs">{new Date(`${s.occurred_on}T00:00:00`).toLocaleDateString('en-NG', { weekday: 'short' })}</span>
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className={`block truncate font-semibold ${cancelled ? MUTED : ''}`}>{what.get(s.id) ?? 'Sale'}</span>
-                        {cancelled && <span className="block text-xs font-bold uppercase tracking-wide text-[#A12A1D] dark:text-[#FFB4A8]">Cancelled</span>}
-                      </span>
-                      <span className={`font-extrabold tabular-nums ${cancelled ? `line-through ${MUTED}` : ''}`}>{formatNaira(s.total_kobo)}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className={`${PAPER} overflow-hidden rounded-xl`}>
+              {days.map((d) => (
+                <div key={d.day}>
+                  <div className={`flex items-baseline gap-2 border-b bg-[#F6F3EA] px-3.5 py-2 dark:bg-[#141D17] ${RULE} ${d.index > 0 ? 'border-t' : ''}`}>
+                    <span className="text-[11px] font-extrabold uppercase tracking-[0.12em]">{dayLabel(d.day, today)}</span>
+                    <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-[#BDB7A3] dark:border-[#4A5E51]" />
+                    <span className={`text-[13px] font-bold tabular-nums ${MUTED}`}>{d.count} {d.count === 1 ? 'sale' : 'sales'} · {formatNaira(d.total)}</span>
+                  </div>
+                  <ul>
+                    {d.rows.map((s) => {
+                      const cancelled = undone.has(s.id);
+                      const info = what.get(s.id);
+                      const owing = info ? Math.max(0, s.total_kobo - info.paid) : 0;
+                      const status = !info || cancelled ? null
+                        : owing === 0 ? { text: info.method ? `Paid · ${METHOD_LABEL[info.method]}` : 'Paid', cls: 'text-[#14653A] bg-[#14653A]/10 dark:text-[#8FD6AC] dark:bg-[#8FD6AC]/15' }
+                        : info.paid > 0 ? { text: `Owes ${short(owing)}`, cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' }
+                        : { text: 'On credit', cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' };
+                      return (
+                        <li key={s.id} className={`border-b last:border-b-0 ${RULE}`}>
+                          <button type="button" onClick={() => setOpenSale(s)} className="flex min-h-[72px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition active:bg-[#F6F3EA] dark:active:bg-[#1D2A22]">
+                            <span className={`relative shrink-0 ${cancelled ? 'opacity-40 grayscale' : ''}`}>
+                              <Tile name={info?.name ?? 'Sale'} size={42} />
+                              {info && info.more > 0 && (
+                                <span className="absolute -bottom-1 -right-1.5 rounded-full border-2 border-[#FFFDF8] bg-[#1D2A22] px-1.5 text-[10px] font-extrabold leading-4 text-white dark:border-[#18221C] dark:bg-[#8FD6AC] dark:text-[#101712]">+{info.more}</span>
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className={`block truncate font-bold ${cancelled ? MUTED : ''}`}>
+                                {info ? (info.qty > 0 ? `${info.qty} × ${info.name}` : info.name) : 'Sale'}
+                              </span>
+                              <span className={`mt-1 flex items-center gap-1.5 text-[12px] ${MUTED}`}>
+                                <span className="shrink-0 whitespace-nowrap tabular-nums">{new Date(s.created_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</span>
+                                {cancelled ? (
+                                  <span className="shrink-0 rounded-full bg-[#A12A1D]/10 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-[#A12A1D] dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]">Cancelled</span>
+                                ) : status && (
+                                  <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${status.cls}`}>{status.text}</span>
+                                )}
+                                {info?.customer && <span className="min-w-0 truncate">{info.customer}</span>}
+                              </span>
+                            </span>
+                            <span className={`text-[17px] font-extrabold tabular-nums ${cancelled ? `line-through ${MUTED}` : ''}`}>{formatNaira(s.total_kobo)}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
         </section>
       </div>

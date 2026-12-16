@@ -1,9 +1,9 @@
-import Icon from './Icon';
+import Icon, { type IconName } from './Icon';
 import { useState } from 'react';
 
 /** A button that opens a searchable panel of choices. */
-export default function Picker({ label, placeholder, value, options, onPick, row }: {
-  row?: boolean; label: string; placeholder: string; value: string;
+export default function Picker({ label, placeholder, value, options, onPick, row, icon = 'user' }: {
+  row?: boolean; icon?: IconName; label: string; placeholder: string; value: string;
   options: { id: string; name: string }[]; onPick: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -20,7 +20,7 @@ export default function Picker({ label, placeholder, value, options, onPick, row
         className={row
           ? 'flex min-h-[52px] items-center gap-3 rounded-[18px] border border-[#E3EAE1] bg-white px-3.5 text-left'
           : 'flex min-h-12 items-center justify-between rounded-2xl border border-[#B9C6B8] bg-white px-3 text-left text-lg'}>
-        {row && <span className="text-[#5B6B60]"><Icon name="user" /></span>}
+        {row && <span className="text-[#5B6B60]"><Icon name={icon} /></span>}
         <span className={`flex-1 ${row && !chosen ? 'text-[#5B6B60]' : ''}`}>{chosen?.name ?? placeholder}</span>
         <span aria-hidden="true" className="text-[#5B6B60]">›</span>
       </button>

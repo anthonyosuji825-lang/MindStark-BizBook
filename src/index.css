@@ -76,3 +76,22 @@ html.dark .text-\[\#14653A\] { color: #8FD6AC; }
 html.dark .bg-\[\#FFE7E3\] { background-color: #42201C; }
 html.dark .text-\[\#A12A1D\] { color: #FFB4A8; }
 html.dark .bg-\[\#EEF1EC\] { background-color: #26332B; color: #A3B3A8; }
+
+/* A soft light that sweeps across a card every 8 seconds. Colour comes from --sheen. */
+@keyframes bb-sheen {
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  22%, 100% { transform: translateX(260%) skewX(-18deg); }
+}
+.bb-sheen { position: relative; overflow: hidden; isolation: isolate; }
+.bb-sheen::after {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: 50%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--sheen), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: bb-sheen 8s ease-in-out infinite;
+  animation-delay: var(--sheen-delay, 1s);
+}
+.bb-sheen-green { --sheen: rgba(31, 160, 96, 0.24); }
+.bb-sheen-amber { --sheen: rgba(217, 162, 27, 0.3); --sheen-delay: 1.6s; }
+.dark .bb-sheen-green { --sheen: rgba(95, 191, 138, 0.24); }
+.dark .bb-sheen-amber { --sheen: rgba(255, 210, 122, 0.22); }
+@media (prefers-reduced-motion: reduce) { .bb-sheen::after { animation: none; opacity: 0; } }
