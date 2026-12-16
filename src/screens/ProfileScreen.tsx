@@ -15,8 +15,8 @@ async function toSmallImage(file: File): Promise<string> {
   return canvas.toDataURL('image/webp', 0.8);
 }
 
-export default function ProfileScreen({ business, member, email, onSettings }: {
-  business: Business; member: Member; email: string; onSettings: () => void;
+export default function ProfileScreen({ business, member, email, onSettings, onBusinesses }: {
+  business: Business; member: Member; email: string; onSettings: () => void; onBusinesses: () => void;
 }) {
   const [name, setName] = useState(business.name);
   const [owner, setOwner] = useState(member.display_name ?? '');
@@ -52,7 +52,12 @@ export default function ProfileScreen({ business, member, email, onSettings }: {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
-      <PageHeader title="Profile" action={<button type="button" onClick={onSettings} className="min-h-11 rounded-[14px] border border-[#E3EAE1] bg-white px-3.5 font-semibold">Settings</button>} />
+      <PageHeader title="Profile" action={
+        <span className="flex gap-2">
+          <button type="button" onClick={onBusinesses} className="min-h-11 rounded-[14px] border border-[#E3EAE1] bg-white px-3.5 font-semibold">Businesses</button>
+          <button type="button" onClick={onSettings} className="min-h-11 rounded-[14px] border border-[#E3EAE1] bg-white px-3.5 font-semibold">Settings</button>
+        </span>
+      } />
 
       <form onSubmit={save} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
         <div className="flex items-center gap-4">

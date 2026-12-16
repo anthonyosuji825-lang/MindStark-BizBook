@@ -142,7 +142,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'settings') {
     screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'profile') {
-    screen = <ProfileScreen business={business} member={member} email={email} onSettings={() => setView('settings')} />;
+    screen = <ProfileScreen business={business} member={member} email={email} onSettings={() => setView('settings')} onBusinesses={() => setView('business')} />;
   } else if (view === 'business') {
     screen = (
       <BusinessScreen
@@ -174,7 +174,7 @@ function SignedIn({ session }: { session: Session }) {
     <PinGate>
       <div className="lg:flex">
         <SideNav business={business} view={view} go={setView} can={can} />
-        <div key={business.id} className={`min-w-0 flex-1 ${bar ? 'pb-24 lg:pb-0' : ''}`}>{screen}</div>
+        <div key={business.id} className={`min-w-0 flex-1 ${bar ? 'pb-28 lg:pb-0' : ''}`}>{screen}</div>
       </div>
       {bar && <BottomNav view={view} go={setView} />}
     </PinGate>

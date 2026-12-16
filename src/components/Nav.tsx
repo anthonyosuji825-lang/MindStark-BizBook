@@ -1,4 +1,5 @@
 import type { Business } from '../db/types';
+import Icon from './Icon';
 import Logo from './Logo';
 import type { Perm } from '../lib/permissions';
 import { takesJobs } from '../lib/jobs';
@@ -9,19 +10,25 @@ export type View =
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
-  business: 'M4 9h16l-1-5H5L4 9zm1 0v11h14V9M9 20v-6h6v6',
   sell: 'M12 5v14M5 12h14',
   profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
 };
 
-function Icon({ d }: { d: string }) {
+function NavIcon({ d }: { d: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
   );
 }
 
-const MOBILE = [['home', 'Home'], ['business', 'Business'], ['sell', 'New sale'], ['profile', 'Profile']] as const;
+// Two tabs, the raised New sale button in the exact middle, two tabs.
+const TABS: { key: View; label: string; icon: React.ReactNode; match: View[] }[] = [
+  { key: 'home', label: 'Home', icon: <NavIcon d={ICONS.home} />, match: ['home'] },
+  { key: 'items', label: 'Items', icon: <Icon name="stock" />, match: ['items', 'restock', 'lost'] },
+  { key: 'sell', label: 'New sale', icon: null, match: ['sell'] },
+  { key: 'debts', label: 'Owing', icon: <Icon name="debt" />, match: ['debts'] },
+  { key: 'profile', label: 'Profile', icon: <NavIcon d={ICONS.profile} />, match: ['profile', 'settings', 'business'] },
+];
 
 const SIDE: [View, string][] = [
   ['home', 'Home'], ['items', 'Items and stock'], ['debts', 'Who owes me'], ['expenses', 'Expenses'],
@@ -30,17 +37,32 @@ const SIDE: [View, string][] = [
 
 export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-      <div className="mx-auto grid max-w-sm grid-cols-4 gap-1 rounded-[26px] border border-[#E3EAE1] bg-white p-2 shadow-[0_8px_24px_rgba(14,26,19,0.12)]">
-        {MOBILE.map(([key, label]) => (
-          <button key={key} type="button" onClick={() => go(key)} aria-current={view === key ? 'page' : undefined}
-            className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[18px] text-xs font-semibold ${
-              key === 'sell' ? 'bg-[#14653A] text-white' : view === key ? 'bg-[#E6F2E9] text-[#0F4A2C]' : 'text-[#5B6B60]'
-            }`}>
-            <Icon d={ICONS[key]} />
-            {label}
-          </button>
-        ))}
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E4DFCF] bg-[#FFFDF8] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-18px_rgba(29,42,34,0.4)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[0_-12px_28px_-14px_rgba(0,0,0,0.85)] lg:hidden">
+      <div className="mx-auto grid max-w-sm grid-cols-5">
+        {TABS.map((t) => {
+          if (t.key === 'sell') {
+            return (
+              <button key={t.key} type="button" onClick={() => go('sell')}
+                className="group relative flex min-h-[64px] flex-col items-center justify-end pb-1.5 text-[11px] font-bold tracking-wide text-[#14653A] dark:text-[#8FD6AC]">
+                <span className="absolute -top-7 flex size-16 items-center justify-center rounded-full bg-gradient-to-b from-[#22935A] to-[#0F4A2C] text-white ring-[5px] ring-[#FFFDF8] shadow-[0_14px_26px_-8px_rgba(15,74,44,0.7),inset_0_1px_0_rgba(255,255,255,0.3)] transition group-active:scale-95 dark:ring-[#18221C] dark:shadow-[0_14px_28px_-6px_rgba(0,0,0,0.85),0_0_22px_-4px_rgba(47,168,102,0.5),inset_0_1px_0_rgba(255,255,255,0.25)]">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d={ICONS.sell} /></svg>
+                </span>
+                {t.label}
+              </button>
+            );
+          }
+          const active = t.match.includes(view);
+          return (
+            <button key={t.key} type="button" onClick={() => go(t.key)} aria-current={active ? 'page' : undefined}
+              className={`relative flex min-h-[64px] flex-col items-center justify-center gap-1 text-[11px] font-bold tracking-wide transition active:scale-95 ${
+                active ? 'text-[#14653A] dark:text-[#8FD6AC]' : 'text-[#6A6F62] dark:text-[#9FAEA4]'
+              }`}>
+              {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] rounded-b-full bg-[#14653A] dark:bg-[#8FD6AC]" />}
+              {t.icon}
+              {t.label}
+            </button>
+          );
+        })}
       </div>
     </nav>
   );
