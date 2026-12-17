@@ -2,7 +2,7 @@ import PageHeader from '../components/PageHeader';
 import { useState, type FormEvent } from 'react';
 import Picker from '../components/Picker';
 import { addCustomer, recordSale } from '../db/actions';
-import { balanceOf, whatsappLink } from '../db/debts';
+import { balanceOf, creditLimitProblem, whatsappLink } from '../db/debts';
 import { db, saveRow, stamp, todayLagos } from '../db/db';
 import { formatNaira, nairaToKobo } from '../db/money';
 import type { Business, Customer, Job, Payment, PaymentMethod } from '../db/types';
@@ -58,6 +58,10 @@ export default function JobsScreen({ business, onBack }: { business: Business; o
     const paid = nairaToKobo(deposit || '0');
     if (!customerId && !name.trim()) return setError('Choose a customer or enter a new name.');
     if (!item || !(quantity > 0) || unit === null || paid === null) return setError('Choose the work, then check the number, price and deposit.');
+    if (customerId) {
+      const problem = await creditLimitProblem(customerId, Math.round(quantity * unit) - paid);
+      if (problem) return setError(problem);
+    }
     setBusy(true);
     setError('');
     try {
@@ -107,7 +111,7 @@ export default function JobsScreen({ business, onBack }: { business: Business; o
   const shown = jobs.filter((j) => j.job.status === tab);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Jobs" onBack={onBack} />
 
       {!adding ? (

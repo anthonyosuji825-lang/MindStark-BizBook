@@ -123,7 +123,7 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
   const when = PERIOD_LABEL[period].toUpperCase();
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-4xl lg:p-8">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-4xl lg:p-8">
       <PageHeader title="Profit and loss" onBack={onBack} />
 
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Period">

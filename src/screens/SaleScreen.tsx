@@ -1,4 +1,5 @@
 import Icon from '../components/Icon';
+import { creditLimitProblem } from '../db/debts';
 import Picker from '../components/Picker';
 import { db } from '../db/db';
 import { useLive } from '../lib/useBusinessData';
@@ -108,6 +109,11 @@ export default function SaleScreen({ canAddItems = true, businessId, onDone }: {
       return setError('For part payment, enter an amount more than zero and less than the total.');
     }
     if (mode !== 'paid' && !customerId) return setError('Pick the customer who is owing.');
+
+    if (customerId) {
+      const problem = await creditLimitProblem(customerId, total - paidKobo);
+      if (problem) return setError(problem);
+    }
 
     setBusy(true);
     try {

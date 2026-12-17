@@ -73,7 +73,7 @@ export default function SettingsScreen({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-5 p-5 pb-10">
+    <main className="mx-auto flex w-full flex-1 max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-5 p-5 pb-10">
       <PageHeader title="Settings" onBack={onBack} />
 
       <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">

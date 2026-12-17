@@ -161,3 +161,13 @@ export async function logReminder(
     );
   });
 }
+/** A plain-words warning when a new debt would take a customer over their credit limit. */
+export async function creditLimitProblem(customerId: Uuid, newDebt: Kobo): Promise<string | null> {
+  const customer = await db.customers.get(customerId);
+  const limit = customer?.credit_limit_kobo;
+  if (!customer || !limit || newDebt <= 0) return null;
+  const after = (await balanceOf(customerId)) + newDebt;
+  return after > limit
+    ? `${customer.name} would owe ${formatNaira(after)}, which is over their limit of ${formatNaira(limit)}.`
+    : null;
+}

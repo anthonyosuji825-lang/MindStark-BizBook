@@ -29,7 +29,7 @@ export default function SummaryScreen({
   const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+    <main className="mx-auto flex w-full flex-1 max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
       <PageHeader title="Today's summary" onBack={onBack} />
 
       {!summary ? (

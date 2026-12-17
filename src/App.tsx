@@ -9,6 +9,7 @@ import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
 import StockTabs from './components/StockTabs';
+import CustomersScreen from './screens/CustomersScreen';
 import TeamScreen from './screens/TeamScreen';
 import { allowed, VIEW_PERM, type Perm } from './lib/permissions';
 import BusinessScreen from './screens/BusinessScreen';
@@ -144,6 +145,8 @@ function SignedIn({ session }: { session: Session }) {
   let screen: ReactNode;
   if (shown === 'sell') {
     screen = <SaleScreen canAddItems={can('catalog')} businessId={business.id} onDone={home} />;
+  } else if (shown === 'customers') {
+    screen = <CustomersScreen businessId={business.id} businessName={business.name} canManage={can('debts')} onBack={home} />;
   } else if (shown === 'team') {
     screen = <TeamScreen business={business} me={member} onBack={home} />;
   } else if (view === 'jobs') {
@@ -173,7 +176,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'settings') {
     screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'profile') {
-    screen = <ProfileScreen business={business} member={member} email={email} onSettings={() => setView('settings')} onBusinesses={() => setView('business')} />;
+    screen = <ProfileScreen business={business} member={member} email={email} can={can} go={setView} onSettings={() => setView('settings')} onBusinesses={() => setView('business')} />;
   } else if (view === 'business') {
     screen = (
       <BusinessScreen
@@ -181,6 +184,7 @@ function SignedIn({ session }: { session: Session }) {
         current={business}
         member={member}
         onSwitch={(id) => void db.meta.put({ key: `active_business:${userId}`, value: id })}
+        onBack={() => setView('profile')}
       />
     );
   } else {
@@ -205,7 +209,7 @@ function SignedIn({ session }: { session: Session }) {
     <PinGate>
       <div className="lg:flex">
         <SideNav business={business} view={view} go={setView} can={can} />
-        <div key={business.id} className={`min-w-0 flex-1 ${bar ? 'pb-28 lg:pb-0' : ''}`}>{screen}</div>
+        <div key={business.id} className={`flex min-h-dvh min-w-0 flex-1 flex-col ${bar ? 'pb-28 lg:pb-0' : ''}`}>{screen}</div>
       </div>
       {bar && <BottomNav view={view} go={setView} />}
     </PinGate>

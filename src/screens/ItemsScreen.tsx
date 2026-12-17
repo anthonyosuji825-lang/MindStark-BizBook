@@ -148,7 +148,7 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
   const addButton = 'items-center gap-2 rounded-full bg-gradient-to-br from-[#14653A] to-[#0F4A2C] font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition active:scale-[0.97]';
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-3.5 p-4 pb-10 lg:max-w-[1180px] lg:gap-5 lg:px-8 lg:py-7">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-3.5 p-4 pb-10 lg:max-w-[1180px] lg:gap-5 lg:px-8 lg:py-7">
       <PageHeader title="Items and stock" onBack={onBack}
         action={!readOnly && !adding && !editing ? (
           <button type="button" onClick={() => setAdding(true)} className={`hidden h-[52px] px-5 lg:flex ${addButton}`}>

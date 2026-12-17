@@ -1,4 +1,5 @@
 import PageHeader from '../components/PageHeader';
+import Icon from '../components/Icon';
 import { useState, type FormEvent } from 'react';
 import Logo from '../components/Logo';
 import { db, saveRow, stamp } from '../db/db';
@@ -8,8 +9,18 @@ import TypeCards from '../components/TypeCards';
 import { templateKey, typeIcon, typeLabel } from '../lib/businessTypes';
 
 
-export default function BusinessScreen({ businesses, current, member, onSwitch }: {
-  businesses: Business[]; current: Business; member: Member; onSwitch: (id: string) => void;
+const PAPER_EDGE = 'border border-[#E4DFCF] bg-[#FFFDF8] dark:border-[#2A3A30] dark:bg-[#18221C]';
+const SHADOW = 'shadow-[0_1px_2px_rgba(29,42,34,0.05),0_8px_18px_-12px_rgba(29,42,34,0.22)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_10px_20px_-12px_rgba(0,0,0,0.8)]';
+const SHADOW_LG = 'shadow-[0_1px_2px_rgba(29,42,34,0.06),0_16px_32px_-16px_rgba(29,42,34,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_18px_34px_-14px_rgba(0,0,0,0.85)]';
+const CARD = `${PAPER_EDGE} ${SHADOW} rounded-[20px]`;
+const RULE = 'border-[#E4DFCF] dark:border-[#2A3A30]';
+const MUTED = 'text-[#6A6F62] dark:text-[#9FAEA4]';
+const ROLE = { owner: 'Owner', manager: 'Manager', staff: 'Staff' } as const;
+const PRIMARY = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#14653A] to-[#0F4A2C] text-lg font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition active:scale-[0.98]';
+const GHOST = 'min-h-12 rounded-2xl border border-[#B9C6B8] bg-white px-5 font-semibold dark:border-[#33453A]';
+
+export default function BusinessScreen({ businesses, current, member, onSwitch, onBack }: {
+  businesses: Business[]; current: Business; member: Member; onSwitch: (id: string) => void; onBack?: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -47,57 +58,95 @@ export default function BusinessScreen({ businesses, current, member, onSwitch }
   }
 
 
+  const others = businesses.filter((b) => b.id !== current.id);
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
-      <PageHeader title="My businesses" />
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+      <PageHeader title="My businesses" onBack={onBack} />
 
-      <ul className="grid gap-3 lg:grid-cols-2">
-        {businesses.map((b) => (
-          <li key={b.id}>
-            <button type="button" onClick={() => onSwitch(b.id)}
-              className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${
-                b.id === current.id ? 'border-[#14653A] bg-[#DDF0E2] ring-1 ring-[#14653A]' : 'border-[#E3EAE1] bg-white'}`}>
-              <Logo business={b} />
-              <span className="flex-1">
-                <span className="block font-semibold">{b.name}</span>
-                <span className="block text-sm text-[#55645A]">{typeIcon(b.business_type)} {typeLabel(b.business_type)}</span>
-              </span>
-              {b.id === current.id && <span className="text-sm font-semibold">Current</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {member.role === 'owner' && (
-        newType === null ? (
-        <button type="button" onClick={() => setNewType(current.business_type)}
-          className="min-h-12 rounded-2xl border border-[#E3EAE1] bg-white p-3 text-left">
-          Change the type of {current.name}
-        </button>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <TypeCards value={newType} onChange={setNewType} />
-          <button type="button" onClick={() => void changeType(newType.trim())}
-            className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">Save type</button>
-          <button type="button" onClick={() => setNewType(null)} className="min-h-11 underline">Cancel</button>
+      <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>
+        <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`}>You are working in</p>
+        <div className="mt-3 flex items-center gap-4">
+          <Logo business={current} size="size-16" />
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-[22px] font-extrabold leading-tight">{current.name}</p>
+            <p className={`mt-0.5 truncate text-[14px] ${MUTED}`}>{typeIcon(current.business_type)} {typeLabel(current.business_type)}</p>
+          </div>
         </div>
-      )
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          <span className="rounded-full bg-[#14653A]/10 px-3 py-1 text-[12px] font-bold text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]">{ROLE[member.role as keyof typeof ROLE] ?? member.role}</span>
+          <span className="flex items-center gap-1 rounded-full bg-[#1D2A22]/[0.06] px-3 py-1 text-[12px] font-bold dark:bg-white/10">
+            <Icon name="check" size={13} />Current
+          </span>
+        </div>
+        {member.role === 'owner' && newType === null && (
+          <button type="button" onClick={() => setNewType(current.business_type)}
+            className={`mt-4 flex min-h-12 w-full items-center justify-between gap-3 border-t pt-3 text-left font-semibold ${RULE}`}>
+            Change business type
+            <span className={`rotate-0 ${MUTED}`}><Icon name="chevron" size={20} /></span>
+          </button>
+        )}
+      </section>
+
+      {member.role === 'owner' && newType !== null && (
+        <div className={`${CARD} flex flex-col gap-4 p-4`}>
+          <TypeCards value={newType} onChange={setNewType} />
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void changeType(newType.trim())} className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>Save type</button>
+            <button type="button" onClick={() => setNewType(null)} className={GHOST}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {others.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`}>Switch to</h2>
+            <span className={`text-[12px] font-semibold ${MUTED}`}>{others.length}</span>
+          </div>
+          <ul className="grid gap-2.5 lg:grid-cols-2">
+            {others.map((b) => (
+              <li key={b.id}>
+                <button type="button" onClick={() => onSwitch(b.id)}
+                  className={`${CARD} flex min-h-[72px] w-full items-center gap-3 p-3 text-left transition active:scale-[0.99] active:bg-[#F6F3EA] dark:active:bg-[#1D2A22]`}>
+                  <Logo business={b} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{b.name}</span>
+                    <span className={`block truncate text-[13px] ${MUTED}`}>{typeIcon(b.business_type)} {typeLabel(b.business_type)}</span>
+                  </span>
+                  <span className={MUTED}><Icon name="chevron" size={20} /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {!adding ? (
-        <button type="button" onClick={() => setAdding(true)} className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">Add a business</button>
+        <button type="button" onClick={() => setAdding(true)} className={PRIMARY}>
+          <Icon name="plus" size={22} />Add another business
+        </button>
       ) : (
-        <form onSubmit={add} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-          <label className="flex flex-col gap-1">
-            Business name
-            <input value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg" />
+        <form onSubmit={add} className={`${CARD} flex flex-col gap-4 p-4`}>
+          <h2 className="text-[17px] font-extrabold">New business</h2>
+          <label className="flex flex-col gap-1.5">
+            <span className={`text-[13px] font-semibold ${MUTED}`}>Business name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ngozi Fashion"
+              className="h-14 rounded-[14px] border border-[#B9C6B8] bg-white px-3.5 text-lg font-semibold text-black outline-none placeholder:font-normal focus:border-[#14653A] focus:ring-4 focus:ring-[#14653A]/15" />
           </label>
           <TypeCards value={type} onChange={setType} />
-          {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
-          <button type="submit" className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">Save business</button>
-          <button type="button" onClick={() => setAdding(false)} className="min-h-11 underline">Cancel</button>
+          {error && (
+            <p role="alert" className="flex items-start gap-2.5 rounded-[16px] bg-[#FFF4DC] p-3.5 text-[0.95rem] text-[#7A4B00]">
+              <span className="mt-0.5 shrink-0"><Icon name="alert" size={20} /></span>{error}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>Save business</button>
+            <button type="button" onClick={() => setAdding(false)} className={GHOST}>Cancel</button>
+          </div>
         </form>
       )}
+
       <JoinForm />
     </main>
   );

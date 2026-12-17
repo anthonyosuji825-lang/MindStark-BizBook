@@ -114,7 +114,7 @@ export default function ExpensesScreen({
   } ${PAPER_EDGE} ${SHADOW}`;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-4xl lg:p-8">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-4xl lg:p-8">
       <PageHeader title="Expenses" onBack={onBack} />
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">

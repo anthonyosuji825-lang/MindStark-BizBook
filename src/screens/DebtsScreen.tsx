@@ -114,7 +114,7 @@ export default function DebtsScreen({ canWriteOff = true, showTotal = true,
   const biggestShare = biggest && totalOwed > 0 ? Math.round(((balances.get(biggest.id) ?? 0) / totalOwed) * 100) : 0;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Who owes me" onBack={onBack} />
 
       {showTotal && (      <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>
@@ -289,7 +289,7 @@ function CustomerDetail({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title={customer.name} onBack={onBack} />
 
       <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>

@@ -5,7 +5,7 @@ import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -51,7 +51,7 @@ const TABS: { key: View; label: string; match: View[] }[] = [
 ];
 
 const SIDE: [View, string][] = [
-  ['home', 'Home'], ['items', 'Items and stock'], ['debts', 'Who owes me'], ['expenses', 'Expenses'],
+  ['home', 'Home'], ['items', 'Items and stock'], ['debts', 'Who owes me'], ['customers', 'Customers'], ['expenses', 'Expenses'],
   ['profit', 'Profit and loss'], ['summary', "Today's summary"], ['business', 'My businesses'], ['profile', 'Profile'],
 ];
 

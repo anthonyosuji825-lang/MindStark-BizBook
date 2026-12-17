@@ -219,7 +219,7 @@ export default function HomeScreen({
   );
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col gap-5 p-4 pt-[max(1rem,env(safe-area-inset-top))] lg:max-w-[1180px] lg:gap-6 lg:px-8 lg:py-7">
+    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-5 p-4 pt-[max(1rem,env(safe-area-inset-top))] lg:max-w-[1180px] lg:gap-6 lg:px-8 lg:py-7">
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <p className={`text-[11px] font-bold uppercase tracking-[0.14em] ${MUTED}`}>{dateLine}</p>
