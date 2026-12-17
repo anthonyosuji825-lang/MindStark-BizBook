@@ -6,7 +6,8 @@ import { db, saveRow, stamp } from '../db/db';
 import type { Business, Member } from '../db/types';
 import JoinForm from '../components/JoinForm';
 import TypeCards from '../components/TypeCards';
-import { templateKey, typeIcon, typeLabel } from '../lib/businessTypes';
+import TypeIcon from '../components/TypeIcon';
+import { templateKey, typeLabel } from '../lib/businessTypes';
 
 
 const PAPER_EDGE = 'border border-[#E4DFCF] bg-[#FFFDF8] dark:border-[#2A3A30] dark:bg-[#18221C]';
@@ -64,26 +65,29 @@ export default function BusinessScreen({ businesses, current, member, onSwitch, 
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="My businesses" onBack={onBack} />
 
-      <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>
-        <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`}>You are working in</p>
-        <div className="mt-3 flex items-center gap-4">
+      <section className={`${PAPER_EDGE} ${SHADOW_LG} overflow-hidden rounded-[22px]`}>
+        <div className="flex items-center gap-4 p-5">
           <Logo business={current} size="size-16" />
           <div className="min-w-0">
-            <p className="line-clamp-2 text-[22px] font-extrabold leading-tight">{current.name}</p>
-            <p className={`mt-0.5 truncate text-[14px] ${MUTED}`}>{typeIcon(current.business_type)} {typeLabel(current.business_type)}</p>
+            <p className={`text-[11px] font-bold uppercase tracking-[0.16em] ${MUTED}`}>Active business</p>
+            <p className="mt-1 line-clamp-2 text-[22px] font-extrabold leading-[1.15] tracking-tight">{current.name}</p>
           </div>
         </div>
-        <div className="mt-3.5 flex flex-wrap gap-2">
-          <span className="rounded-full bg-[#14653A]/10 px-3 py-1 text-[12px] font-bold text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]">{ROLE[member.role as keyof typeof ROLE] ?? member.role}</span>
-          <span className="flex items-center gap-1 rounded-full bg-[#1D2A22]/[0.06] px-3 py-1 text-[12px] font-bold dark:bg-white/10">
-            <Icon name="check" size={13} />Current
-          </span>
-        </div>
+        <dl className={`divide-y border-t text-[14px] ${RULE} divide-[#E4DFCF] dark:divide-[#2A3A30]`}>
+          <div className="flex items-center justify-between gap-3 px-5 py-3">
+            <dt className={MUTED}>Type</dt>
+            <dd className="flex min-w-0 items-center gap-2 font-semibold"><TypeIcon type={templateKey(current.business_type)} size={17} /><span className="truncate">{typeLabel(current.business_type)}</span></dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-5 py-3">
+            <dt className={MUTED}>Your role</dt>
+            <dd className="font-semibold">{ROLE[member.role as keyof typeof ROLE] ?? member.role}</dd>
+          </div>
+        </dl>
         {member.role === 'owner' && newType === null && (
           <button type="button" onClick={() => setNewType(current.business_type)}
-            className={`mt-4 flex min-h-12 w-full items-center justify-between gap-3 border-t pt-3 text-left font-semibold ${RULE}`}>
+            className={`flex min-h-12 w-full items-center justify-between gap-3 border-t px-5 text-left text-[14px] font-bold text-[#14653A] dark:text-[#8FD6AC] ${RULE}`}>
             Change business type
-            <span className={`rotate-0 ${MUTED}`}><Icon name="chevron" size={20} /></span>
+            <Icon name="chevron" size={18} />
           </button>
         )}
       </section>
@@ -112,7 +116,7 @@ export default function BusinessScreen({ businesses, current, member, onSwitch, 
                   <Logo business={b} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{b.name}</span>
-                    <span className={`block truncate text-[13px] ${MUTED}`}>{typeIcon(b.business_type)} {typeLabel(b.business_type)}</span>
+                    <span className={`block truncate text-[13px] ${MUTED}`}>{typeLabel(b.business_type)}</span>
                   </span>
                   <span className={MUTED}><Icon name="chevron" size={20} /></span>
                 </button>
