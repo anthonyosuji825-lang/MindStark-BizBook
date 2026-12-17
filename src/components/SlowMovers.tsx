@@ -1,5 +1,6 @@
 import { db } from '../db/db';
 import { formatNaira } from '../db/money';
+import { Tile } from './ItemCards';
 import { useItems, useLive, useStock } from '../lib/useBusinessData';
 
 const DAYS = 30;
@@ -23,15 +24,21 @@ export default function SlowMovers({ businessId }: { businessId: string }) {
   if (slow.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
-      <h2 className="mb-1 text-lg font-semibold">Not selling</h2>
-      <p className="mb-2 text-sm text-gray-600">In stock, but not sold in the last {DAYS} days. Your money is tied up in these.</p>
-      {slow.map(({ item, qty }) => (
-        <p key={item.id} className="flex justify-between gap-3 py-1">
-          <span>{item.name} ({qty})</span>
-          <span>{item.cost_price_kobo ? formatNaira(Math.round(qty * item.cost_price_kobo)) : ''}</span>
-        </p>
-      ))}
+    <section className="rounded-[20px] border border-[#E4DFCF] bg-[#FFFDF8] p-4 shadow-[0_1px_2px_rgba(29,42,34,0.05),0_8px_18px_-12px_rgba(29,42,34,0.22)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_10px_20px_-12px_rgba(0,0,0,0.8)]">
+      <h2 className="text-[17px] font-extrabold">Not selling</h2>
+      <p className="mb-3 mt-0.5 text-[13px] text-[#6A6F62] dark:text-[#9FAEA4]">In stock, but not sold in the last {DAYS} days. Your money is tied up in these.</p>
+      <ul className="flex flex-col gap-2.5">
+        {slow.map(({ item, qty }) => (
+          <li key={item.id} className="flex items-center gap-3">
+            <Tile name={item.name} size={38} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{item.name}</span>
+              <span className="text-[12px] text-[#6A6F62] dark:text-[#9FAEA4]">{qty} in stock</span>
+            </span>
+            <span className="font-extrabold tabular-nums">{item.cost_price_kobo ? formatNaira(Math.round(qty * item.cost_price_kobo)) : ''}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
