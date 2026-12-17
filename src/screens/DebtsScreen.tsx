@@ -65,10 +65,11 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-export default function DebtsScreen({ canWriteOff = true,
+export default function DebtsScreen({ canWriteOff = true, showTotal = true,
   businessId, businessName, onBack,
 }: {
   canWriteOff?: boolean;
+  showTotal?: boolean;
   businessId: string;
   businessName: string;
   onBack: () => void;
@@ -116,7 +117,7 @@ export default function DebtsScreen({ canWriteOff = true,
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Who owes me" onBack={onBack} />
 
-      <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>
+      {showTotal && (      <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>
         <Eyebrow>Total owed to you</Eyebrow>
         <p className={`mt-1.5 text-[42px] font-extrabold leading-none tracking-tight tabular-nums ${totalOwed > 0 ? AMBER : GOOD}`}>{formatNaira(totalOwed)}</p>
         <p className={`mt-2 text-[13px] font-semibold ${MUTED}`}>
@@ -130,7 +131,7 @@ export default function DebtsScreen({ canWriteOff = true,
             </span>
           </div>
         )}
-      </section>
+      </section>)}
 
       {owing.length > 6 && (
         <label className="relative block">

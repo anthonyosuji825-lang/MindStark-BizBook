@@ -1,0 +1,15 @@
+# Database changes after the first schema
+
+`schema.sql` is the starting point. The files here were applied on top of it, in order, to the live
+database. To rebuild the database from nothing, run `schema.sql`, then each file here in number order.
+
+| File | What it does |
+| --- | --- |
+| 001_business_logo.sql | Adds the business logo column |
+| 002_staff_roles.sql | Owner, manager and staff roles, permissions, invite codes |
+| 003_cost_protection.sql | Moves cost prices into tables only permitted people can read |
+| 004_price_log.sql | Records every selling-price change |
+| 005_add_member_by_email.sql | Adds people by email; they join once their email is confirmed |
+
+Adding people by email only works for accounts whose email was confirmed through a real
+confirmation message, so turn on "Confirm email" and a custom SMTP sender in Supabase first.

@@ -147,3 +147,18 @@ export async function reverseRow<T extends { id: Uuid }>(
   } as unknown as T;
   return saveRow(table, reversal);
 }
+/** Removes everything this phone holds for a business, for when the person has been removed from it. */
+export async function purgeBusiness(businessId: string): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    for (const table of db.tables) {
+      if (table.name === 'meta') continue;
+      if (table.name === 'outbox') {
+        await db.outbox.filter((e) => e.payload.business_id === businessId || (e.table === 'businesses' && e.row_id === businessId)).delete();
+      } else if (table.name === 'businesses') {
+        await table.where('id').equals(businessId).delete();
+      } else {
+        await table.filter((r: { business_id?: string }) => r.business_id === businessId).delete();
+      }
+    }
+  });
+}

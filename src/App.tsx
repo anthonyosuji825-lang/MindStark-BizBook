@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { liveQuery } from 'dexie';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import { db } from './db/db';
+import { db, purgeBusiness } from './db/db';
 import { hasPin } from './db/pin';
 import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
@@ -37,15 +37,17 @@ function Splash({ text }: { text: string }) {
 
 /** All businesses this person belongs to, and the one they picked last. */
 function useBusinesses(userId: string) {
-  const [data, setData] = useState<{ list: Business[]; members: Member[]; activeId?: string }>();
+  const [data, setData] = useState<{ list: Business[]; members: Member[]; removed: string[]; activeId?: string }>();
   useEffect(() => {
     const sub = liveQuery(async () => {
-      const members = (await db.members.where('user_id').equals(userId).toArray()).filter((m) => !m.deleted_at);
+      const mine = await db.members.where('user_id').equals(userId).toArray();
+      const members = mine.filter((m) => !m.deleted_at);
+      const removed = mine.filter((m) => m.deleted_at).map((m) => m.business_id);
       const found = await db.businesses.bulkGet(members.map((m) => m.business_id));
       const list = found.filter((b): b is Business => !!b && !b.deleted_at)
         .sort((x, y) => x.created_at.localeCompare(y.created_at));
       const activeId = (await db.meta.get(`active_business:${userId}`))?.value;
-      return { list, members, activeId };
+      return { list, members, removed, activeId };
     }).subscribe({ next: setData, error: (e) => console.error(e) });
     return () => sub.unsubscribe();
   }, [userId]);
@@ -90,6 +92,8 @@ function SignedIn({ session }: { session: Session }) {
   const data = useBusinesses(userId);
   const business = data && (data.list.find((b) => b.id === data.activeId) ?? data.list[0] ?? null);
   const [firstSyncDone, setFirstSyncDone] = useState(false);
+  const [claimed, setClaimed] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [view, setView] = useState<View>('home');
 
   // A returning person on a new phone has no local business yet. Give the first sync a
@@ -101,7 +105,34 @@ function SignedIn({ session }: { session: Session }) {
     });
   }, [userId]);
 
-  if (business === undefined || (!business && !firstSyncDone)) {
+  // If a business added this person by email, join it now, then download it in full.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const { data: n } = await supabase.rpc('claim_pending');
+        if (live && typeof n === 'number' && n > 0) {
+          setJoining(true);
+          await db.meta.filter((m) => String(m.key).startsWith('cursor:')).delete();
+          requestSync(0);
+          setTimeout(() => live && setJoining(false), 15000);
+        }
+      } catch {
+        // Offline, or the database script has not been run: carry on as usual.
+      } finally {
+        if (live) setClaimed(true);
+      }
+    })();
+    return () => { live = false; };
+  }, [userId]);
+
+  // A person who was removed keeps nothing of that business on this phone.
+  const removedKey = data?.removed.join(',') ?? '';
+  useEffect(() => {
+    for (const id of removedKey ? removedKey.split(',') : []) void purgeBusiness(id);
+  }, [removedKey]);
+
+  if (business === undefined || (!business && (!firstSyncDone || !claimed || joining))) {
     return <Splash text="Opening your books…" />;
   }
   if (!business) return <OnboardingScreen userId={userId} />;
@@ -112,7 +143,7 @@ function SignedIn({ session }: { session: Session }) {
   const shown: View = VIEW_PERM[view] && !can(VIEW_PERM[view]) ? 'home' : view;
   let screen: ReactNode;
   if (shown === 'sell') {
-    screen = <SaleScreen businessId={business.id} onDone={home} />;
+    screen = <SaleScreen canAddItems={can('catalog')} businessId={business.id} onDone={home} />;
   } else if (shown === 'team') {
     screen = <TeamScreen business={business} me={member} onBack={home} />;
   } else if (view === 'jobs') {
@@ -132,7 +163,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'lost') {
     screen = <LostStockScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} onBack={() => setView('items')} />;
   } else if (view === 'debts') {
-    screen = <DebtsScreen canWriteOff={can('debts')} businessId={business.id} businessName={business.name} onBack={home} />;
+    screen = <DebtsScreen canWriteOff={can('debts')} showTotal={can('reports')} businessId={business.id} businessName={business.name} onBack={home} />;
   } else if (shown === 'expenses') {
     screen = <ExpensesScreen businessId={business.id} businessType={business.business_type} onBack={home} />;
   } else if (shown === 'profit') {

@@ -23,7 +23,8 @@ const METHODS: { key: PaymentMethod; label: string }[] = [
   { key: 'pos', label: 'POS' },
 ];
 
-export default function SaleScreen({ businessId, onDone }: { businessId: string; onDone: () => void }) {
+export default function SaleScreen({ canAddItems = true, businessId, onDone }: {
+  canAddItems?: boolean; businessId: string; onDone: () => void }) {
   const items = useItems(businessId);
   const stock = useStock(businessId);
   const customers = useCustomers(businessId);
@@ -141,7 +142,7 @@ export default function SaleScreen({ businessId, onDone }: { businessId: string;
           </header>
 
           {items.length === 0 ? (
-            <FirstItem businessId={businessId} />
+            canAddItems ? <FirstItem businessId={businessId} /> : <p className="rounded-2xl border border-[#E3EAE1] bg-white p-4 text-[#5B6B60]">No items yet. Ask the owner to add what you sell.</p>
           ) : (
             <>
               <label className="flex min-h-12 items-center gap-2 rounded-[18px] border border-[#E3EAE1] bg-white px-3.5 text-[#5B6B60]">
