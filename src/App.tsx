@@ -17,7 +17,7 @@ import { signOutAndClearPin } from './lib/session';
 import { getPref } from './lib/prefs';
 import { useAutoLock } from './lib/useAutoLock';
 import AppLoader from './components/AppLoader';
-import AuthScreen from './screens/AuthScreen';
+import AuthScreen, { ResetPasswordScreen } from './screens/AuthScreen';
 import DebtsScreen from './screens/DebtsScreen';
 import ExpensesScreen from './screens/ExpensesScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -214,14 +214,20 @@ function SignedIn({ session }: { session: Session }) {
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      // Opening the reset link from an email signs the person in just long enough to choose a new password.
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      setSession(next);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
   if (session === undefined) return <Splash text="Opening BizBook…" />;
   if (!session) return <AuthScreen />;
+  if (recovering) return <ResetPasswordScreen onDone={() => setRecovering(false)} />;
   return <SignedIn session={session} />;
 }

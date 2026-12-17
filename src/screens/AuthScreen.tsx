@@ -7,7 +7,9 @@ function friendly(message: string): string {
   if (m.includes('failed to fetch') || m.includes('network')) {
     return 'No network. You need data or Wi-Fi once to sign in.';
   }
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
   if (m.includes('invalid login')) return 'Wrong email or password.';
+  if (m.includes('same password') || m.includes('different from the old')) return 'Choose a password you have not used before.';
   if (m.includes('already registered')) return 'This email already has an account. Try signing in.';
   if (m.includes('password')) return 'Password is too short. Use at least 8 characters.';
   return message;
@@ -66,7 +68,7 @@ const FIELD =
   'h-14 w-full rounded-2xl border border-[#CBD6C9] bg-white pl-12 text-base text-[#132019] outline-none transition placeholder:text-[#8A978E] focus:border-[#14653A] focus:ring-4 focus:ring-[#14653A]/15 dark:border-[#33453A] dark:bg-[#18221C] dark:text-[#E7EFE8] dark:placeholder:text-[#6F7F74] dark:focus:border-[#8FD6AC] dark:focus:ring-[#8FD6AC]/20';
 
 export default function AuthScreen() {
-  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -78,6 +80,16 @@ export default function AuthScreen() {
     setBusy(true);
     setNotice(null);
     try {
+      if (mode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+        if (error && /rate limit|too many|network|fetch/i.test(error.message)) {
+          setNotice({ text: friendly(error.message), tone: 'error' });
+        } else {
+          // The same answer whether or not the email has an account, so nobody can use this to find out.
+          setNotice({ text: 'If this email has an account, a reset link is on its way. Check your inbox and your spam folder.', tone: 'info' });
+        }
+        return;
+      }
       const { data, error } =
         mode === 'in'
           ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -94,7 +106,7 @@ export default function AuthScreen() {
     }
   }
 
-  function pick(next: 'in' | 'up') {
+  function pick(next: 'in' | 'up' | 'reset') {
     setMode(next);
     setNotice(null);
   }
@@ -172,16 +184,16 @@ export default function AuthScreen() {
       <section className="relative -mt-8 rounded-t-[2rem] bg-[#F4F7F3] px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:rounded-none lg:p-14 dark:bg-[#101712]">
         <main className="bb-rise mx-auto w-full max-w-sm">
           <h2 className="text-2xl font-extrabold tracking-tight text-[#0F4A2C] dark:text-[#E7EFE8]">
-            {mode === 'in' ? 'Welcome back' : 'Create your account'}
+            {mode === 'in' ? 'Welcome back' : mode === 'up' ? 'Create your account' : 'Reset your password'}
           </h2>
           <p className="mt-1 text-[#55645A] dark:text-[#A3B3A8]">
-            {mode === 'in' ? 'Sign in to open your books.' : 'It takes less than a minute.'}
+            {mode === 'in' ? 'Sign in to open your books.' : mode === 'up' ? 'It takes less than a minute.' : 'Enter your email and we will send you a link to choose a new password.'}
           </p>
 
-          <div role="tablist" aria-label="Sign in or create account" className="mt-6 flex gap-1 rounded-2xl bg-[#E8EEE6] p-1 dark:bg-[#18221C]">
+          {mode !== 'reset' && <div role="tablist" aria-label="Sign in or create account" className="mt-6 flex gap-1 rounded-2xl bg-[#E8EEE6] p-1 dark:bg-[#18221C]">
             {tab('in', 'Sign in')}
             {tab('up', 'Create account')}
-          </div>
+          </div>}
 
           <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
             <div>
@@ -208,7 +220,7 @@ export default function AuthScreen() {
               </div>
             </div>
 
-            <div>
+            {mode !== 'reset' && <div>
               <label htmlFor="auth-password" className="mb-1.5 block text-sm font-semibold text-[#132019] dark:text-[#E7EFE8]">
                 Password
               </label>
@@ -237,7 +249,13 @@ export default function AuthScreen() {
                   <EyeIcon off={showPassword} />
                 </button>
               </div>
-            </div>
+              {mode === 'in' && (
+                <button type="button" onClick={() => pick('reset')}
+                  className="mt-2 min-h-11 text-sm font-semibold text-[#14653A] underline-offset-4 hover:underline dark:text-[#8FD6AC]">
+                  Forgot password?
+                </button>
+              )}
+            </div>}
 
             {notice && (
               <p
@@ -258,15 +276,83 @@ export default function AuthScreen() {
               className="mt-1 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#1A7A47] to-[#0F4A2C] text-lg font-bold text-white shadow-[0_10px_24px_-10px_rgba(15,74,44,0.7)] outline-none transition focus-visible:ring-4 focus-visible:ring-[#14653A]/30 enabled:active:scale-[0.98] disabled:opacity-70"
             >
               {busy && <Spinner />}
-              {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : 'Create account'}
+              {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}
             </button>
           </form>
+
+          {mode === 'reset' && (
+            <button type="button" onClick={() => pick('in')} className="mt-4 min-h-11 w-full text-center text-sm font-semibold text-[#14653A] hover:underline dark:text-[#8FD6AC]">
+              Back to sign in
+            </button>
+          )}
 
           <p className="mt-6 text-center text-sm text-[#55645A] dark:text-[#A3B3A8]">
             You need data or Wi-Fi once to sign in. After that, BizBook works offline.
           </p>
         </main>
       </section>
+    </div>
+  );
+}
+
+/** Shown after someone opens the reset link from their email. */
+export function ResetPasswordScreen({ onDone }: { onDone: () => void }) {
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (password !== again) return setNotice({ text: 'The two passwords are not the same.', tone: 'error' });
+    setBusy(true);
+    setNotice(null);
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      setNotice({ text: friendly(error.message), tone: 'error' });
+      setBusy(false);
+      return;
+    }
+    // Anyone else signed in with the old password is signed out.
+    await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+    onDone();
+  }
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-[#F4F7F3] px-6 py-10 dark:bg-[#101712]">
+      <main className="bb-rise w-full max-w-sm">
+        <div className="mb-8 flex items-center gap-3">
+          <BrandMark className="size-11" />
+          <span className="text-2xl font-extrabold tracking-tight text-[#0F4A2C] dark:text-[#E7EFE8]">BizBook</span>
+        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#0F4A2C] dark:text-[#E7EFE8]">Choose a new password</h1>
+        <p className="mt-1 text-[#55645A] dark:text-[#A3B3A8]">Use at least 8 characters. You will stay signed in on this phone.</p>
+        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+          {([['new-password', 'New password', password, setPassword], ['confirm-password', 'Type it again', again, setAgain]] as const).map(([id, label, value, set]) => (
+            <div key={id}>
+              <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-[#132019] dark:text-[#E7EFE8]">{label}</label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#6B7B70] dark:text-[#8A9A8F]"><LockIcon /></span>
+                <input id={id} type={show ? 'text' : 'password'} required minLength={8} autoComplete="new-password"
+                  value={value} onChange={(e) => set(e.target.value)} className={`${FIELD} pr-14`} />
+                <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
+                  className="absolute right-1.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-[#6B7B70] dark:text-[#8A9A8F]">
+                  <EyeIcon off={show} />
+                </button>
+              </div>
+            </div>
+          ))}
+          {notice && (
+            <p role="alert" className="rounded-2xl bg-[#FFE7E3] px-4 py-3 text-[#A12A1D] dark:bg-[#42201C] dark:text-[#FFB4A8]">{notice.text}</p>
+          )}
+          <button type="submit" disabled={busy}
+            className="mt-1 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#1A7A47] to-[#0F4A2C] text-lg font-bold text-white shadow-[0_10px_24px_-10px_rgba(15,74,44,0.7)] disabled:opacity-70">
+            {busy && <Spinner />}
+            {busy ? 'Please wait…' : 'Save new password'}
+          </button>
+        </form>
+      </main>
     </div>
   );
 }
