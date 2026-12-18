@@ -73,7 +73,7 @@ function dayLabel(day: string, today: string): string {
 }
 
 export default function HomeScreen({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onSettings,
 }: {
   business: Business;
   can: (p: Perm) => boolean;
@@ -85,6 +85,7 @@ export default function HomeScreen({
   onExpenses: () => void;
   onProfit: () => void;
   onSummary: () => void;
+  onHistory: () => void;
   onSettings: () => void;
 }) {
   const status = useSyncStatus();
@@ -382,7 +383,7 @@ export default function HomeScreen({
         <section className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between">
             <h2 className={`text-[11px] font-bold uppercase tracking-[0.14em] ${MUTED}`}>Recent sales</h2>
-            {can('reports') && <button type="button" onClick={onSummary} className="min-h-9 text-sm font-bold text-[#14653A] dark:text-[#8FD6AC]">See all</button>}
+            <button type="button" onClick={onHistory} className="min-h-9 text-sm font-bold text-[#14653A] dark:text-[#8FD6AC]">See all</button>
           </div>
           {recent.length === 0 ? (
             <div className={`${PAPER} flex flex-col items-center gap-1 rounded-xl px-4 py-8 text-center`}>

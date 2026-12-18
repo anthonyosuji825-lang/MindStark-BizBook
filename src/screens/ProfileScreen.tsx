@@ -85,6 +85,7 @@ export default function ProfileScreen({ business, member, email, can, go, onSett
 
       <section aria-label="Menu" className={`${CARD} overflow-hidden lg:hidden`}>
         {([
+          ['history', 'Sales history', 'Every sale, with search and dates', 'chart', true],
           ['customers', 'Customers', 'Names, phone numbers and credit limits', 'debt', true],
           ['team', 'Team', 'Staff, managers and invites', 'user', can('team')],
         ] as [View, string, string, IconName, boolean][]).filter((r) => r[4]).map(([key, title, sub, icon]) => (

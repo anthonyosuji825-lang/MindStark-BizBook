@@ -9,6 +9,7 @@ import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
 import StockTabs from './components/StockTabs';
+import SalesHistoryScreen from './screens/SalesHistoryScreen';
 import CustomersScreen from './screens/CustomersScreen';
 import TeamScreen from './screens/TeamScreen';
 import { allowed, VIEW_PERM, type Perm } from './lib/permissions';
@@ -145,6 +146,8 @@ function SignedIn({ session }: { session: Session }) {
   let screen: ReactNode;
   if (shown === 'sell') {
     screen = <SaleScreen canAddItems={can('catalog')} canOverrideLimit={can('debts')} businessId={business.id} onDone={home} />;
+  } else if (shown === 'history') {
+    screen = <SalesHistoryScreen businessId={business.id} canCancel={can('cancel')} onBack={home} />;
   } else if (shown === 'customers') {
     screen = <CustomersScreen businessId={business.id} businessName={business.name} canManage={can('debts')} onBack={home} />;
   } else if (shown === 'team') {
@@ -199,6 +202,7 @@ function SignedIn({ session }: { session: Session }) {
         onExpenses={() => setView('expenses')}
         onProfit={() => setView('profit')}
         onSummary={() => setView('summary')}
+        onHistory={() => setView('history')}
         onSettings={() => setView('settings')}
       />
     );
