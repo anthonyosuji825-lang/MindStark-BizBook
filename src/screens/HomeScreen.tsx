@@ -15,6 +15,8 @@ import { lowStockItems, type LowStockItem } from '../db/summary';
 import type { Business, PaymentMethod, Sale } from '../db/types';
 import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
+import MobileDashboard from './MobileDashboard';
+import { useIsDesktop } from '../lib/useIsDesktop';
 
 function useSyncStatus(): SyncStatus | null {
   const [status, setStatus] = useState<SyncStatus | null>(null);
@@ -72,7 +74,12 @@ function dayLabel(day: string, today: string): string {
   return new Intl.DateTimeFormat('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
 }
 
-export default function HomeScreen({
+export default function HomeScreen(props: Parameters<typeof DesktopHome>[0]) {
+  const desktop = useIsDesktop();
+  return desktop ? <DesktopHome {...props} /> : <MobileDashboard {...props} />;
+}
+
+function DesktopHome({
   business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onSettings,
 }: {
   business: Business;
