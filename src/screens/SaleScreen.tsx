@@ -174,10 +174,14 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                       <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{item.name}</span>
                       <span className="flex items-end justify-between gap-2">
                         <span className="text-[17px] font-extrabold leading-none text-green-800">{formatNaira(item.sell_price_kobo)}</span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          !item.tracks_stock ? 'bg-green-100 text-green-900' : low ? 'bg-red-100 text-red-900' : 'bg-gray-100 text-[#55645A]'}`}>
-                          {item.tracks_stock ? `${onHand} left` : 'Service'}
-                        </span>
+                        {(item.tracks_stock || item.kind === 'service') && (
+                          <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            !item.tracks_stock ? 'bg-green-100 text-green-900 dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]'
+                              : low ? 'bg-red-100 text-red-900 dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]'
+                                : 'bg-gray-100 text-[#55645A] dark:bg-white/10 dark:text-[#B4C3B9]'}`}>
+                            {item.tracks_stock ? `${onHand} left` : 'Service'}
+                          </span>
+                        )}
                       </span>
                       {qty > 0 && (
                         <span className="absolute -right-2 -top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#14653A] px-1.5 text-sm font-extrabold text-white shadow-md ring-2 ring-white">
@@ -206,9 +210,9 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                   const less = () => (qty > 1 ? change(c.itemId, { qty: String(qty - 1) }) : setCart((p) => p.filter((l) => l.itemId !== c.itemId)));
                   return (
                     <div key={c.itemId} className="border-b border-[#E3EAE1] py-2.5 last:border-0">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-1.5 min-[380px]:gap-2.5">
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold">{item.name}</span>
+                          <span className="line-clamp-2 block break-words font-semibold leading-tight">{item.name}</span>
                           {editing ? (
                             <label className="flex items-center gap-1 text-[13px] text-[#5B6B60]">₦
                               <input autoFocus aria-label={`Price each for ${item.name} in naira`} inputMode="decimal" value={c.price}
@@ -223,14 +227,14 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                           )}
                         </span>
                         <button type="button" aria-label={qty > 1 ? `One less ${item.name}` : `Remove ${item.name}`} onClick={less}
-                          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD6C9] bg-white"><Icon name="minus" size={18} /></button>
+                          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#CBD6C9] bg-white min-[380px]:size-10"><Icon name="minus" size={18} /></button>
                         <input aria-label={`How many ${item.name}`} inputMode="decimal" value={c.qty}
                           onChange={(e) => change(c.itemId, { qty: e.target.value })}
-                          className="w-7 bg-transparent text-center font-extrabold" />
+                          className="w-6 bg-transparent text-center font-extrabold min-[380px]:w-7" />
                         <button type="button" aria-label={`One more ${item.name}`}
                           onClick={() => change(c.itemId, { qty: String((qty || 0) + 1) })}
-                          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#CBD6C9] bg-white"><Icon name="plus" size={18} /></button>
-                        <span className="min-w-16 text-right font-extrabold">{ok ? formatNaira(lineTotal(qty, price as number)) : '—'}</span>
+                          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#CBD6C9] bg-white min-[380px]:size-10"><Icon name="plus" size={18} /></button>
+                        <span className="min-w-[4.25rem] text-right font-extrabold tabular-nums">{ok ? formatNaira(lineTotal(qty, price as number)) : '—'}</span>
                       </div>
                       {item.tracks_stock && ok && qty > onHand && <p className="mt-1 text-sm text-amber-900">Only {onHand} in stock</p>}
                     </div>
@@ -243,13 +247,13 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
               <>
                 <fieldset className="flex flex-col gap-2">
                   <legend className="mb-2 font-extrabold">How did they pay?</legend>
-                  <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#E8EEE6] p-1">
+                  <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#1D2A22]/[0.06] p-1 dark:bg-white/[0.07]">
                     {([['paid', 'Paid'], ['part', 'Part paid'], ['credit', 'Owing']] as [PayMode, string][]).map(([k, label]) => (
                       <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={segment(mode === k, '')}>{label}</button>
                     ))}
                   </div>
                   {mode !== 'credit' && (
-                    <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#E8EEE6] p-1">
+                    <div className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#1D2A22]/[0.06] p-1 dark:bg-white/[0.07]">
                       {METHODS.map((m) => (
                         <button key={m.key} type="button" aria-pressed={method === m.key} onClick={() => setMethod(m.key)} className={segment(method === m.key, '')}>{m.label}</button>
                       ))}
@@ -288,13 +292,13 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
 
                 {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
 
-                <div className="sticky bottom-0 -mx-4 flex flex-col gap-2.5 border-t border-[#E3EAE1] bg-white px-4 pb-5 pt-3.5 lg:static lg:mx-0 lg:border-0 lg:p-0">
+                <div className="sticky bottom-0 -mx-4 flex flex-col gap-2.5 rounded-t-[24px] border-t border-[#E4DFCF] bg-[#FFFDF8] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-14px_30px_-18px_rgba(29,42,34,0.45)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[0_-14px_30px_-14px_rgba(0,0,0,0.85)] lg:static lg:mx-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none dark:lg:bg-transparent">
                   <p className="flex items-baseline justify-between">
                     <span className="text-[#55645A]">{count} {count === 1 ? 'item' : 'items'}</span>
-                    <span className="text-[32px] font-extrabold">{formatNaira(total)}</span>
+                    <span className="text-[32px] font-extrabold tracking-tight">{formatNaira(total)}</span>
                   </p>
                   <button type="button" disabled={busy} onClick={() => void save()}
-                    className="min-h-14 rounded-2xl bg-[#14653A] text-xl font-extrabold text-white disabled:opacity-60">
+                    className="min-h-14 rounded-2xl bg-gradient-to-br from-[#14653A] to-[#0F4A2C] text-xl font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition active:scale-[0.98] disabled:opacity-60">
                     {busy ? 'Saving…' : 'Save sale'}
                   </button>
                 </div>
