@@ -24,8 +24,8 @@ const METHODS: { key: PaymentMethod; label: string }[] = [
   { key: 'pos', label: 'POS' },
 ];
 
-export default function SaleScreen({ canAddItems = true, businessId, onDone }: {
-  canAddItems?: boolean; businessId: string; onDone: () => void }) {
+export default function SaleScreen({ canAddItems = true, canOverrideLimit = false, businessId, onDone }: {
+  canAddItems?: boolean; canOverrideLimit?: boolean; businessId: string; onDone: () => void }) {
   const items = useItems(businessId);
   const stock = useStock(businessId);
   const customers = useCustomers(businessId);
@@ -112,7 +112,10 @@ export default function SaleScreen({ canAddItems = true, businessId, onDone }: {
 
     if (customerId) {
       const problem = await creditLimitProblem(customerId, total - paidKobo);
-      if (problem) return setError(problem);
+      if (problem) {
+        if (!canOverrideLimit) return setError(`${problem} Ask the owner or a manager to approve this sale.`);
+        if (!window.confirm(`${problem}\n\nSell on credit anyway?`)) return;
+      }
     }
 
     setBusy(true);

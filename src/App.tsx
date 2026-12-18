@@ -144,7 +144,7 @@ function SignedIn({ session }: { session: Session }) {
   const shown: View = VIEW_PERM[view] && !can(VIEW_PERM[view]) ? 'home' : view;
   let screen: ReactNode;
   if (shown === 'sell') {
-    screen = <SaleScreen canAddItems={can('catalog')} businessId={business.id} onDone={home} />;
+    screen = <SaleScreen canAddItems={can('catalog')} canOverrideLimit={can('debts')} businessId={business.id} onDone={home} />;
   } else if (shown === 'customers') {
     screen = <CustomersScreen businessId={business.id} businessName={business.name} canManage={can('debts')} onBack={home} />;
   } else if (shown === 'team') {
