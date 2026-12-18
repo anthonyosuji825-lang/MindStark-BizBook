@@ -1,5 +1,7 @@
 import PageHeader from '../components/PageHeader';
 import { useState, type FormEvent } from 'react';
+import Icon from '../components/Icon';
+import { Tile } from '../components/ItemCards';
 import Picker from '../components/Picker';
 import { addCustomer, recordSale } from '../db/actions';
 import { balanceOf, creditLimitProblem, whatsappLink } from '../db/debts';
@@ -7,14 +9,25 @@ import { db, saveRow, stamp, todayLagos } from '../db/db';
 import { formatNaira, nairaToKobo } from '../db/money';
 import type { Business, Customer, Job, Payment, PaymentMethod } from '../db/types';
 import { templateKey } from '../lib/businessTypes';
+import { friendlyDate } from '../lib/friendlyDate';
+import { CARD, FIELD, GHOST, MUTED, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 import { useCustomers, useItems, useLive } from '../lib/useBusinessData';
 
-const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
-const primary = 'rounded-2xl bg-[#14653A] p-3 text-lg font-semibold text-white disabled:opacity-60';
 const METHODS: PaymentMethod[] = ['cash', 'transfer', 'pos'];
+const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS' };
 const STATUS: Record<string, string> = { received: 'Received', ready: 'Ready', collected: 'Collected' };
+const EMPTY: Record<string, string> = {
+  received: 'No jobs waiting. Tap New job when someone drops work off.',
+  ready: 'Nothing is ready for pickup yet.',
+  collected: 'Nothing collected yet.',
+};
+const lbl = `text-[13px] font-semibold ${MUTED}`;
+const SEGMENT = 'grid gap-1 rounded-[14px] bg-[#1D2A22]/[0.06] p-1 dark:bg-white/[0.07]';
+const seg = (on: boolean) => `min-h-11 rounded-[11px] px-2 text-[14.5px] transition ${on
+  ? 'bg-[#FFFDF8] font-bold text-[#14653A] shadow-[0_1px_3px_rgba(29,42,34,0.18)] dark:bg-[#26362C] dark:text-[#8FD6AC]'
+  : 'font-semibold text-[#4F5648] dark:text-[#B4C3B9]'}`;
 
-export default function JobsScreen({ business, onBack }: { business: Business; onBack: () => void }) {
+export default function JobsScreen({ business, canOverrideLimit = false, onBack }: { business: Business; canOverrideLimit?: boolean; onBack: () => void }) {
   const items = useItems(business.id);
   const customers = useCustomers(business.id);
   const [tab, setTab] = useState('received');
@@ -60,7 +73,10 @@ export default function JobsScreen({ business, onBack }: { business: Business; o
     if (!item || !(quantity > 0) || unit === null || paid === null) return setError('Choose the work, then check the number, price and deposit.');
     if (customerId) {
       const problem = await creditLimitProblem(customerId, Math.round(quantity * unit) - paid);
-      if (problem) return setError(problem);
+      if (problem) {
+        if (!canOverrideLimit) return setError(`${problem} Ask the owner or a manager to approve this job.`);
+        if (!window.confirm(`${problem}\n\nTake the job on credit anyway?`)) return;
+      }
     }
     setBusy(true);
     setError('');
@@ -106,121 +122,150 @@ export default function JobsScreen({ business, onBack }: { business: Business; o
     ? whatsappLink(c.phone, `Hello ${c.name}, your order at ${business.name} is ready for collection. Thank you.`)
     : null;
 
-  const choice = (on: boolean) =>
-    `min-h-11 rounded-xl border px-2 ${on ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#B9C6B8] bg-white'}`;
-  const shown = jobs.filter((j) => j.job.status === tab);
+  const today = todayLagos();
+  const shown = jobs.filter((j) => j.job.status === tab)
+    .sort((x, y) => tab === 'collected' ? (y.job.collected_at ?? '').localeCompare(x.job.collected_at ?? '') : 0);
+  const overdue = jobs.filter((j) => j.job.status !== 'collected' && !j.cancelled && j.job.due_on && j.job.due_on < today).length;
+
+  function dueChip(job: Job) {
+    if (!job.due_on) return null;
+    if (job.status === 'collected') return <span className={`text-[13px] ${MUTED}`}>{friendlyDate(job.collected_at?.slice(0, 10) ?? job.due_on, today)}</span>;
+    const late = job.due_on < today;
+    const soon = job.due_on === today;
+    const cls = late ? 'bg-[#FDE7E3] text-[#A12A1D] dark:bg-[#3A1612] dark:text-[#FFB4A8]'
+      : soon ? 'bg-[#FFF4DC] text-[#7A4B00] dark:bg-[#3A2C0B] dark:text-[#FFD27A]'
+        : 'bg-[#1D2A22]/[0.06] text-[#4F5648] dark:bg-white/10 dark:text-[#B4C3B9]';
+    return <span className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[12.5px] font-bold ${cls}`}>{late ? 'Overdue · ' : 'Due '}{friendlyDate(job.due_on, today)}</span>;
+  }
 
   return (
-    <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Jobs" onBack={onBack} />
 
       {!adding ? (
-        <button type="button" onClick={() => setAdding(true)} className={primary}>New job</button>
+        <button type="button" onClick={() => setAdding(true)} className={PRIMARY}>
+          <Icon name="plus" size={22} />New job
+        </button>
       ) : (
-        <form onSubmit={add} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-          <Picker label="Customer" placeholder="Choose a customer" value={customerId} options={customers} onPick={setCustomerId} />
+        <form onSubmit={add} className={`${CARD} flex flex-col gap-4 p-4`}>
+          <h2 className="text-[17px] font-extrabold">New job</h2>
+          <Picker row label="Customer" placeholder="Choose a customer" value={customerId} options={customers} onPick={setCustomerId} />
           {!customerId && (
             <div className="grid grid-cols-2 gap-2">
-              <input aria-label="New customer name" placeholder="Or new name" value={name} onChange={(e) => setName(e.target.value)} className={`${box} min-w-0`} />
-              <input aria-label="New customer phone" placeholder="Phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={`${box} min-w-0`} />
+              <input aria-label="New customer name" placeholder="Or new name" value={name} onChange={(e) => setName(e.target.value)} className={`${FIELD} min-w-0 !text-base`} />
+              <input aria-label="New customer phone" placeholder="Phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={`${FIELD} min-w-0 !text-base`} />
             </div>
           )}
           {items.length === 0 ? (
-            <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">Add your services on Items and stock first.</p>
+            <p className={NOTE_WARN}>Add your services on Items and stock first.</p>
           ) : (
-            <Picker label="Work to do" placeholder="Choose a service or item" value={itemId} options={items}
+            <Picker row icon="items" label="Work to do" placeholder="Choose a service or item" value={itemId} options={items}
               onPick={(id) => {
                 setItemId(id);
                 const found = items.find((i) => i.id === id);
                 setPrice(found ? String(found.sell_price_kobo / 100) : '');
               }} />
           )}
-          {([['How many', qty, setQty, 'decimal'], ['Price each (₦)', price, setPrice, 'decimal'],
-            ['Deposit paid now (₦)', deposit, setDeposit, 'decimal']] as const).map(([label, value, set, mode]) => (
-            <label key={label} className="flex flex-col gap-1">
-              {label}
-              <input inputMode={mode} value={value} onChange={(e) => set(e.target.value)} className={box} />
-            </label>
-          ))}
-          <div className="grid grid-cols-3 gap-2">
-            {METHODS.map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={choice(method === m)}>
-                {m === 'pos' ? 'POS' : m === 'cash' ? 'Cash' : 'Transfer'}
-              </button>
+          <div className="grid grid-cols-2 gap-3">
+            {([['How many', qty, setQty], ['Price each (₦)', price, setPrice]] as const).map(([label, value, set]) => (
+              <label key={label} className="flex min-w-0 flex-col gap-1.5">
+                <span className={lbl}>{label}</span>
+                <input inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} className={FIELD} />
+              </label>
             ))}
           </div>
-          <label className="flex flex-col gap-1">
-            Pickup date
-            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={box} />
+          <label className="flex flex-col gap-1.5">
+            <span className={lbl}>Deposit paid now (₦)</span>
+            <input inputMode="decimal" value={deposit} placeholder="0" onChange={(e) => setDeposit(e.target.value)} className={FIELD} />
           </label>
-          <label className="flex flex-col gap-1">
-            Notes (colour, measurements, marks)
-            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className={box} />
+          <div className={`${SEGMENT} grid-cols-3`} role="group" aria-label="Deposit paid by">
+            {METHODS.map((m) => (
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={seg(method === m)}>{METHOD_LABEL[m]}</button>
+            ))}
+          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className={lbl}>Pickup date</span>
+            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={FIELD} />
           </label>
-          {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
-          <button type="submit" disabled={busy} className={primary}>Save job</button>
-          <button type="button" onClick={() => setAdding(false)} className="min-h-11 underline">Cancel</button>
+          <label className="flex flex-col gap-1.5">
+            <span className={lbl}>Notes (colour, measurements, marks)</span>
+            <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${FIELD} !h-auto py-3`} />
+          </label>
+          {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy} className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>Save job</button>
+            <button type="button" onClick={() => setAdding(false)} className={GHOST}>Cancel</button>
+          </div>
         </form>
       )}
 
-      <div className="grid grid-cols-3 gap-2">
+      {overdue > 0 && (
+        <p className="flex items-center gap-2 rounded-[16px] bg-[#FDE7E3] px-3.5 py-2.5 text-[14px] font-semibold text-[#A12A1D] dark:bg-[#3A1612] dark:text-[#FFB4A8]">
+          <Icon name="alert" size={18} />{overdue} {overdue === 1 ? 'job is' : 'jobs are'} past the pickup date
+        </p>
+      )}
+
+      <div className={`${SEGMENT} grid-cols-3`} role="group" aria-label="Job status">
         {Object.entries(STATUS).map(([key, text]) => (
-          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={choice(tab === key)}>
-            {text} ({jobs.filter((j) => j.job.status === key).length})
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={seg(tab === key)}>
+            {text} {jobs.filter((j) => j.job.status === key).length}
           </button>
         ))}
       </div>
 
-      {shown.length === 0 && <p className="text-gray-600">No jobs here.</p>}
+      {shown.length === 0 && <p className={`py-6 text-center ${MUTED}`}>{EMPTY[tab]}</p>}
 
       <ul className="flex flex-col gap-3">
         {shown.map(({ job, customer, balance, cancelled }) => {
           const link = readyLink(customer);
+          const who = customer?.name ?? 'Customer';
           return (
-            <li key={job.id} className="flex flex-col gap-2 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-              <p className="flex justify-between gap-3">
-                <span className="font-semibold">{customer?.name ?? 'Customer'}</span>
-                {job.due_on && (
-                  <span className={job.status !== 'collected' && job.due_on < todayLagos() ? 'font-semibold text-red-700' : ''}>
-                    Due {job.due_on}
-                  </span>
-                )}
-              </p>
-              <p>{job.description}</p>
+            <li key={job.id} className={`${CARD} flex flex-col gap-3 p-4`}>
+              <div className="flex items-center gap-3">
+                <Tile name={who} size={44} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">{who}</p>
+                  <p className={`line-clamp-2 text-[13px] ${MUTED}`}>{job.description}</p>
+                </div>
+                {dueChip(job)}
+              </div>
               {cancelled ? (
                 <>
-                  <p className="text-red-700">The sale for this job was cancelled.</p>
-                  <button type="button" onClick={() => void update(job, { deleted_at: new Date().toISOString() })} className="min-h-11 underline">Remove job</button>
+                  <p className={NOTE_WARN}>The sale for this job was cancelled.</p>
+                  <button type="button" onClick={() => void update(job, { deleted_at: new Date().toISOString() })} className={GHOST}>Remove job</button>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-gray-600">{balance > 0 ? `Balance: ${formatNaira(balance)}` : 'Fully paid'}</p>
+                  <div className="flex items-center justify-between border-t border-[#E4DFCF] pt-3 text-[14px] dark:border-[#2A3A30]">
+                    <span className={MUTED}>{balance > 0 ? 'Balance to collect' : 'Payment'}</span>
+                    {balance > 0
+                      ? <span className="font-extrabold text-[#8A5A00] dark:text-[#FFD27A]">{formatNaira(balance)}</span>
+                      : <span className="flex items-center gap-1 font-bold text-[#14653A] dark:text-[#8FD6AC]"><Icon name="check" size={16} />Fully paid</span>}
+                  </div>
                   {job.status === 'received' && (
-                    <button type="button" onClick={() => void update(job, { status: 'ready' })} className={primary}>Mark as ready</button>
+                    <button type="button" onClick={() => void update(job, { status: 'ready' })} className={`${PRIMARY} !min-h-12 !text-base`}>Mark as ready</button>
                   )}
                   {job.status === 'ready' && (
                     <>
                       {link && (
-                        <a href={link} target="_blank" rel="noreferrer" className="rounded-2xl border border-[#14653A] bg-white p-3 text-center font-semibold text-green-800">
-                          Tell customer on WhatsApp
+                        <a href={link} target="_blank" rel="noreferrer" className={`${GHOST} gap-2 font-bold !text-[#14653A] dark:!text-[#8FD6AC]`}>
+                          <Icon name="chat" size={18} />Tell customer on WhatsApp
                         </a>
                       )}
                       {balance > 0 ? (
                         <>
-                          <p className="text-sm">Collected and balance paid by:</p>
-                          <div className="grid grid-cols-3 gap-2">
+                          <p className={lbl}>Collected, and balance paid by</p>
+                          <div className={`${SEGMENT} grid-cols-3`}>
                             {METHODS.map((m) => (
-                              <button key={m} type="button" onClick={() => void collect(job, balance, m)} className={choice(false)}>
-                                {m === 'pos' ? 'POS' : m === 'cash' ? 'Cash' : 'Transfer'}
-                              </button>
+                              <button key={m} type="button" onClick={() => void collect(job, balance, m)} className={seg(false)}>{METHOD_LABEL[m]}</button>
                             ))}
                           </div>
-                          <button type="button" onClick={() => void collect(job, balance, null)} className="min-h-11 underline">
+                          <button type="button" onClick={() => void collect(job, balance, null)} className={`${GHOST} w-full`}>
                             Collected, will pay later
                           </button>
                         </>
                       ) : (
-                        <button type="button" onClick={() => void collect(job, 0, null)} className={primary}>Mark as collected</button>
+                        <button type="button" onClick={() => void collect(job, 0, null)} className={`${PRIMARY} !min-h-12 !text-base`}>Mark as collected</button>
                       )}
                     </>
                   )}

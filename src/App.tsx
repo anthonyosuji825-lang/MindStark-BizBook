@@ -150,7 +150,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'team') {
     screen = <TeamScreen business={business} me={member} onBack={home} />;
   } else if (view === 'jobs') {
-    screen = <JobsScreen business={business} onBack={home} />;
+    screen = <JobsScreen business={business} canOverrideLimit={can('debts')} onBack={home} />;
   } else if (shown === 'items') {
     screen = (
       <ItemsScreen
