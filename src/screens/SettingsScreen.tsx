@@ -6,10 +6,12 @@ import type { Business } from '../db/types';
 import { BUSINESS_TYPES } from '../lib/businessTypes';
 import { signOutAndClearPin } from '../lib/session';
 import { useLive } from '../lib/useBusinessData';
+import { CARD, EYEBROW, GHOST, MUTED, NOTE_OK, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 
 type Mode = 'menu' | 'set' | 'change' | 'remove';
 
-const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-center text-2xl tracking-widest';
+const box = 'h-14 w-full rounded-[14px] border border-[#B9C6B8] bg-white text-center text-2xl font-bold tracking-[0.5em] text-black outline-none focus:border-[#14653A] focus:ring-4 focus:ring-[#14653A]/15';
+const lbl = `text-[13px] font-semibold ${MUTED}`;
 
 export default function SettingsScreen({
   business, email, onBack,
@@ -73,75 +75,60 @@ export default function SettingsScreen({
   }
 
   return (
-    <main className="mx-auto flex w-full flex-1 max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-5 p-5 pb-10">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Settings" onBack={onBack} />
 
-      <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
-        <p className="font-semibold">{business.name}</p>
-        <p className="text-gray-600">{typeLabel}</p>
-        <p className="mt-2 text-sm text-gray-600">Signed in as {email}</p>
+      <section className={`${CARD} p-4`}>
+        <p className={EYEBROW}>Signed in</p>
+        <p className="mt-1.5 truncate text-[17px] font-extrabold">{business.name}</p>
+        <p className={`truncate text-[14px] ${MUTED}`}>{typeLabel} · {email}</p>
       </section>
 
-      {note && <p className="rounded-2xl bg-green-100 p-3 text-green-900">{note}</p>}
+      {note && <p role="status" className={NOTE_OK}>{note}</p>}
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-        <h2 className="text-lg font-semibold">PIN lock</h2>
-        <p className="text-sm text-gray-600">
+      <section className={`${CARD} flex flex-col gap-3 p-4`}>
+        <h2 className={EYEBROW}>PIN lock</h2>
+        <p className={`text-sm ${MUTED}`}>
           Keeps staff and family from browsing your books on this phone. It locks when the app is left unused.
         </p>
 
         {mode === 'menu' && (
           pinSet === null ? null : pinSet ? (
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => reset('change')}
-                className="rounded-2xl border border-[#14653A] bg-white p-3 font-semibold text-green-800">
-                Change PIN
-              </button>
-              <button type="button" onClick={() => reset('remove')}
-                className="rounded-2xl border border-red-700 bg-white p-3 font-semibold text-red-800">
-                Remove PIN
-              </button>
+              <button type="button" onClick={() => reset('change')} className={`${GHOST} !border-[#14653A] !text-[#14653A]`}>Change PIN</button>
+              <button type="button" onClick={() => reset('remove')} className={`${GHOST} !border-[#A12A1D] !text-[#A12A1D]`}>Remove PIN</button>
             </div>
           ) : (
-            <button type="button" onClick={() => reset('set')}
-              className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white">
-              Set a PIN
-            </button>
+            <button type="button" onClick={() => reset('set')} className={PRIMARY}>Set a PIN</button>
           )
         )}
 
         {mode !== 'menu' && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3.5">
             {(mode === 'change' || mode === 'remove') && (
-              <label className="flex flex-col gap-1">
-                Current PIN
-                <input type="password" inputMode="numeric" maxLength={6} value={current}
-                  onChange={digits(setCurrent)} className={box} />
+              <label className="flex flex-col gap-1.5">
+                <span className={lbl}>Current PIN</span>
+                <input type="password" inputMode="numeric" maxLength={6} value={current} onChange={digits(setCurrent)} className={box} />
               </label>
             )}
             {mode !== 'remove' && (
               <>
-                <label className="flex flex-col gap-1">
-                  New PIN (4 to 6 digits)
-                  <input type="password" inputMode="numeric" maxLength={6} value={next}
-                    onChange={digits(setNext)} className={box} />
+                <label className="flex flex-col gap-1.5">
+                  <span className={lbl}>New PIN (4 to 6 digits)</span>
+                  <input type="password" inputMode="numeric" maxLength={6} value={next} onChange={digits(setNext)} className={box} />
                 </label>
-                <label className="flex flex-col gap-1">
-                  Type it again
-                  <input type="password" inputMode="numeric" maxLength={6} value={again}
-                    onChange={digits(setAgain)} className={box} />
+                <label className="flex flex-col gap-1.5">
+                  <span className={lbl}>Type it again</span>
+                  <input type="password" inputMode="numeric" maxLength={6} value={again} onChange={digits(setAgain)} className={box} />
                 </label>
               </>
             )}
-            {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
+            {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
             <div className="flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void save()}
-                className="flex-1 rounded-2xl bg-[#14653A] p-3 text-lg font-semibold text-white disabled:opacity-60">
+              <button type="button" disabled={busy} onClick={() => void save()} className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>
                 {mode === 'remove' ? 'Remove PIN' : 'Save PIN'}
               </button>
-              <button type="button" onClick={() => reset('menu')} className="rounded-xl border border-[#B9C6B8] bg-white px-4">
-                Cancel
-              </button>
+              <button type="button" onClick={() => reset('menu')} className={GHOST}>Cancel</button>
             </div>
           </div>
         )}
@@ -150,7 +137,7 @@ export default function SettingsScreen({
       <SettingsExtras business={business} />
 
       <button type="button" onClick={() => void signOutAndClearPin()}
-        className="rounded-2xl border border-red-700 bg-white p-4 text-lg font-semibold text-red-800">
+        className="min-h-14 rounded-2xl border border-[#A12A1D]/50 bg-[#FFFDF8] text-lg font-bold text-[#A12A1D] shadow-[0_1px_2px_rgba(29,42,34,0.05)] transition active:scale-[0.98] dark:bg-[#18221C]">
         Sign out
       </button>
     </main>

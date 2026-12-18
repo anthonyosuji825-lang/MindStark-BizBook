@@ -21,7 +21,7 @@ function TabIcon({ tab, active }: { tab: View; active: boolean }) {
       home: ICONS.home,
       items: 'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10',
       debts: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-      profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+      business: 'M4 9l1.6-5h12.8L20 9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5 11.5V20h14v-8.5M10 20v-5h4v5',
     };
     return <svg {...base} fill="none" stroke="currentColor" strokeWidth="2"><path d={d[tab]} /></svg>;
   }
@@ -38,7 +38,13 @@ function TabIcon({ tab, active }: { tab: View; active: boolean }) {
       <path className={CUT} fill="none" strokeWidth="1.8" d="M9 8.5h6M9 12.5h6" />
     </svg>
   );
-  return <svg {...base} fill="currentColor" stroke="currentColor" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4.4 20.6c1-3.6 3.8-5.4 7.6-5.4s6.6 1.8 7.6 5.4z" /></svg>;
+  return (
+    <svg {...base} fill="currentColor" stroke="currentColor" strokeWidth="1.6">
+      <path d="M4.2 9.2L5.8 4.4h12.4l1.6 4.8a2.6 2.6 0 01-5.1.7 2.6 2.6 0 01-5.4 0 2.6 2.6 0 01-5.1-.7z" />
+      <path d="M5.2 11.6a3.8 3.8 0 003.4-.5 3.8 3.8 0 006.8 0 3.8 3.8 0 003.4.5V20a.8.8 0 01-.8.8H6a.8.8 0 01-.8-.8z" />
+      <path className={CUT} fill="none" strokeWidth="1.8" d="M10 20.6v-5h4v5" />
+    </svg>
+  );
 }
 
 // Two tabs, the raised New sale button in the exact middle, two tabs.
@@ -47,7 +53,7 @@ const TABS: { key: View; label: string; match: View[] }[] = [
   { key: 'items', label: 'Items', match: ['items', 'restock', 'lost'] },
   { key: 'sell', label: 'New sale', match: ['sell'] },
   { key: 'debts', label: 'Owing', match: ['debts'] },
-  { key: 'profile', label: 'Profile', match: ['profile', 'settings', 'business'] },
+  { key: 'business', label: 'Business', match: ['business'] },
 ];
 
 const SIDE: [View, string][] = [

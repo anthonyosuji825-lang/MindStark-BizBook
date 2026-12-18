@@ -176,7 +176,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'settings') {
     screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'profile') {
-    screen = <ProfileScreen business={business} member={member} email={email} can={can} go={setView} onSettings={() => setView('settings')} onBusinesses={() => setView('business')} />;
+    screen = <ProfileScreen business={business} member={member} email={email} can={can} go={setView} onBack={home} onSettings={() => setView('settings')} />;
   } else if (view === 'business') {
     screen = (
       <BusinessScreen
@@ -184,7 +184,6 @@ function SignedIn({ session }: { session: Session }) {
         current={business}
         member={member}
         onSwitch={(id) => void db.meta.put({ key: `active_business:${userId}`, value: id })}
-        onBack={() => setView('profile')}
       />
     );
   } else {
