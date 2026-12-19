@@ -7,6 +7,9 @@ import { useId } from 'react';
  * washes. Dark mode uses the same shapes as a gentle glow (gold and bright green) on the dark page.
  * To change the look, change the variable values below; the drawing itself does not need to change.
  *
+ * The bottom edge fades out softly (the mask-image class). To fade more or less, change 68% below:
+ * a smaller number starts the fade higher up.
+ *
  * Put it inside a `relative` box. It sits in the top right and does not catch taps.
  */
 export default function HeaderWave({ size = 'phone' }: { size?: 'phone' | 'desktop' }) {
@@ -21,7 +24,7 @@ export default function HeaderWave({ size = 'phone' }: { size?: 'phone' | 'deskt
         aria-hidden="true"
         viewBox="0 0 330 200"
         preserveAspectRatio="xMaxYMin meet"
-        className={`pointer-events-none absolute right-0 top-0 ${box} [--wg1:#F2C14E] [--wg2:#F7E2A6] [--wga:0.8] [--wn:#1B5A35] [--wna:0.85] [--wl:#D9A21B] [--wla:0.6] dark:[--wg1:#F2C14E] dark:[--wg2:#F2C14E] dark:[--wga:0.3] dark:[--wn:#2FA866] dark:[--wna:0.42] dark:[--wl:#F6CB4F] dark:[--wla:0.65]`}
+        className={`pointer-events-none absolute right-0 top-0 ${box} [mask-image:linear-gradient(to_bottom,black_68%,transparent)] [--wg1:#F2C14E] [--wg2:#F7E2A6] [--wga:0.8] [--wn:#1B5A35] [--wna:0.85] dark:[--wg1:#F2C14E] dark:[--wg2:#F2C14E] dark:[--wga:0.3] dark:[--wn:#2FA866] dark:[--wna:0.42]`}
       >
         <defs>
           <linearGradient id={`${id}g`} x1="1" y1="0" x2="0" y2="1">
@@ -32,20 +35,11 @@ export default function HeaderWave({ size = 'phone' }: { size?: 'phone' | 'deskt
             <stop offset="0" style={{ stopColor: 'var(--wn)', stopOpacity: 'var(--wna)' }} />
             <stop offset="1" style={{ stopColor: 'var(--wn)', stopOpacity: 0 }} />
           </linearGradient>
-          <linearGradient id={`${id}l`} x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: 'var(--wl)', stopOpacity: 'var(--wla)' }} />
-            <stop offset="1" style={{ stopColor: 'var(--wl)', stopOpacity: 0 }} />
-          </linearGradient>
         </defs>
 
         {/* The two soft washes */}
         <path d="M330 14C270 24 238 82 176 126 138 152 92 176 40 200H330Z" fill={`url(#${id}g)`} />
         <path d="M330 70C296 84 276 120 232 152 206 170 180 186 154 200H330Z" fill={`url(#${id}n)`} />
-
-        {/* Fine lines along their edges, like ribbons catching the light */}
-        <path d="M330 14C270 24 238 82 176 126 138 152 92 176 40 200" fill="none" stroke={`url(#${id}l)`} strokeWidth="1.4" strokeLinecap="round" />
-        <path d="M330 38C268 50 232 106 170 148 140 168 104 186 66 200" fill="none" stroke={`url(#${id}l)`} strokeWidth="1" strokeLinecap="round" opacity="0.7" />
-        <path d="M330 70C296 84 276 120 232 152 206 170 180 186 154 200" fill="none" stroke={`url(#${id}l)`} strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
       </svg>
     </>
   );
