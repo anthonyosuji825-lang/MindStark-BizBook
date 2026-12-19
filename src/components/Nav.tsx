@@ -5,7 +5,7 @@ import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -58,7 +58,7 @@ const TABS: { key: View; label: string; match: View[] }[] = [
 
 const SIDE: [View, string][] = [
   ['home', 'Home'], ['history', 'Sales history'], ['items', 'Items and stock'], ['debts', 'Who owes me'], ['customers', 'Customers'], ['expenses', 'Expenses'],
-  ['profit', 'Profit and loss'], ['summary', "Today's summary"], ['business', 'My businesses'], ['profile', 'Profile'],
+  ['profit', 'Profit and loss'], ['summary', "Today's summary"], ['archive', 'Summary history'], ['business', 'My businesses'], ['profile', 'Profile'],
 ];
 
 export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
@@ -91,7 +91,7 @@ export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
   );
 }
 
-const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'reports', team: 'team' };
+const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'reports', archive: 'reports', team: 'team' };
 
 export function SideNav({ business, view, go, can }: {
   business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean;

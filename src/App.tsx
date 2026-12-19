@@ -32,6 +32,7 @@ import RestockScreen from './screens/RestockScreen';
 import SaleScreen from './screens/SaleScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import SummaryScreen from './screens/SummaryScreen';
+import SummaryHistoryScreen from './screens/SummaryHistoryScreen';
 
 function Splash({ text }: { text: string }) {
   return <AppLoader text={text} />;
@@ -173,9 +174,11 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'expenses') {
     screen = <ExpensesScreen businessId={business.id} businessType={business.business_type} onBack={home} />;
   } else if (shown === 'profit') {
-    screen = <ProfitScreen businessId={business.id} onBack={home} />;
+    screen = <ProfitScreen businessId={business.id} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'summary') {
-    screen = <SummaryScreen businessId={business.id} businessName={business.name} onBack={home} />;
+    screen = <SummaryScreen businessId={business.id} businessName={business.name} onBack={home} onHistory={() => setView('archive')} />;
+  } else if (shown === 'archive') {
+    screen = <SummaryHistoryScreen businessId={business.id} businessName={business.name} onBack={() => setView('summary')} />;
   } else if (view === 'settings') {
     screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'profile') {

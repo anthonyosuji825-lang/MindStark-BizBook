@@ -23,5 +23,5 @@ export function allowed(member: Pick<Member, 'role' | 'permissions'>, perm: Perm
 
 /** Screens that need a permission to open. */
 export const VIEW_PERM: Record<string, Perm> = {
-  expenses: 'expenses', profit: 'reports', summary: 'reports', restock: 'stock', lost: 'stock', team: 'team',
+  expenses: 'expenses', profit: 'reports', summary: 'reports', archive: 'reports', restock: 'stock', lost: 'stock', team: 'team',
 };

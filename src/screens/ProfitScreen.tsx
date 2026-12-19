@@ -109,7 +109,7 @@ function Split({ r }: { r: ProfitReport }) {
   );
 }
 
-export default function ProfitScreen({ businessId, onBack }: { businessId: string; onBack: () => void }) {
+export default function ProfitScreen({ businessId, onBack, onHistory }: { businessId: string; onBack: () => void; onHistory: () => void }) {
   const [period, setPeriod] = useState<Period>('week');
   const report = useLive<ProfitReport | null>(
     () => {
@@ -125,6 +125,7 @@ export default function ProfitScreen({ businessId, onBack }: { businessId: strin
   return (
     <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-4xl lg:p-8">
       <PageHeader title="Profit and loss" onBack={onBack} />
+      <button type="button" onClick={onHistory} className="-mt-1 flex min-h-11 items-center gap-2 self-start text-[14px] font-bold text-[#14653A] dark:text-[#8FD6AC]">Past months, by year<Icon name="chevron" size={16} /></button>
 
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Period">
         {PERIODS.map((p) => (

@@ -22,11 +22,12 @@ function Row({ label, value, bold = false }: { label: string; value: number; bol
 }
 
 export default function SummaryScreen({
-  businessId, businessName, onBack,
+  businessId, businessName, onBack, onHistory,
 }: {
   businessId: string;
   businessName: string;
   onBack: () => void;
+  onHistory: () => void;
 }) {
   const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
   const rule = 'border-t border-[#E4DFCF] dark:border-[#2A3A30]';
@@ -78,6 +79,10 @@ export default function SummaryScreen({
           <a href={whatsappShareLink(summaryText(businessName, summary))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
             <Icon name="chat" size={20} />Send summary on WhatsApp
           </a>
+          <button type="button" onClick={onHistory} className={`${CARD} flex min-h-14 items-center justify-between gap-3 px-4 text-left font-bold`}>
+            Past months, by year
+            <Icon name="chevron" size={20} />
+          </button>
         </>
       )}
     </main>
