@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from '../components/Icon';
 import { Tile } from '../components/ItemCards';
+import ExportSheet, { ExportButton } from '../components/ExportSheet';
 import PageHeader from '../components/PageHeader';
 import { db, todayLagos } from '../db/db';
 import { formatNaira } from '../db/money';
@@ -124,6 +125,7 @@ function Line({ label, value, minus = false, bold = false }: { label: string; va
 function MonthDetail({ businessId, businessName, year, month, onBack }: {
   businessId: string; businessName: string; year: number; month: number; onBack: () => void;
 }) {
+  const [exporting, setExporting] = useState(false);
   const data = useLive<{ r: ProfitReport; before: ProfitReport } | null>(async () => {
     const a = monthRange(year, month);
     const py = month === 1 ? year - 1 : year, pm = month === 1 ? 12 : month - 1;
@@ -136,7 +138,7 @@ function MonthDetail({ businessId, businessName, year, month, onBack }: {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
-      <PageHeader title={`${monthName(year, month)} ${year}`} onBack={onBack} />
+      <PageHeader title={`${monthName(year, month)} ${year}`} onBack={onBack} action={<ExportButton onClick={() => setExporting(true)} />} />
       {!data ? <div className={`${CARD} h-56 animate-pulse`} /> : (() => {
         const { r, before } = data;
         const diff = r.netProfit - before.netProfit;
@@ -205,6 +207,7 @@ function MonthDetail({ businessId, businessName, year, month, onBack }: {
           </>
         );
       })()}
+      {exporting && <ExportSheet businessId={businessId} initial={monthRange(year, month)} onClose={() => setExporting(false)} />}
     </main>
   );
 }

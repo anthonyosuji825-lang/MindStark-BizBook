@@ -148,7 +148,7 @@ function SignedIn({ session }: { session: Session }) {
   if (shown === 'sell') {
     screen = <SaleScreen canAddItems={can('catalog')} canOverrideLimit={can('debts')} businessId={business.id} onDone={home} />;
   } else if (shown === 'history') {
-    screen = <SalesHistoryScreen businessId={business.id} canCancel={can('cancel')} onBack={home} />;
+    screen = <SalesHistoryScreen businessId={business.id} canCancel={can('cancel')} canExport={can('reports')} onBack={home} />;
   } else if (shown === 'customers') {
     screen = <CustomersScreen businessId={business.id} businessName={business.name} canManage={can('debts')} onBack={home} />;
   } else if (shown === 'team') {
@@ -180,7 +180,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'archive') {
     screen = <SummaryHistoryScreen businessId={business.id} businessName={business.name} onBack={() => setView('summary')} />;
   } else if (view === 'settings') {
-    screen = <SettingsScreen business={business} email={email} onBack={() => setView('profile')} />;
+    screen = <SettingsScreen canExport={can('reports')} business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'profile') {
     screen = <ProfileScreen business={business} member={member} email={email} can={can} go={setView} onBack={home} onSettings={() => setView('settings')} />;
   } else if (view === 'business') {

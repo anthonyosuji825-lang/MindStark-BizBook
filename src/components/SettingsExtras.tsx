@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { db } from '../db/db';
 import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
 import type { Business } from '../db/types';
+import ExportSheet from './ExportSheet';
 import { canInstall, install, isInstalled, isIphone, watchInstall } from '../lib/install';
 import { applyLook, getPref, setPref } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
@@ -30,20 +30,8 @@ function Choice({ label, value, options, onPick }: {
   );
 }
 
-function download(name: string, rows: (string | number)[][]) {
-  const csv = rows.map((r) => r.map((v) => {
-    // The leading quote stops spreadsheet apps from running typed text as a formula.
-    const safe = typeof v === 'string' && /^[=+@-]/.test(v) ? `'${v}` : String(v);
-    return `"${safe.replaceAll('"', '""')}"`;
-  }).join(',')).join('\n');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
-export default function SettingsExtras({ business }: { business: Business }) {
+export default function SettingsExtras({ business, canExport = false }: { business: Business; canExport?: boolean }) {
+  const [exporting, setExporting] = useState(false);
   const [theme, setTheme] = useState(getPref('theme', 'system'));
   const [size, setSize] = useState(getPref('textSize', 'normal'));
   const [lock, setLock] = useState(getPref('lockMinutes', '2'));
@@ -59,18 +47,6 @@ export default function SettingsExtras({ business }: { business: Business }) {
     const { error } = await supabase.auth.updateUser({ password });
     setNote(error ? error.message : 'Password changed.');
     if (!error) setPassword('');
-  }
-
-  async function exportSales() {
-    const rows = await db.sales.where('business_id').equals(business.id).toArray();
-    download('bizbook-sales.csv', [['Date', 'Total (NGN)'],
-      ...rows.filter((s) => !s.deleted_at).map((s) => [s.occurred_on, s.total_kobo / 100])]);
-  }
-
-  async function exportExpenses() {
-    const rows = await db.expenses.where('business_id').equals(business.id).toArray();
-    download('bizbook-expenses.csv', [['Date', 'Category', 'Amount (NGN)'],
-      ...rows.filter((x) => !x.deleted_at).map((x) => [x.occurred_on, x.category, x.amount_kobo / 100])]);
   }
 
   return (
@@ -119,9 +95,9 @@ export default function SettingsExtras({ business }: { business: Business }) {
           {sync?.lastSyncAt ? ` Last synced ${new Date(sync.lastSyncAt).toLocaleString('en-NG')}.` : ''}
         </p>
         <button type="button" onClick={() => requestSync(0)} className={button}>Sync now</button>
-        <button type="button" className={button} onClick={() => void exportSales()}>Download sales (CSV)</button>
-        <button type="button" className={button} onClick={() => void exportExpenses()}>Download expenses (CSV)</button>
+        {canExport && <button type="button" className={button} onClick={() => setExporting(true)}>Reports and exports</button>}
       </section>
+      {exporting && <ExportSheet businessId={business.id} onClose={() => setExporting(false)} />}
     </>
   );
 }

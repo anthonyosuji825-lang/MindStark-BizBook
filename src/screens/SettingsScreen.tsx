@@ -14,8 +14,9 @@ const box = 'h-14 w-full rounded-[14px] border border-[#B9C6B8] bg-white text-ce
 const lbl = `text-[13px] font-semibold ${MUTED}`;
 
 export default function SettingsScreen({
-  business, email, onBack,
+  business, email, canExport = false, onBack,
 }: {
+  canExport?: boolean;
   business: Business;
   email: string;
   onBack: () => void;
@@ -134,7 +135,7 @@ export default function SettingsScreen({
         )}
       </section>
 
-      <SettingsExtras business={business} />
+      <SettingsExtras business={business} canExport={canExport} />
 
       <button type="button" onClick={() => void signOutAndClearPin()}
         className="min-h-14 rounded-2xl border border-[#A12A1D]/50 bg-[#FFFDF8] text-lg font-bold text-[#A12A1D] shadow-[0_1px_2px_rgba(29,42,34,0.05)] transition active:scale-[0.98] dark:bg-[#18221C]">
