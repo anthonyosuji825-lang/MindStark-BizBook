@@ -3,6 +3,7 @@ import SaleSheet from '../components/SaleSheet';
 import { takesJobs } from '../lib/jobs';
 import type { Perm } from '../lib/permissions';
 import Icon, { type IconName } from '../components/Icon';
+import Logo from '../components/Logo';
 import { Tile } from '../components/ItemCards';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
@@ -88,7 +89,7 @@ export default function HomeScreen(props: Parameters<typeof DesktopHome>[0]) {
 }
 
 function DesktopHome({
-  business, can, name, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onSettings,
 }: {
   business: Business;
   can: (p: Perm) => boolean;
@@ -229,16 +230,24 @@ function DesktopHome({
   const gridLabels = [peak, peak / 2, 0];
 
   return (
-    <main className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col gap-7 px-8 py-8">
-      <header className="flex items-end justify-between gap-6">
-        <div>
-          <p className={EYEBROW}>{dateLine}</p>
-          <h1 className="mt-1.5 text-[32px] font-extrabold leading-tight tracking-tight">{greeting()}{first ? `, ${first}` : ''}</h1>
-          <p className={`mt-0.5 ${MUTED}`}>Here is how {business.name} is doing</p>
+    <main className="@container mx-auto flex w-full max-w-[1320px] flex-1 flex-col gap-6 px-8 py-8">
+      <header className="flex items-center justify-between gap-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <button type="button" onClick={onProfile} aria-label="Open profile" className="shrink-0 rounded-[22px] shadow-[0_10px_20px_-8px_rgba(20,101,58,0.55)] ring-2 ring-[#FFFDF8] transition hover:-translate-y-0.5 dark:ring-[#18221C]">
+            <Logo business={business} size="size-16" />
+          </button>
+          <div className="min-w-0">
+            <p className={EYEBROW}>{dateLine}</p>
+            <h1 className="mt-1 truncate text-[30px] font-extrabold leading-tight tracking-tight">{greeting()}{first ? `, ${first}` : ''}</h1>
+            <span className={`${PAPER} mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold shadow-none`}>
+              <span className="shrink-0 text-[#14653A] dark:text-[#8FD6AC]"><Icon name="stock" size={14} /></span>
+              <span className="truncate">{business.name}</span>
+            </span>
+          </div>
         </div>
         {msg.label && (
           <button type="button" onClick={() => requestSync(0)} aria-label={`${msg.full}. Click to sync now`} title={msg.full}
-            className={`${PAPER} flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]`}>
+            className={`${PAPER} flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]`}>
             <span aria-hidden="true" className={`size-2 rounded-full ${msg.dot}`} />
             {msg.label}
           </button>
@@ -246,8 +255,8 @@ function DesktopHome({
       </header>
 
       {can('reports') && (
-        <div className="grid grid-cols-1 gap-6 min-[1180px]:grid-cols-12 [&>*]:min-w-0">
-          <section aria-label="Profit this week" className={`${PAPER_EDGE} ${SHADOW_LG} flex flex-col gap-5 rounded-[18px] p-7 min-[1180px]:col-span-8`}>
+        <div className="grid grid-cols-1 gap-6 @[880px]:grid-cols-3 [&>*]:min-w-0">
+          <section aria-label="Profit this week" className={`${PAPER_EDGE} ${SHADOW_LG} flex flex-col gap-5 rounded-[18px] p-7 @[880px]:col-span-2`}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className={EYEBROW}>{net < 0 ? 'Loss' : 'Profit'} · {weekName}</p>
@@ -322,7 +331,7 @@ function DesktopHome({
             <button type="button" onClick={onProfit} className="-mb-1 self-start text-sm font-bold text-[#14653A] hover:underline dark:text-[#8FD6AC]">See full profit and loss</button>
           </section>
 
-          <div className="grid grid-cols-2 gap-6 min-[1180px]:col-span-4 min-[1180px]:grid-cols-1">
+          <div className="grid grid-cols-2 gap-6 @[880px]:grid-cols-1">
             {[
               { key: 'sold', shimmer: 'bb-sheen-green', icon: 'chart' as IconName, label: 'Sold today', value: formatNaira(todayTotal), sub: `${salesToday.length} ${salesToday.length === 1 ? 'sale' : 'sales'} so far`, go: onSummary },
               { key: 'owed', shimmer: 'bb-sheen-amber', icon: 'debt' as IconName, label: 'Owed to you', value: formatNaira(totalOwed.total), sub: `${totalOwed.count} ${totalOwed.count === 1 ? 'customer' : 'customers'}`, go: onDebts },
@@ -343,117 +352,122 @@ function DesktopHome({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 min-[1180px]:grid-cols-12 min-[1180px]:items-start [&>*]:min-w-0">
-        <section className="flex flex-col gap-3 min-[1180px]:col-span-8">
-          <div className="flex items-baseline justify-between">
-            <h2 className={EYEBROW}>Recent sales</h2>
-            <button type="button" onClick={onHistory} className="min-h-9 text-sm font-bold text-[#14653A] hover:underline dark:text-[#8FD6AC]">See all</button>
-          </div>
-          {recent.length === 0 ? (
-            <div className={`${PAPER} flex flex-col items-center gap-1 rounded-[18px] px-4 py-12 text-center`}>
-              <span className="flex size-12 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name="plus" size={24} /></span>
-              <span className="mt-2 font-extrabold">No sales yet</span>
-              <span className={`text-[13px] ${MUTED}`}>Click New sale to record your first one.</span>
-            </div>
-          ) : (
-            <div className={`${PAPER} overflow-hidden rounded-[18px]`}>
-              {days.map((d) => (
-                <div key={d.day}>
-                  <div className={`flex items-baseline gap-2 border-b bg-[#F6F3EA] px-5 py-2.5 dark:bg-[#141D17] ${RULE} ${d.index > 0 ? 'border-t' : ''}`}>
-                    <span className="text-[11px] font-extrabold uppercase tracking-[0.12em]">{dayLabel(d.day, today)}</span>
-                    <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-[#BDB7A3] dark:border-[#4A5E51]" />
-                    <span className={`text-[13px] font-bold tabular-nums ${MUTED}`}>{d.count} {d.count === 1 ? 'sale' : 'sales'} · {formatNaira(d.total)}</span>
-                  </div>
-                  <ul>
-                    {d.rows.map((s) => {
-                      const cancelled = undone.has(s.id);
-                      const info = what.get(s.id);
-                      const owing = info ? Math.max(0, s.total_kobo - info.paid) : 0;
-                      const status = !info || cancelled ? null
-                        : owing === 0 ? { text: info.method ? `Paid · ${METHOD_LABEL[info.method]}` : 'Paid', cls: 'text-[#14653A] bg-[#14653A]/10 dark:text-[#8FD6AC] dark:bg-[#8FD6AC]/15' }
-                        : info.paid > 0 ? { text: `Owes ${short(owing)}`, cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' }
-                        : { text: 'On credit', cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' };
-                      return (
-                        <li key={s.id} className={`border-b last:border-b-0 ${RULE}`}>
-                          <button type="button" onClick={() => setOpenSale(s)} className="flex min-h-[68px] w-full items-center gap-4 px-5 py-2.5 text-left transition hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]">
-                            <span className={`relative shrink-0 ${cancelled ? 'opacity-40 grayscale' : ''}`}>
-                              <Tile name={info?.name ?? 'Sale'} size={42} />
-                              {info && info.more > 0 && (
-                                <span className="absolute -bottom-1 -right-1.5 rounded-full border-2 border-[#FFFDF8] bg-[#1D2A22] px-1.5 text-[10px] font-extrabold leading-4 text-white dark:border-[#18221C] dark:bg-[#8FD6AC] dark:text-[#101712]">+{info.more}</span>
-                              )}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className={`block truncate font-bold ${cancelled ? MUTED : ''}`}>
-                                {info ? (info.qty > 0 ? `${info.qty} × ${info.name}` : info.name) : 'Sale'}
-                              </span>
-                              <span className={`mt-0.5 flex items-center gap-1.5 text-[12px] ${MUTED}`}>
-                                <span className="shrink-0 whitespace-nowrap tabular-nums">{new Date(s.created_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' })}</span>
-                                {info?.customer && <span className="min-w-0 truncate">· {info.customer}</span>}
-                              </span>
-                            </span>
-                            <span className="w-[128px] shrink-0">
-                              {cancelled ? (
-                                <span className="rounded-full bg-[#A12A1D]/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#A12A1D] dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]">Cancelled</span>
-                              ) : status && (
-                                <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${status.cls}`}>{status.text}</span>
-                              )}
-                            </span>
-                            <span className={`w-[112px] shrink-0 text-right text-[17px] font-extrabold tabular-nums ${cancelled ? `line-through ${MUTED}` : ''}`}>{formatNaira(s.total_kobo)}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 min-[1180px]:col-span-4 min-[1180px]:grid-cols-1">
-          <section className="flex flex-col gap-3">
-            <h2 className={EYEBROW}>Needs attention</h2>
-            <ul className={`${PAPER} overflow-hidden rounded-[18px]`}>
-              {attention.length === 0 && (
-                <li className={`flex items-center gap-3 border-l-[4px] border-l-[#14653A] p-4 dark:border-l-[#8FD6AC] ${MUTED}`}>
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                  All clear. Nothing needs your attention.
-                </li>
-              )}
-              {attention.map((a) => (
-                <li key={a.key} className={`border-b last:border-b-0 ${RULE}`}>
-                  <button type="button" onClick={a.go} className={`flex min-h-16 w-full items-center gap-3 border-l-[4px] p-4 text-left transition hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22] ${a.rule}`}>
-                    <span className={`shrink-0 ${MUTED}`}><Icon name={a.icon} size={20} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{a.title}</span>
-                      <span className={`block truncate text-[13px] ${MUTED}`}>{a.sub}</span>
-                    </span>
-                    <span className={MUTED}><Icon name="chevron" size={18} /></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section aria-label="Quick actions" className="flex flex-col gap-3">
-            <h2 className={EYEBROW}>Quick actions</h2>
-            <ul className={`${PAPER} overflow-hidden rounded-[18px]`}>
-              {shortcuts.map((x) => (
-                <li key={x.key} className={`border-b last:border-b-0 ${RULE}`}>
-                  <button type="button" onClick={x.go} className="flex min-h-[64px] w-full items-center gap-3.5 px-4 py-2.5 text-left transition hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name={x.icon} size={20} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{x.title}</span>
-                      <span className={`block truncate text-[13px] ${MUTED}`}>{x.sub}</span>
-                    </span>
-                    <span className={MUTED}><Icon name="chevron" size={18} /></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+      <section aria-label="Quick actions" className="flex flex-col gap-3">
+        <h2 className={EYEBROW}>Quick actions</h2>
+        <div className="grid grid-cols-2 gap-4 @[760px]:grid-cols-3">
+          {shortcuts.map((x) => (
+            <button key={x.key} type="button" onClick={x.go}
+              className={`${PAPER} flex min-h-[78px] items-center gap-4 rounded-[16px] px-4 text-left transition hover:-translate-y-0.5 hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]`}>
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name={x.icon} size={22} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{x.title}</span>
+                <span className={`block truncate text-[13px] ${MUTED}`}>{x.sub}</span>
+              </span>
+              <span className={MUTED}><Icon name="chevron" size={18} /></span>
+            </button>
+          ))}
         </div>
-      </div>
+      </section>
+
+      <section aria-label="Needs attention" className="flex flex-col gap-3">
+        <h2 className={EYEBROW}>Needs attention</h2>
+        {attention.length === 0 ? (
+          <div className={`${PAPER} flex items-center gap-3 rounded-[16px] border-l-[4px] border-l-[#14653A] p-4 dark:border-l-[#8FD6AC] ${MUTED}`}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            All clear. Nothing needs your attention.
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 @[760px]:grid-cols-2 @[1040px]:grid-cols-3">
+            {attention.map((a) => (
+              <li key={a.key}>
+                <button type="button" onClick={a.go} className={`${PAPER} flex min-h-[76px] w-full items-center gap-3 rounded-[16px] border-l-[4px] p-4 text-left transition hover:-translate-y-0.5 hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22] ${a.rule}`}>
+                  <span className={`shrink-0 ${MUTED}`}><Icon name={a.icon} size={22} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{a.title}</span>
+                    <span className={`block truncate text-[13px] ${MUTED}`}>{a.sub}</span>
+                  </span>
+                  <span className={MUTED}><Icon name="chevron" size={18} /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className={EYEBROW}>Recent sales</h2>
+          <button type="button" onClick={onHistory} className="min-h-9 text-sm font-bold text-[#14653A] hover:underline dark:text-[#8FD6AC]">See all</button>
+        </div>
+        {recent.length === 0 ? (
+          <div className={`${PAPER} flex flex-col items-center gap-1 rounded-[18px] px-4 py-12 text-center`}>
+            <span className="flex size-12 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name="plus" size={24} /></span>
+            <span className="mt-2 font-extrabold">No sales yet</span>
+            <span className={`text-[13px] ${MUTED}`}>Click New sale to record your first one.</span>
+          </div>
+        ) : (
+          <div className={`${PAPER} overflow-hidden rounded-[18px]`}>
+            <div className={`hidden grid-cols-[42px_minmax(0,1.5fr)_minmax(0,1fr)_84px_136px_112px] items-center gap-4 border-b px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.12em] @[860px]:grid ${RULE} ${MUTED}`}>
+              <span aria-hidden="true" />
+              <span>Item</span>
+              <span>Customer</span>
+              <span>Time</span>
+              <span>Payment</span>
+              <span className="text-right">Amount</span>
+            </div>
+            {days.map((d) => (
+              <div key={d.day}>
+                <div className={`flex items-baseline gap-2 border-b bg-[#F6F3EA] px-5 py-2.5 dark:bg-[#141D17] ${RULE} ${d.index > 0 ? 'border-t' : ''}`}>
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.12em]">{dayLabel(d.day, today)}</span>
+                  <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-[#BDB7A3] dark:border-[#4A5E51]" />
+                  <span className={`text-[13px] font-bold tabular-nums ${MUTED}`}>{d.count} {d.count === 1 ? 'sale' : 'sales'} · {formatNaira(d.total)}</span>
+                </div>
+                <ul>
+                  {d.rows.map((s) => {
+                    const cancelled = undone.has(s.id);
+                    const info = what.get(s.id);
+                    const owing = info ? Math.max(0, s.total_kobo - info.paid) : 0;
+                    const status = !info || cancelled ? null
+                      : owing === 0 ? { text: info.method ? `Paid · ${METHOD_LABEL[info.method]}` : 'Paid', cls: 'text-[#14653A] bg-[#14653A]/10 dark:text-[#8FD6AC] dark:bg-[#8FD6AC]/15' }
+                      : info.paid > 0 ? { text: `Owes ${short(owing)}`, cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' }
+                      : { text: 'On credit', cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' };
+                    const time = new Date(s.created_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
+                    return (
+                      <li key={s.id} className={`border-b last:border-b-0 ${RULE}`}>
+                        <button type="button" onClick={() => setOpenSale(s)}
+                          className="grid min-h-[68px] w-full grid-cols-[42px_minmax(0,1fr)_auto_auto] items-center gap-4 px-5 py-2.5 text-left transition hover:bg-[#F6F3EA] @[860px]:grid-cols-[42px_minmax(0,1.5fr)_minmax(0,1fr)_84px_136px_112px] dark:hover:bg-[#1D2A22]">
+                          <span className={`relative ${cancelled ? 'opacity-40 grayscale' : ''}`}>
+                            <Tile name={info?.name ?? 'Sale'} size={42} />
+                            {info && info.more > 0 && (
+                              <span className="absolute -bottom-1 -right-1.5 rounded-full border-2 border-[#FFFDF8] bg-[#1D2A22] px-1.5 text-[10px] font-extrabold leading-4 text-white dark:border-[#18221C] dark:bg-[#8FD6AC] dark:text-[#101712]">+{info.more}</span>
+                            )}
+                          </span>
+                          <span className="min-w-0">
+                            <span className={`block truncate font-bold ${cancelled ? MUTED : ''}`}>
+                              {info ? (info.qty > 0 ? `${info.qty} × ${info.name}` : info.name) : 'Sale'}
+                            </span>
+                            <span className={`mt-0.5 block truncate text-[12px] tabular-nums @[860px]:hidden ${MUTED}`}>{time}{info?.customer ? ` · ${info.customer}` : ''}</span>
+                          </span>
+                          <span className={`hidden truncate text-[14px] @[860px]:block ${MUTED}`}>{info?.customer ?? '·'}</span>
+                          <span className={`hidden text-[14px] tabular-nums @[860px]:block ${MUTED}`}>{time}</span>
+                          <span>
+                            {cancelled ? (
+                              <span className="rounded-full bg-[#A12A1D]/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#A12A1D] dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]">Cancelled</span>
+                            ) : status && (
+                              <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${status.cls}`}>{status.text}</span>
+                            )}
+                          </span>
+                          <span className={`text-right text-[17px] font-extrabold tabular-nums ${cancelled ? `line-through ${MUTED}` : ''}`}>{formatNaira(s.total_kobo)}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {openSale && <SaleSheet canCancel={can('cancel')} sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
     </main>
