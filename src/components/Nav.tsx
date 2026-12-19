@@ -56,11 +56,6 @@ const TABS: { key: View; label: string; match: View[] }[] = [
   { key: 'business', label: 'Business', match: ['business'] },
 ];
 
-const SIDE: [View, string][] = [
-  ['home', 'Home'], ['history', 'Sales history'], ['items', 'Items and stock'], ['debts', 'Who owes me'], ['customers', 'Customers'], ['expenses', 'Expenses'],
-  ['profit', 'Profit and loss'], ['summary', "Today's summary"], ['archive', 'Summary history'], ['business', 'My businesses'], ['profile', 'Profile'],
-];
-
 export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E4DFCF] bg-[#FFFDF8] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-18px_rgba(29,42,34,0.4)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[0_-12px_28px_-14px_rgba(0,0,0,0.85)] lg:hidden">
@@ -93,27 +88,110 @@ export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
 
 const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'reports', archive: 'reports', team: 'team' };
 
-export function SideNav({ business, view, go, can }: {
-  business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean;
+// Fine-line icons for the desktop sidebar.
+const SIDE_PATHS: Partial<Record<View, string>> = {
+  home: 'M3 11l9-8 9 8M5 10v10h14V10',
+  history: 'M4 4v4h4M4.6 8A8 8 0 114 12M12 8v4.2l3 1.8',
+  items: 'M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4 9-4V7M12 11v10',
+  customers: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  debts: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  expenses: 'M12 3v18M17 7H9.5a3 3 0 000 6h5a3 3 0 010 6H6',
+  profit: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  summary: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+  archive: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
+  jobs: 'M4 8h16v12H4zM9 8V5h6v3',
+  team: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1-4-3-5',
+  business: 'M4 9l1.6-5h12.8L20 9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5 11.5V20h14v-8.5M10 20v-5h4v5',
+  profile: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6',
+};
+
+type Entry = { key: View; label: string; match?: View[] };
+const GROUPS: { title?: string; items: Entry[] }[] = [
+  { items: [{ key: 'home', label: 'Home' }] },
+  { title: 'Sell and stock', items: [
+    { key: 'history', label: 'Sales history' },
+    { key: 'items', label: 'Items and stock', match: ['items', 'restock', 'lost'] },
+    { key: 'customers', label: 'Customers' },
+    { key: 'debts', label: 'Who owes me' },
+    { key: 'jobs', label: 'Jobs' },
+  ] },
+  { title: 'Money', items: [
+    { key: 'expenses', label: 'Expenses' },
+    { key: 'profit', label: 'Profit and loss' },
+    { key: 'summary', label: "Today's summary" },
+    { key: 'archive', label: 'Summary history' },
+  ] },
+  { title: 'Manage', items: [
+    { key: 'team', label: 'Team' },
+    { key: 'business', label: 'My businesses' },
+  ] },
+];
+
+const ROLE_LABEL: Record<string, string> = { owner: 'Owner', manager: 'Manager', staff: 'Staff' };
+
+export function SideNav({ business, view, go, can, name, role }: {
+  business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean; name?: string; role?: string;
 }) {
+  const jobs = takesJobs(business.business_type);
+  const visible = (e: Entry) => (e.key !== 'jobs' || jobs) && (e.key !== 'team' || can('team')) && (!NEEDS[e.key] || can(NEEDS[e.key]));
+  const who = name?.trim() || 'Profile';
+  const onProfile = view === 'profile' || view === 'settings';
+
   return (
-    <nav className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-1 overflow-y-auto bg-[#0F4A2C] p-5 text-white lg:flex">
-      <button type="button" onClick={() => go('profile')} className="mb-3 flex items-center gap-3 text-left">
-        <Logo business={business} />
-        <span className="font-extrabold">{business.name}</span>
-      </button>
-      <button type="button" onClick={() => go('sell')}
-        className="mb-2.5 min-h-12 rounded-[14px] bg-white font-extrabold text-[#0F4A2C]">
-        New sale
-      </button>
-      {(takesJobs(business.business_type) ? [SIDE[0], ['jobs', 'Jobs'] as [View, string], ...SIDE.slice(1)] : SIDE)
-        .concat(can('team') ? [['team', 'Team'] as [View, string]] : [])
-        .filter(([key]) => !NEEDS[key] || can(NEEDS[key])).map(([key, label]) => (
-        <button key={key} type="button" onClick={() => go(key)} aria-current={view === key ? 'page' : undefined}
-          className={`min-h-11 rounded-xl px-3.5 text-left ${view === key ? 'bg-[#1F6B45] font-semibold' : 'text-[#CFE7D7] hover:bg-[#175A39]'}`}>
-          {label}
+    <nav aria-label="Main" className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-[#E4DFCF] bg-[#FFFDF8] text-[#1D2A22] shadow-[1px_0_0_rgba(255,255,255,0.6),10px_0_30px_-24px_rgba(29,42,34,0.35)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:text-[#E6EFE9] dark:shadow-none lg:flex">
+      <div className="flex flex-col gap-3 p-4 pb-2">
+        <button type="button" onClick={() => go('business')}
+          className="flex items-center gap-3 rounded-[16px] border border-[#E4DFCF] bg-[#F6F3EA] p-2.5 text-left shadow-[0_1px_2px_rgba(29,42,34,0.05)] transition hover:bg-[#F1EDE0] dark:border-[#2A3A30] dark:bg-[#101712] dark:hover:bg-[#141D17]">
+          <Logo business={business} size="size-11" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-extrabold leading-tight">{business.name}</span>
+            <span className="block text-[12px] text-[#6A6F62] dark:text-[#9FAEA4]">Switch business</span>
+          </span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-[#6A6F62] dark:text-[#9FAEA4]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></svg>
         </button>
-      ))}
+        <button type="button" onClick={() => go('sell')}
+          className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#14653A] to-[#0F4A2C] font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition hover:brightness-110 active:scale-[0.98]">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d={ICONS.sell} /></svg>
+          New sale
+        </button>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-1">
+        {GROUPS.map((g) => {
+          const items = g.items.filter(visible);
+          if (items.length === 0) return null;
+          return (
+            <div key={g.title ?? 'top'} className="flex flex-col gap-0.5">
+              {g.title && <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6A6F62] dark:text-[#9FAEA4]">{g.title}</p>}
+              {items.map((e) => {
+                const active = (e.match ?? [e.key]).includes(view);
+                return (
+                  <button key={e.key} type="button" onClick={() => go(e.key)} aria-current={active ? 'page' : undefined}
+                    className={`relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-[15px] transition ${active
+                      ? 'bg-[#14653A]/[0.09] font-extrabold text-[#14653A] dark:bg-[#8FD6AC]/12 dark:text-[#8FD6AC]'
+                      : 'font-semibold text-[#3B4A40] hover:bg-[#1D2A22]/[0.05] dark:text-[#C9D6CD] dark:hover:bg-white/[0.06]'}`}>
+                    {active && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-[#14653A] dark:bg-[#8FD6AC]" />}
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px] shrink-0" fill="none" stroke="currentColor"
+                      strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><path d={SIDE_PATHS[e.key]} /></svg>
+                    {e.label}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="border-t border-[#E4DFCF] p-3 dark:border-[#2A3A30]">
+        <button type="button" onClick={() => go('profile')} aria-current={onProfile ? 'page' : undefined}
+          className={`flex w-full items-center gap-3 rounded-[14px] p-2 text-left transition ${onProfile ? 'bg-[#14653A]/[0.09] dark:bg-[#8FD6AC]/12' : 'hover:bg-[#1D2A22]/[0.05] dark:hover:bg-white/[0.06]'}`}>
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#DDF0E2] font-extrabold text-[#0F4A2C]">{who.charAt(0).toUpperCase()}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-bold leading-tight">{who}</span>
+            <span className="block text-[12px] text-[#6A6F62] dark:text-[#9FAEA4]">{role ? `${ROLE_LABEL[role] ?? role} · ` : ''}Profile and settings</span>
+          </span>
+        </button>
+      </div>
     </nav>
   );
 }

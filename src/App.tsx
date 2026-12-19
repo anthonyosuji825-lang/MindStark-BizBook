@@ -215,7 +215,7 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <PinGate>
       <div className="lg:flex">
-        <SideNav business={business} view={view} go={setView} can={can} />
+        <SideNav business={business} view={view} go={setView} can={can} name={member.display_name ?? undefined} role={member.role} />
         <div key={business.id} className={`flex min-h-dvh min-w-0 flex-1 flex-col ${bar ? 'pb-28 lg:pb-0' : ''}`}>{screen}</div>
       </div>
       {bar && <BottomNav view={view} go={setView} />}
