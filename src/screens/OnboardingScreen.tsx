@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { db, saveRow, stamp } from '../db/db';
 import type { Business, Member } from '../db/types';
+import BrandMark from '../components/BrandMark';
 import JoinForm from '../components/JoinForm';
 import TypeCards from '../components/TypeCards';
 import { templateKey } from '../lib/businessTypes';
+import { CARD, FIELD, MUTED, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 
 export default function OnboardingScreen({ userId }: { userId: string }) {
   const [businessName, setBusinessName] = useState('');
@@ -52,45 +54,39 @@ export default function OnboardingScreen({ userId }: { userId: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col gap-6 p-6">
-      <header className="rounded-3xl bg-[#0F4A2C] p-5 text-white">
-        <h1 className="text-2xl font-bold">Let's set up your shop</h1>
-        <p className="mt-1 text-[#C4E3CF]">This takes one minute. It all saves on your phone.</p>
-      </header>
+    <div className="min-h-dvh bg-[#F6F3EA] text-[#1D2A22] dark:bg-[#101712] dark:text-[#E6EFE9]">
+      <main className="mx-auto flex max-w-sm flex-col gap-5 px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] lg:max-w-xl lg:pt-12">
+        <header className="flex flex-col gap-3 pt-2">
+          <BrandMark className="size-12" />
+          <div>
+            <p className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`}>Welcome to BizBook</p>
+            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight">Let's set up your business</h1>
+            <p className={`mt-1.5 ${MUTED}`}>It takes one minute and saves on your phone.</p>
+          </div>
+        </header>
 
-      <form onSubmit={submit} className="flex flex-col gap-5">
-        <label className="flex flex-col gap-1 text-lg">
-          Name of your business
-          <input
-            required
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-lg">
-          Your name
-          <input
-            required
-            value={ownerName}
-            onChange={(e) => setOwnerName(e.target.value)}
-            className="rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg"
-          />
-        </label>
+        <form onSubmit={submit} className="flex flex-col gap-5">
+          <div className={`${CARD} flex flex-col gap-4 p-4`}>
+            <label className="flex flex-col gap-1.5">
+              <span className={`text-[13px] font-semibold ${MUTED}`}>Name of your business</span>
+              <input required autoComplete="organization" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className={FIELD} />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className={`text-[13px] font-semibold ${MUTED}`}>Your name</span>
+              <input required autoComplete="name" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className={FIELD} />
+            </label>
+          </div>
 
-        <TypeCards value={type} onChange={setType} />
+          <div className={`${CARD} p-4`}>
+            <TypeCards value={type} onChange={setType} />
+          </div>
 
-        {error && <p className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
+          {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-2xl bg-[#14653A] p-4 text-xl font-semibold text-white disabled:opacity-60"
-        >
-          {busy ? 'Saving…' : 'Start'}
-        </button>
-      </form>
-      <JoinForm />
-    </main>
+          <button type="submit" disabled={busy} className={PRIMARY}>{busy ? 'Saving…' : 'Start'}</button>
+        </form>
+        <JoinForm />
+      </main>
+    </div>
   );
 }

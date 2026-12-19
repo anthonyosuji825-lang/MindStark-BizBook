@@ -1,20 +1,22 @@
+import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import CashCheck from '../components/CashCheck';
 import { formatNaira } from '../db/money';
 import { dailySummary, summaryText, whatsappShareLink, type DailySummary } from '../db/summary';
+import { CARD, EYEBROW, MUTED, PRIMARY } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
 
 const TONE = {
-  good: 'bg-green-100 text-green-900',
-  bad: 'bg-red-100 text-red-900',
-  neutral: 'bg-gray-100 text-gray-800',
+  good: { box: 'bg-[#DDF0E2] text-[#0F4A2C] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]', label: 'Good day' },
+  bad: { box: 'bg-[#FDE7E3] text-[#A12A1D] dark:bg-[#3A1612] dark:text-[#FFB4A8]', label: 'Needs attention' },
+  neutral: { box: 'bg-[#1D2A22]/[0.06] text-[#1D2A22] dark:bg-white/10 dark:text-[#E6EFE9]', label: 'Today' },
 } as const;
 
 function Row({ label, value, bold = false }: { label: string; value: number; bold?: boolean }) {
   return (
-    <div className={`flex justify-between gap-3 py-1 ${bold ? 'font-bold' : ''}`}>
-      <span>{label}</span>
-      <span>{formatNaira(value)}</span>
+    <div className={`flex items-baseline justify-between gap-3 py-2.5 ${bold ? 'text-[17px] font-extrabold' : ''}`}>
+      <span className={bold ? '' : MUTED}>{label}</span>
+      <span className={`tabular-nums ${bold ? '' : 'font-bold'}`}>{formatNaira(value)}</span>
     </div>
   );
 }
@@ -27,47 +29,44 @@ export default function SummaryScreen({
   onBack: () => void;
 }) {
   const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
+  const rule = 'border-t border-[#E4DFCF] dark:border-[#2A3A30]';
 
   return (
-    <main className="mx-auto flex w-full flex-1 max-w-sm lg:max-w-3xl lg:p-8 flex-col gap-4 p-4 pb-10">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Today's summary" onBack={onBack} />
 
       {!summary ? (
-        <p className="text-gray-600">Working it out…</p>
+        <p className={MUTED}>Working it out…</p>
       ) : (
         <>
-          <p className="text-gray-600">{summary.date}</p>
-
-          <section className={`rounded-xl p-4 ${TONE[summary.verdict.tone]}`}>
-            <p className="text-2xl font-bold">{summary.verdict.headline}</p>
+          <section className={`rounded-[22px] p-5 ${TONE[summary.verdict.tone].box}`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] opacity-70">{TONE[summary.verdict.tone].label} · {summary.date}</p>
+            <p className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">{summary.verdict.headline}</p>
           </section>
 
-          <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
+          <section className={`${CARD} px-4 py-1.5`}>
             <Row label="Sold today" value={summary.report.sales} />
-            <Row label="Money received" value={summary.report.cashIn} />
-            <Row label="New debts (sold, not paid)" value={summary.newDebts} />
-            <Row label="Old debts collected" value={summary.report.debtsCollected} />
-            <div className="my-2 border-t border-gray-200" />
-            <Row
-              label={summary.report.netProfit >= 0 ? 'Profit today' : 'Loss today'}
-              value={Math.abs(summary.report.netProfit)}
-              bold
-            />
+            <div className={rule}><Row label="Money received" value={summary.report.cashIn} /></div>
+            <div className={rule}><Row label="New debts (sold, not paid)" value={summary.newDebts} /></div>
+            <div className={rule}><Row label="Old debts collected" value={summary.report.debtsCollected} /></div>
+            <div className={`${rule} border-t-2`}>
+              <Row label={summary.report.netProfit >= 0 ? 'Profit today' : 'Loss today'} value={Math.abs(summary.report.netProfit)} bold />
+            </div>
             {summary.report.isEstimate && (
-              <p className="mt-2 text-sm text-amber-800">Estimated. Some items have no cost price.</p>
+              <p className="pb-2.5 text-[13px] text-[#8A5A00] dark:text-[#FFD27A]">Estimated. Some items have no cost price.</p>
             )}
           </section>
 
-          <section className="rounded-2xl border border-[#E3EAE1] bg-white p-4">
-            <h2 className="mb-2 text-lg font-semibold">Running low</h2>
+          <section className={`${CARD} p-4`}>
+            <h2 className={EYEBROW}>Running low</h2>
             {summary.lowStock.length === 0 ? (
-              <p className="text-gray-600">Nothing is running low.</p>
+              <p className={`mt-2 flex items-center gap-2 ${MUTED}`}><Icon name="check" size={18} />Nothing is running low.</p>
             ) : (
-              <ul className="flex flex-col gap-1">
+              <ul className="mt-2 flex flex-col">
                 {summary.lowStock.map((i) => (
-                  <li key={i.itemId} className="flex justify-between">
-                    <span>{i.name}</span>
-                    <span className="font-semibold text-red-700">{i.onHand} {i.unit} left</span>
+                  <li key={i.itemId} className={`flex items-center justify-between gap-3 py-2.5 first:pt-0 ${rule} first:border-t-0`}>
+                    <span className="min-w-0 truncate font-semibold">{i.name}</span>
+                    <span className="shrink-0 rounded-full bg-[#FDE7E3] px-2.5 py-1 text-[12.5px] font-bold text-[#A12A1D] dark:bg-[#3A1612] dark:text-[#FFB4A8]">{i.onHand} {i.unit} left</span>
                   </li>
                 ))}
               </ul>
@@ -76,13 +75,8 @@ export default function SummaryScreen({
 
           <CashCheck businessId={businessId} date={summary.date} />
 
-          <a
-            href={whatsappShareLink(summaryText(businessName, summary))}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-2xl bg-[#14653A] p-4 text-center text-lg font-semibold text-white"
-          >
-            Send this summary on WhatsApp
+          <a href={whatsappShareLink(summaryText(businessName, summary))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
+            <Icon name="chat" size={20} />Send summary on WhatsApp
           </a>
         </>
       )}

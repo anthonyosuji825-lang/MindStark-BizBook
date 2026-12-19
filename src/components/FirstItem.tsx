@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { addItem } from '../db/actions';
 import { db } from '../db/db';
 import { nairaToKobo } from '../db/money';
+import { CARD, FIELD, MUTED, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
 
 const SERVICES: Record<string, string[]> = {
@@ -10,8 +11,6 @@ const SERVICES: Record<string, string[]> = {
   hair_salon: ['Braiding', 'Wash and set', 'Make-up', 'Retouching'],
   tailor: ['Sew gown', 'Sew native wear', 'Amendment'],
 };
-
-const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
 
 export default function FirstItem({ businessId }: { businessId: string }) {
   const type = useLive(async () => (await db.businesses.get(businessId))?.business_type ?? '', '', [businessId]);
@@ -39,30 +38,30 @@ export default function FirstItem({ businessId }: { businessId: string }) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-      <h2 className="text-lg font-semibold">Add your first {word}</h2>
+    <form onSubmit={save} className={`${CARD} flex flex-col gap-4 p-4`}>
+      <h2 className="text-[17px] font-extrabold">Add your first {word}</h2>
       {suggestions && (
         <div className="flex flex-wrap gap-2">
           {suggestions.map((s) => (
-            <button key={s} type="button" onClick={() => setName(s)}
-              className={`min-h-11 rounded-full border px-3 ${name === s ? 'border-[#14653A] bg-[#DDF0E2] font-semibold' : 'border-[#B9C6B8] bg-white'}`}>
+            <button key={s} type="button" onClick={() => setName(s)} aria-pressed={name === s}
+              className={`min-h-11 rounded-full border px-3.5 text-[14.5px] transition active:scale-[0.97] ${name === s
+                ? 'border-[#14653A] bg-[#14653A]/10 font-bold text-[#14653A] dark:border-[#8FD6AC] dark:bg-[#8FD6AC]/12 dark:text-[#8FD6AC]'
+                : 'border-[#E4DFCF] bg-[#FFFDF8] font-semibold dark:border-[#2A3A30] dark:bg-[#18221C]'}`}>
               {s}
             </button>
           ))}
         </div>
       )}
-      <label className="flex flex-col gap-1">
-        Name
-        <input value={name} onChange={(e) => setName(e.target.value)} className={box} />
+      <label className="flex flex-col gap-1.5">
+        <span className={`text-[13px] font-semibold ${MUTED}`}>Name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} className={FIELD} />
       </label>
-      <label className="flex flex-col gap-1">
-        Price (₦)
-        <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={box} />
+      <label className="flex flex-col gap-1.5">
+        <span className={`text-[13px] font-semibold ${MUTED}`}>Price (₦)</span>
+        <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={FIELD} />
       </label>
-      {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
-      <button type="submit" disabled={busy} className="rounded-2xl bg-[#14653A] p-4 text-lg font-semibold text-white disabled:opacity-60">
-        Save and continue
-      </button>
+      {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
+      <button type="submit" disabled={busy} className={PRIMARY}>Save and continue</button>
     </form>
   );
 }

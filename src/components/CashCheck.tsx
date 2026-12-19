@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { db } from '../db/db';
 import { formatNaira, nairaToKobo } from '../db/money';
+import { CARD, EYEBROW, FIELD, MUTED, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
 
 interface Saved { opening: number; taken: number; counted: number }
-
-const box = 'rounded-xl border border-[#B9C6B8] bg-white p-3 text-lg';
 
 export default function CashCheck({ businessId, date }: { businessId: string; date: string }) {
   const key = `cash_check:${businessId}:${date}`;
@@ -45,25 +44,34 @@ export default function CashCheck({ businessId, date }: { businessId: string; da
   const gap = saved ? saved.counted - expected : 0;
 
   return (
-    <form onSubmit={check} className="flex flex-col gap-3 rounded-2xl border border-[#E3EAE1] bg-white p-4">
-      <h2 className="text-lg font-semibold">Cash check</h2>
-      <p className="text-sm text-gray-600">
-        Cash received today: {formatNaira(cashIn)}. Cash spent: {formatNaira(cashOut)}.
-      </p>
+    <form onSubmit={check} className={`${CARD} flex flex-col gap-4 p-4`}>
+      <div>
+        <h2 className={EYEBROW}>Cash check</h2>
+        <div className="mt-2 grid grid-cols-2 gap-2.5 text-center">
+          {([['Cash in', cashIn], ['Cash spent', cashOut]] as const).map(([k, v]) => (
+            <div key={k} className="rounded-[14px] bg-[#1D2A22]/[0.05] p-2.5 dark:bg-white/[0.07]">
+              <span className={`block text-[12px] font-semibold ${MUTED}`}>{k}</span>
+              <span className="block font-extrabold tabular-nums">{formatNaira(v)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
       {([
         ['Cash you started the day with (₦)', opening, setOpening],
         ['Cash you removed, for yourself or the bank (₦)', taken, setTaken],
         ['Cash you counted now (₦)', counted, setCounted],
       ] as const).map(([label, value, set]) => (
-        <label key={label} className="flex flex-col gap-1">
-          {label}
-          <input inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} className={box} />
+        <label key={label} className="flex flex-col gap-1.5">
+          <span className={`text-[13px] font-semibold ${MUTED}`}>{label}</span>
+          <input inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} className={FIELD} />
         </label>
       ))}
-      {error && <p role="alert" className="rounded-2xl bg-amber-100 p-3 text-amber-900">{error}</p>}
-      <button type="submit" className="rounded-2xl bg-[#14653A] p-3 text-lg font-semibold text-white">Check my cash</button>
+      {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
+      <button type="submit" className={PRIMARY}>Check my cash</button>
       {saved && (
-        <p role="status" className={`rounded-2xl p-3 font-semibold ${gap === 0 ? 'bg-green-100 text-green-900' : 'bg-red-100 text-red-900'}`}>
+        <p role="status" className={`rounded-[16px] p-3.5 font-semibold ${gap === 0
+          ? 'bg-[#DDF0E2] text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]'
+          : 'bg-[#FDE7E3] text-[#A12A1D] dark:bg-[#3A1612] dark:text-[#FFB4A8]'}`}>
           You counted {formatNaira(saved.counted)}. Expected {formatNaira(expected)}.{' '}
           {gap === 0 ? 'It balances.' : gap < 0 ? `${formatNaira(-gap)} is missing.` : `${formatNaira(gap)} extra.`}
         </p>
