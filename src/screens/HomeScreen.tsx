@@ -93,6 +93,7 @@ function DesktopHome({
   onProfit: () => void;
   onSummary: () => void;
   onHistory: () => void;
+  onArchive: () => void;
   onSettings: () => void;
 }) {
   const status = useSyncStatus();

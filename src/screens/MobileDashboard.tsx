@@ -28,6 +28,7 @@ export type HomeProps = {
   onProfit: () => void;
   onSummary: () => void;
   onHistory: () => void;
+  onArchive: () => void;
   onSettings: () => void;
 };
 
@@ -250,7 +251,7 @@ function LinkCard({ icon, tone, label, value, sub, onClick }: {
 // The screen
 // ---------------------------------------------------------------------------
 export default function MobileDashboard({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSettings,
 }: HomeProps) {
   const status = useSyncStatus();
   const today = todayLagos();
@@ -435,6 +436,7 @@ export default function MobileDashboard({
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
     { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
+    { key: 'archive', icon: 'folder', label: 'Summary history', go: onArchive, show: can('reports') },
   ];
   const shortcuts = actions.filter((a) => a.show);
 

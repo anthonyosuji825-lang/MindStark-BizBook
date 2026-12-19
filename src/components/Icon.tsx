@@ -6,6 +6,7 @@ const PATHS = {
   items: 'M4 6h16M4 12h16M4 18h10',
   chart: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
   summary: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+  folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   chevron: 'M9 6l6 6-6 6',
   alert: 'M12 8v5m0 4h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
   search: 'M11 19a8 8 0 100-16 8 8 0 000 16zm10 2l-4.3-4.3',

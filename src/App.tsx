@@ -206,6 +206,7 @@ function SignedIn({ session }: { session: Session }) {
         onProfit={() => setView('profit')}
         onSummary={() => setView('summary')}
         onHistory={() => setView('history')}
+        onArchive={() => setView('archive')}
         onSettings={() => setView('settings')}
       />
     );
