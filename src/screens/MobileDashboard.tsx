@@ -435,11 +435,6 @@ export default function MobileDashboard({
   const tickAt = [100, 66.666, 33.333, 0];
   const current = Math.min(viewed ?? pageCount - 1, pageCount - 1);
   const shownWeek = pages[current];
-  const weekTitle = current === pageCount - 1 ? 'This week' : current === pageCount - 2 ? 'Last week' : `${fmtDay(shownWeek.from)} – ${fmtDay(shiftDay(shownWeek.from, 6))}`;
-  const goWeek = (to: number) => {
-    const el = scroller.current;
-    if (el) el.scrollTo({ left: to * el.clientWidth, behavior: 'smooth' });
-  };
 
   const first = name?.trim() || business.name;
   const initial = first.charAt(0).toUpperCase();
@@ -640,21 +635,9 @@ export default function MobileDashboard({
                 <span className="flex items-center gap-[0.4em]"><span className="size-[0.95em] rounded-full bg-[#EBB63E]" />Costs</span>
               </div>
 
-              <div className="mt-[0.4em] flex items-center justify-between gap-[0.5em] text-[0.86em]">
-                <button type="button" aria-label="Earlier week" disabled={current === 0} onClick={() => goWeek(current - 1)}
-                  className={`grid size-[2.4em] place-items-center rounded-full border border-[#16301F]/15 disabled:opacity-30 dark:border-white/15 ${GREEN_TEXT}`}>
-                  <span className="block size-[1.1em] rotate-180"><ArrowRight /></span>
-                </button>
-                <span className="font-bold" aria-live="polite">{weekTitle}</span>
-                <button type="button" aria-label="Later week" disabled={current >= pageCount - 1} onClick={() => goWeek(current + 1)}
-                  className={`grid size-[2.4em] place-items-center rounded-full border border-[#16301F]/15 disabled:opacity-30 dark:border-white/15 ${GREEN_TEXT}`}>
-                  <span className="block size-[1.1em]"><ArrowRight /></span>
-                </button>
-              </div>
-
               <div ref={scroller} aria-label="Weekly chart. Swipe sideways for earlier weeks."
                 onScroll={(e) => { const el = e.currentTarget; setViewed(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}
-                className="mt-[0.9em] flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                className="flex snap-x snap-mandatory overflow-x-auto pt-[0.5em] overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {pages.map((pg) => (
                   <div key={pg.from} role="img" aria-label={`Sales and costs for each day, week of ${fmtDay(pg.from)}`} className="flex w-full shrink-0 snap-center snap-always">
                     <div className="relative h-[5.6em] w-[2.4em] shrink-0 text-[0.75em] tabular-nums">
