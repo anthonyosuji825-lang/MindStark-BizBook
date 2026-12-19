@@ -52,6 +52,7 @@ const RULE = 'border-[#EADFC4] dark:border-[#2A3A30]';
 
 const PERIOD_NAME: Record<Period, string> = { today: 'Today', week: 'This week', month: 'This month' };
 const PERIOD_VS: Record<Period, string> = { today: 'vs yesterday', week: 'vs last week', month: 'vs last month' };
+const MAX_WEEKS = 52;
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // ---------------------------------------------------------------------------
@@ -307,11 +308,20 @@ export default function MobileDashboard({
     return profitAndLoss(business.id, p.from, p.to);
   }, null, [business.id]);
 
-  // Sales and costs for each day of this week, for the chart.
-  const weekFrom = periodRange('week').from;
-  const daily = useLive<Day[]>(async () => {
-    const from = periodRange('week').from;
-    const to = shiftDay(from, 6);
+  // Sales and costs for every day of the last year of weeks (or since the first record), for the swipeable chart.
+  const thisMonday = periodRange('week').from;
+  const history = useLive<{ days: Day[]; weeks: number }>(async () => {
+    const monday = periodRange('week').from;
+    const any = [[business.id, ''], [business.id, '\uffff']] as const;
+    const [firstSale, firstExpense] = await Promise.all([
+      db.sales.where('[business_id+occurred_on]').between(any[0], any[1]).first(),
+      db.expenses.where('[business_id+occurred_on]').between(any[0], any[1]).first(),
+    ]);
+    const earliest = [firstSale?.occurred_on, firstExpense?.occurred_on].filter((d): d is string => !!d).sort()[0] ?? monday;
+    const gap = Math.round((Date.parse(`${monday}T00:00:00Z`) - Date.parse(`${periodRange('week', earliest).from}T00:00:00Z`)) / 864e5 / 7);
+    const weeks = Math.max(0, Math.min(MAX_WEEKS - 1, gap));
+    const from = shiftDay(monday, -7 * weeks);
+    const to = shiftDay(monday, 6);
     const lo = [business.id, from];
     const hi = [business.id, to];
     const [daySales, dayExpenses] = await Promise.all([
@@ -321,7 +331,7 @@ export default function MobileDashboard({
     const liveSales = daySales.filter((s) => !s.deleted_at);
     const lines = await db.sale_lines.where('sale_id').anyOf(liveSales.map((s) => s.id)).toArray();
     const rows = new Map<string, Day>();
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < (weeks + 1) * 7; i += 1) {
       const date = shiftDay(from, i);
       rows.set(date, { date, sales: 0, costs: 0 });
     }
@@ -341,8 +351,17 @@ export default function MobileDashboard({
       const row = rows.get(e.occurred_on);
       if (row) row.costs += e.amount_kobo;
     }
-    return [...rows.values()];
-  }, [], [business.id]);
+    return { days: [...rows.values()], weeks };
+  }, { days: [], weeks: 0 }, [business.id]);
+
+  // The chart is a row of weeks you swipe through. It opens on the current week, on the right.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [viewed, setViewed] = useState<number | null>(null);
+  const pageCount = history.weeks + 1;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [pageCount]);
 
   const totalOwed = useLive(async () => {
     let total = 0;
@@ -400,24 +419,27 @@ export default function MobileDashboard({
   const lastMonthCosts = lastMonth ? Math.max(0, lastMonth.sales - lastMonth.netProfit) : 0;
   const costsChange = month && lastMonth ? pct(monthCosts, lastMonthCosts) : null;
 
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const date = shiftDay(weekFrom, i);
-    const d = daily.find((x) => x.date === date);
-    return {
-      date,
-      weekday: WEEKDAYS[i],
-      label: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`)),
-      sales: Math.max(0, d?.sales ?? 0),
-      costs: Math.max(0, d?.costs ?? 0),
-      future: date > today,
-      isToday: date === today,
-    };
+  const byDate = new Map(history.days.map((d) => [d.date, d]));
+  const fmtDay = (date: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+  const pages = Array.from({ length: pageCount }, (_, w) => {
+    const from = shiftDay(thisMonday, -7 * (pageCount - 1 - w));
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const date = shiftDay(from, i);
+      const d = byDate.get(date);
+      return { date, weekday: WEEKDAYS[i], label: fmtDay(date), sales: Math.max(0, d?.sales ?? 0), costs: Math.max(0, d?.costs ?? 0), future: date > today, isToday: date === today };
+    });
+    const peak = Math.max(0, ...days.flatMap((d) => [d.sales, d.costs])) / 100;
+    const step = niceStep(Math.max(peak, 3000) / 3);
+    return { from, days, top: step * 3, ticks: [step * 3, step * 2, step, 0] };
   });
-  const peakNaira = Math.max(0, ...week.flatMap((d) => [d.sales, d.costs])) / 100;
-  const step = niceStep(Math.max(peakNaira, 3000) / 3);
-  const top = step * 3;
-  const ticks = [top, step * 2, step, 0];
   const tickAt = [100, 66.666, 33.333, 0];
+  const current = Math.min(viewed ?? pageCount - 1, pageCount - 1);
+  const shownWeek = pages[current];
+  const weekTitle = current === pageCount - 1 ? 'This week' : current === pageCount - 2 ? 'Last week' : `${fmtDay(shownWeek.from)} – ${fmtDay(shiftDay(shownWeek.from, 6))}`;
+  const goWeek = (to: number) => {
+    const el = scroller.current;
+    if (el) el.scrollTo({ left: to * el.clientWidth, behavior: 'smooth' });
+  };
 
   const first = name?.trim() || business.name;
   const initial = first.charAt(0).toUpperCase();
@@ -618,44 +640,62 @@ export default function MobileDashboard({
                 <span className="flex items-center gap-[0.4em]"><span className="size-[0.95em] rounded-full bg-[#EBB63E]" />Costs</span>
               </div>
 
-              <div role="img" aria-label="Sales and costs for each day this week" className="mt-[0.5em] flex">
-                <div className="relative h-[5.6em] w-[2.4em] shrink-0 text-[0.75em] tabular-nums">
-                  {ticks.map((t, i) => (
-                    <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-[0.5em] translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
-                  ))}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="relative h-[5.6em]">
-                    {tickAt.map((p) => (
-                      <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />
-                    ))}
-                    <div className="absolute inset-0 flex">
-                      {week.map((d) => (
-                        <div key={d.date} className="flex h-full min-w-0 flex-1 items-end justify-center gap-[0.15em]">
-                          {!d.future && (
-                            <>
-                              <span style={{ height: `${d.sales > 0 ? Math.max(2, (d.sales / 100 / top) * 100) : 0}%` }}
-                                className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
-                              <span style={{ height: `${d.costs > 0 ? Math.max(2, (d.costs / 100 / top) * 100) : 0}%` }}
-                                className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
-                            </>
-                          )}
-                        </div>
+              <div className="mt-[0.4em] flex items-center justify-between gap-[0.5em] text-[0.86em]">
+                <button type="button" aria-label="Earlier week" disabled={current === 0} onClick={() => goWeek(current - 1)}
+                  className={`grid size-[2.4em] place-items-center rounded-full border border-[#16301F]/15 disabled:opacity-30 dark:border-white/15 ${GREEN_TEXT}`}>
+                  <span className="block size-[1.1em] rotate-180"><ArrowRight /></span>
+                </button>
+                <span className="font-bold" aria-live="polite">{weekTitle}</span>
+                <button type="button" aria-label="Later week" disabled={current >= pageCount - 1} onClick={() => goWeek(current + 1)}
+                  className={`grid size-[2.4em] place-items-center rounded-full border border-[#16301F]/15 disabled:opacity-30 dark:border-white/15 ${GREEN_TEXT}`}>
+                  <span className="block size-[1.1em]"><ArrowRight /></span>
+                </button>
+              </div>
+
+              <div ref={scroller} aria-label="Weekly chart. Swipe sideways for earlier weeks."
+                onScroll={(e) => { const el = e.currentTarget; setViewed(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}
+                className="mt-[0.9em] flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {pages.map((pg) => (
+                  <div key={pg.from} role="img" aria-label={`Sales and costs for each day, week of ${fmtDay(pg.from)}`} className="flex w-full shrink-0 snap-center snap-always">
+                    <div className="relative h-[5.6em] w-[2.4em] shrink-0 text-[0.75em] tabular-nums">
+                      {pg.ticks.map((t, i) => (
+                        <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-[0.5em] translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
                       ))}
                     </div>
-                  </div>
-                  <div className="mt-[0.4em] flex">
-                    {week.map((d) => (
-                      <div key={d.date} className={`min-w-0 flex-1 whitespace-nowrap text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
-                        <span className="block text-[0.75em]">{d.weekday}</span>
-                        <span className={`block text-[0.66em] ${d.isToday ? '' : MUTED}`}>{d.label}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="relative h-[5.6em]">
+                        {tickAt.map((p) => (
+                          <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />
+                        ))}
+                        <div className="absolute inset-0 flex">
+                          {pg.days.map((d) => (
+                            <div key={d.date} className="flex h-full min-w-0 flex-1 items-end justify-center gap-[0.15em]">
+                              {!d.future && (
+                                <>
+                                  <span style={{ height: `${d.sales > 0 ? Math.max(2, (d.sales / 100 / pg.top) * 100) : 0}%` }}
+                                    className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
+                                  <span style={{ height: `${d.costs > 0 ? Math.max(2, (d.costs / 100 / pg.top) * 100) : 0}%` }}
+                                    className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
+                                </>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    ))}
+                      <div className="mt-[0.4em] flex">
+                        {pg.days.map((d) => (
+                          <div key={d.date} className={`min-w-0 flex-1 whitespace-nowrap text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
+                            <span className="block text-[0.75em]">{d.weekday}</span>
+                            <span className={`block text-[0.66em] ${d.isToday ? '' : MUTED}`}>{d.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
               <ul className="sr-only">
-                {week.filter((d) => !d.future).map((d) => (
+                {shownWeek.days.filter((d) => !d.future).map((d) => (
                   <li key={d.date}>{d.weekday} {d.label}: sales {formatNaira(d.sales)}, costs {formatNaira(d.costs)}</li>
                 ))}
               </ul>
