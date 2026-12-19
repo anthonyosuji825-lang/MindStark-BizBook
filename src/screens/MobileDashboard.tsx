@@ -15,6 +15,7 @@ import { lowStockItems, type LowStockItem } from '../db/summary';
 import type { Business, PaymentMethod, Sale } from '../db/types';
 import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
+import HeaderWave from '../components/HeaderWave';
 
 export type HomeProps = {
   business: Business;
@@ -143,26 +144,6 @@ function syncMessage(s: SyncStatus | null): { label: string; full: string; dot: 
 // Drawings. They all fill whatever box their parent gives them.
 // ---------------------------------------------------------------------------
 const svgBase = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', className: 'size-full' } as const;
-
-/** Soft gold and green wave behind the header. It stops above the profit card. */
-function Wave() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 330 200" preserveAspectRatio="xMaxYMin meet" className="pointer-events-none absolute right-0 top-0 h-[12em] w-[22em] max-w-[78%]">
-      <defs>
-        <linearGradient id="bb-wave-gold" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#F2C14E" stopOpacity="0.8" />
-          <stop offset="1" stopColor="#F7E2A6" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="bb-wave-green" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1B5A35" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#1B5A35" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d="M330 14C270 24 238 82 176 126 138 152 92 176 40 200H330Z" fill="url(#bb-wave-gold)" />
-      <path d="M330 70C296 84 276 120 232 152 206 170 180 186 154 200H330Z" fill="url(#bb-wave-green)" />
-    </svg>
-  );
-}
 
 const BellIcon = () => <svg {...svgBase}><path d="M6 17h12l-1.6-2.2V10.5a4.4 4.4 0 0 0-8.8 0v4.3L6 17Zm4 2.5a2 2 0 0 0 4 0" /></svg>;
 const ChevronDown = () => <svg {...svgBase} strokeWidth={2.6}><path d="m6 9 6 6 6-6" /></svg>;
@@ -465,7 +446,7 @@ export default function MobileDashboard({
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-b from-[#FDF8EA] to-[#F6EED8] dark:from-[#101712] dark:to-[#101712]" />
 
       <div style={{ fontSize: BASE_SIZE }} className={`relative mx-auto w-full max-w-[27em] overflow-x-clip pb-[1.5em] ${INK}`}>
-        <div className="dark:hidden"><Wave /></div>
+        <HeaderWave />
 
         <main className="relative flex flex-col gap-[1.05em] px-[1em] pt-[max(1em,env(safe-area-inset-top))]">
           {/* Header: brand on the left, alerts and profile on the right. */}
@@ -563,7 +544,7 @@ export default function MobileDashboard({
                   </select>
                 </label>
                 {report?.isEstimate && (
-                  <span className="inline-flex h-[2.4em] shrink-0 items-center gap-[0.4em] whitespace-nowrap rounded-full bg-gradient-to-b from-[#FBE8B0] to-[#F2C96B] pl-[0.8em] pr-[0.5em] text-[0.9em] font-bold text-[#5C3A00]">
+                  <span className="inline-flex h-[2.4em] shrink-0 items-center gap-[0.4em] whitespace-nowrap rounded-full bg-gradient-to-b from-[#FBE8B0] to-[#F2C96B] pl-[0.8em] pr-[0.5em] text-[0.9em] font-bold text-[#4A2E00]">
                     Profit estimate
                     <span aria-hidden="true" className="grid size-[1.3em] place-items-center rounded-full bg-[#5C3A00] text-[0.8em] font-extrabold italic leading-none text-[#FBE8B0]">i</span>
                   </span>

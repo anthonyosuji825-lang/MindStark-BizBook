@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import SaleSheet from '../components/SaleSheet';
 import { takesJobs } from '../lib/jobs';
 import type { Perm } from '../lib/permissions';
 import Icon, { type IconName } from '../components/Icon';
-import Logo from '../components/Logo';
 import { Tile } from '../components/ItemCards';
 import { db, todayLagos } from '../db/db';
 import { customerBalances } from '../db/debts';
@@ -15,6 +14,7 @@ import { lowStockItems, type LowStockItem } from '../db/summary';
 import type { Business, PaymentMethod, Sale } from '../db/types';
 import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
+import HeaderWave from '../components/HeaderWave';
 import MobileDashboard from './MobileDashboard';
 import { useIsDesktop } from '../lib/useIsDesktop';
 
@@ -46,24 +46,46 @@ function syncMessage(s: SyncStatus | null): SyncLook {
   return { label: 'All saved', full: 'All saved', dot: 'bg-[#1A9650]' };
 }
 
-// Ledger look: warm paper, thin rules, flat cards. Dark colours are set next to each light one.
-const PAPER_EDGE = 'border border-[#E4DFCF] bg-[#FFFDF8] dark:border-[#2A3A30] dark:bg-[#18221C]';
-// Soft shadows. In dark mode a plain shadow cannot be seen, so there is a faint top highlight as well.
-const SHADOW = 'shadow-[0_1px_2px_rgba(29,42,34,0.05),0_8px_18px_-12px_rgba(29,42,34,0.22)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_10px_20px_-12px_rgba(0,0,0,0.8)]';
-const SHADOW_LG = 'shadow-[0_1px_2px_rgba(29,42,34,0.06),0_16px_32px_-16px_rgba(29,42,34,0.3)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_18px_34px_-14px_rgba(0,0,0,0.85)]';
-const PAPER = `${PAPER_EDGE} ${SHADOW}`;
-const RULE = 'border-[#E4DFCF] dark:border-[#2A3A30]';
+// ---------------------------------------------------------------------------
+// Look. Cream paper, deep green, warm gold: the same as the phone dashboard.
+// Dark colours are set next to each light one.
+// ---------------------------------------------------------------------------
+const CARD =
+  'rounded-[24px] border border-[#EADFC4]/80 bg-[#FFFBF1] shadow-[0_1px_2px_rgba(60,45,10,0.05),0_16px_32px_-18px_rgba(60,45,10,0.3)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_14px_28px_-14px_rgba(0,0,0,0.8)]';
+const INK = 'text-[#16301F] dark:text-[#E7EFE8]';
 const MUTED = 'text-[#6A6F62] dark:text-[#9FAEA4]';
+const GREEN_TEXT = 'text-[#14653A] dark:text-[#8FD6AC]';
+const RULE = 'border-[#EADFC4] dark:border-[#2A3A30]';
+const EYEBROW = `text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`;
+const UP_GOOD = 'text-[#14803F] dark:text-[#6EE7A0]';
+const DOWN_BAD = 'text-[#B3261E] dark:text-[#FFB4A8]';
+const UP_WARN = 'text-[#B7760A] dark:text-[#FFD27A]';
 
 type SaleInfo = { name: string; qty: number; more: number; paid: number; method: PaymentMethod | null; customer: string | null };
 const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'Cash', transfer: 'Transfer', pos: 'POS' };
 
-/** ₦45k, ₦1.2m: short enough to sit above a chart bar. */
+/** ₦45k, ₦1.2m: short enough for a chip. */
 function short(kobo: number): string {
   const n = Math.round(kobo / 100);
   if (n >= 1_000_000) return `₦${+(n / 1_000_000).toFixed(1)}m`;
   if (n >= 1_000) return `₦${+(n / 1_000).toFixed(1)}k`;
   return `₦${n}`;
+}
+function tickLabel(n: number): string {
+  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${+(n / 1_000).toFixed(1)}K`;
+  return `${n}`;
+}
+/** Rounds up to 1, 2, 2.5, 5 or 10 times a power of ten, so chart lines land on clean numbers. */
+function niceStep(x: number): number {
+  const p = 10 ** Math.floor(Math.log10(x));
+  const f = x / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+/** A long amount gets a smaller font so it never spills out of its card. */
+function fitPx(text: string, base: number): string {
+  const n = text.length;
+  return `${Math.round(base * (n <= 8 ? 1 : n <= 10 ? 0.84 : n <= 12 ? 0.7 : 0.6))}px`;
 }
 
 function dayLabel(day: string, today: string): string {
@@ -79,17 +101,58 @@ function shiftDay(d: string, days: number): string {
   x.setUTCDate(x.getUTCDate() + days);
   return x.toISOString().slice(0, 10);
 }
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+/** The same stretch of last month as this month so far, so the comparison is fair. */
+function lastMonthRange(from: string, to: string): { from: string; to: string } {
+  const f = new Date(`${from}T00:00:00Z`);
+  const start = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - 1, 1));
+  const end = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), 0));
+  const same = new Date(start);
+  same.setUTCDate(1 + daysBetween(from, to));
+  return { from: start.toISOString().slice(0, 10), to: (same < end ? same : end).toISOString().slice(0, 10) };
+}
+const pct = (now: number, before: number): number | null => (before > 0 ? Math.round(((now - before) / before) * 100) : null);
+const arrow = (p: number) => `${p >= 0 ? '↑ +' : '↓ '}${Math.abs(p)}%`;
 
 const MAX_WEEKS = 52;
 const fmtDay = (d: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-NG', { ...opts, timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
 
+// ---------------------------------------------------------------------------
+// Drawings
+// ---------------------------------------------------------------------------
+const svgBase = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', className: 'size-full' } as const;
+const BarsIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-full" fill="currentColor">
+    <rect x="3" y="12" width="5" height="9" rx="1.4" /><rect x="9.5" y="7" width="5" height="14" rx="1.4" /><rect x="16" y="3" width="5" height="18" rx="1.4" />
+  </svg>
+);
+const CartIcon = () => (
+  <svg {...svgBase}>
+    <path d="M3 4h2.2l2.1 10.4a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L19.4 8H6.4" /><circle cx="9.5" cy="19" r="1.3" /><circle cx="16.5" cy="19" r="1.3" />
+  </svg>
+);
+const CoinsIcon = () => (
+  <svg {...svgBase}>
+    <ellipse cx="12" cy="6.5" rx="7" ry="3" /><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" />
+  </svg>
+);
+const BoltIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-full" fill="#E9A81C"><path d="M13.2 2 5 13.4h5.6L9.8 22 19 10.2h-5.7L13.2 2Z" /></svg>
+);
+
+// ---------------------------------------------------------------------------
+// Screen
+// ---------------------------------------------------------------------------
 export default function HomeScreen(props: Parameters<typeof DesktopHome>[0]) {
   const desktop = useIsDesktop();
   return desktop ? <DesktopHome {...props} /> : <MobileDashboard {...props} />;
 }
 
+type WeekDay = { date: string; sales: number; costs: number };
+
 function DesktopHome({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSettings,
 }: {
   business: Business;
   can: (p: Perm) => boolean;
@@ -106,6 +169,7 @@ function DesktopHome({
   onSettings: () => void;
 }) {
   const status = useSyncStatus();
+  const today = todayLagos();
   const sales = useLive<Sale[]>(
     async () => {
       const rows = await db.sales.where('business_id').equals(business.id).reverse().sortBy('created_at');
@@ -129,7 +193,8 @@ function DesktopHome({
     { total: 0, count: 0 },
     [business.id],
   );
-  // 0 = this week, 1 = last week, and so on. Desktop only: the phone swipes instead.
+
+  // 0 = this week, 1 = last week, and so on. The arrows on the chart move it.
   const [wk, setWk] = useState(0);
   const week = useLive<ProfitReport | null>(
     () => {
@@ -145,18 +210,67 @@ function DesktopHome({
       const { from, to } = periodRange('week');
       const f = shiftDay(from, -7 * wk);
       // The same number of days as this week so far, so the comparison is fair.
-      const span = wk === 0 ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) : 6;
+      const span = wk === 0 ? daysBetween(from, to) : 6;
       return profitAndLoss(business.id, shiftDay(f, -7), shiftDay(f, -7 + span));
     },
     null,
     [business.id, wk],
   );
+  const month = useLive<ProfitReport | null>(() => {
+    const r = periodRange('month');
+    return profitAndLoss(business.id, r.from, r.to);
+  }, null, [business.id]);
+  const lastMonth = useLive<ProfitReport | null>(() => {
+    const r = periodRange('month');
+    const p = lastMonthRange(r.from, r.to);
+    return profitAndLoss(business.id, p.from, p.to);
+  }, null, [business.id]);
+
+  // Sales and costs for each day of the week on show.
+  const weekFrom = shiftDay(periodRange('week').from, -7 * wk);
+  const daily = useLive<WeekDay[]>(async () => {
+    const to = shiftDay(weekFrom, 6);
+    const lo = [business.id, weekFrom];
+    const hi = [business.id, to];
+    const [daySales, dayExpenses] = await Promise.all([
+      db.sales.where('[business_id+occurred_on]').between(lo, hi, true, true).toArray(),
+      db.expenses.where('[business_id+occurred_on]').between(lo, hi, true, true).toArray(),
+    ]);
+    const liveSales = daySales.filter((s) => !s.deleted_at);
+    const lines = await db.sale_lines.where('sale_id').anyOf(liveSales.map((s) => s.id)).toArray();
+    const rows = new Map<string, WeekDay>();
+    for (let i = 0; i < 7; i += 1) {
+      const date = shiftDay(weekFrom, i);
+      rows.set(date, { date, sales: 0, costs: 0 });
+    }
+    const dayOf = new Map(liveSales.map((s) => [s.id, s.occurred_on]));
+    for (const s of liveSales) {
+      const row = rows.get(s.occurred_on);
+      if (row) row.sales += s.total_kobo;
+    }
+    for (const l of lines) {
+      if (l.deleted_at) continue;
+      const day = dayOf.get(l.sale_id);
+      const row = day ? rows.get(day) : undefined;
+      if (row) row.costs += (l.unit_cost_kobo === null ? 0 : Math.round(l.quantity * l.unit_cost_kobo)) + l.commission_kobo;
+    }
+    for (const e of dayExpenses) {
+      if (e.deleted_at) continue;
+      const row = rows.get(e.occurred_on);
+      if (row) row.costs += e.amount_kobo;
+    }
+    return [...rows.values()];
+  }, [], [business.id, weekFrom]);
+
+  const stockCount = useLive(async () => {
+    const rows = await db.items.toArray();
+    return rows.filter((i) => i.business_id === business.id && !i.deleted_at && i.tracks_stock).length;
+  }, 0, [business.id]);
   const pinSet = useLive<boolean | null>(() => hasPin(), null, []);
   const lowStock = useLive<LowStockItem[]>(() => lowStockItems(business.id), [], [business.id]);
   const lateJobs = useLive(async () => {
-    const t = todayLagos();
     return (await db.jobs.where('business_id').equals(business.id).toArray())
-      .filter((j) => !j.deleted_at && j.status !== 'collected' && j.due_on && j.due_on < t).length;
+      .filter((j) => !j.deleted_at && j.status !== 'collected' && j.due_on && j.due_on < today).length;
   }, 0, [business.id]);
   const what = useLive(async () => {
     const out = new Map<string, SaleInfo>();
@@ -179,7 +293,6 @@ function DesktopHome({
     return out;
   }, new Map<string, SaleInfo>(), [recent.map((s) => s.id).join()]);
 
-  const today = todayLagos();
   const days = recent.reduce<{ day: string; index: number; rows: Sale[]; count: number; total: number }[]>((acc, s) => {
     let g = acc[acc.length - 1];
     if (!g || g.day !== s.occurred_on) { g = { day: s.occurred_on, index: acc.length, rows: [], count: 0, total: 0 }; acc.push(g); }
@@ -191,285 +304,392 @@ function DesktopHome({
   const todayTotal = sales.filter((s) => s.occurred_on === today).reduce((sum, s) => sum + s.total_kobo, 0);
   const msg = syncMessage(status);
 
-  const weekFrom = shiftDay(periodRange('week').from, -7 * wk);
-  const bars = Array.from({ length: 7 }, (_, i) => {
-    const date = shiftDay(weekFrom, i);
-    const total = sales.filter((s) => s.occurred_on === date && !s.reverses_id && !undone.has(s.id)).reduce((sum, s) => sum + s.total_kobo, 0);
-    return { date, total, dow: fmtDay(date, { weekday: 'short' }), num: fmtDay(date, { day: 'numeric' }), future: date > today };
-  });
-  const peak = Math.max(1, ...bars.map((b) => b.total));
+  // ---- figures ----
   const net = week?.netProfit ?? 0;
+  const loss = net < 0;
+  const costs = week ? Math.max(0, week.sales - net) : 0;
   const before = lastWeek?.netProfit ?? 0;
   const change = before > 0 ? Math.round(((net - before) / before) * 100) : null;
-  const weekName = wk === 0 ? 'this week' : wk === 1 ? 'last week' : `${fmtDay(weekFrom, { day: 'numeric', month: 'short' })} to ${fmtDay(shiftDay(weekFrom, 6), { day: 'numeric', month: 'short' })}`;
+  const netText = formatNaira(Math.abs(net));
   const weekRange = `${fmtDay(weekFrom, { day: 'numeric', month: 'short' })} – ${fmtDay(shiftDay(weekFrom, 6), { day: 'numeric', month: 'short' })}`;
+  const weekName = wk === 0 ? 'This week' : wk === 1 ? 'Last week' : weekRange;
 
-  const jobs = takesJobs(business.business_type);
-  const owes = `${totalOwed.count} ${totalOwed.count === 1 ? 'customer owes' : 'customers owe'} you`;
-  const all: { key: string; icon: IconName; phone: string; title: string; sub: string; go: () => void; show: boolean }[] = [
-    { key: 'exp', icon: 'expense', phone: 'Expense', title: 'Record an expense', sub: 'Rent, transport, supplies', go: onExpenses, show: can('expenses') },
-    { key: 'items', icon: 'stock', phone: 'Items', title: 'Items and stock', sub: 'Prices, restock, stock levels', go: onItems, show: true },
-    { key: 'debt', icon: 'debt', phone: 'Debts', title: 'Collect a debt', sub: owes, go: onDebts, show: true },
-    { key: 'jobs', icon: 'job', phone: 'Jobs', title: 'Jobs', sub: 'Drop-offs and pickups', go: onJobs, show: jobs },
-    { key: 'profit', icon: 'chart', phone: 'Profit', title: 'See profit and loss', sub: 'Today, week or month', go: onProfit, show: can('reports') },
-    { key: 'sum', icon: 'summary', phone: 'Summary', title: 'Today’s summary', sub: 'The day at a glance', go: onSummary, show: can('reports') },
-  ];
-  const shortcuts = all.filter((x) => x.show);
+  const monthSales = month?.sales ?? 0;
+  const monthCosts = month ? Math.max(0, month.sales - month.netProfit) : 0;
+  const lastMonthCosts = lastMonth ? Math.max(0, lastMonth.sales - lastMonth.netProfit) : 0;
+  const salesChange = month && lastMonth ? pct(monthSales, lastMonth.sales) : null;
+  const costsChange = month && lastMonth ? pct(monthCosts, lastMonthCosts) : null;
+
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const date = shiftDay(weekFrom, i);
+    const d = daily.find((x) => x.date === date);
+    return {
+      date,
+      weekday: fmtDay(date, { weekday: 'short' }),
+      num: fmtDay(date, { day: 'numeric' }),
+      sales: Math.max(0, d?.sales ?? 0),
+      costs: Math.max(0, d?.costs ?? 0),
+      future: date > today,
+      isToday: date === today,
+    };
+  });
+  const peakNaira = Math.max(0, ...weekDays.flatMap((d) => [d.sales, d.costs])) / 100;
+  const step = niceStep(Math.max(peakNaira, 3000) / 3);
+  const top = step * 3;
+  const ticks = [top, step * 2, step, 0];
+  const tickAt = [100, 66.666, 33.333, 0];
+
+  const first = name?.trim();
+  const initial = (first || business.name).charAt(0).toUpperCase();
+  const dateLine = new Intl.DateTimeFormat('en-NG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }).format(new Date());
 
   const attention: { key: string; icon: IconName; rule: string; title: string; sub: string; go: () => void }[] = [];
   if (pinSet === false) attention.push({ key: 'pin', icon: 'lock', rule: 'border-l-[#D9A21B]', title: 'Protect your books with a PIN', sub: 'It takes 10 seconds', go: onSettings });
   if (lowStock.length > 0) attention.push({ key: 'low', icon: 'alert', rule: 'border-l-[#C0392B]', title: `${lowStock.length} ${lowStock.length === 1 ? 'item is' : 'items are'} running low`, sub: lowStock.slice(0, 3).map((i) => i.name).join(', '), go: onItems });
   if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
 
-  const first = name?.trim();
-  const costs = week ? Math.max(0, week.sales - net) : 0;
-  const dateLine = new Intl.DateTimeFormat('en-NG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Lagos' }).format(new Date());
-  const profitTone = net < 0 ? 'text-[#A12A1D] dark:text-[#FFB4A8]' : 'text-[#14653A] dark:text-[#8FD6AC]';
-  const EYEBROW = `text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`;
-  const ARROW = `flex size-9 items-center justify-center rounded-full border bg-[#FFFDF8] transition hover:bg-[#F6F3EA] disabled:opacity-30 disabled:hover:bg-[#FFFDF8] dark:bg-[#18221C] dark:hover:bg-[#1D2A22] dark:disabled:hover:bg-[#18221C] ${RULE}`;
-  const gridLabels = [peak, peak / 2, 0];
+  const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
+    { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
+    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('reports') },
+    { key: 'items', icon: 'stock', label: `Manage stock${stockCount > 0 ? ` · ${stockCount}` : ''}`, go: onItems, show: true },
+    { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
+    { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
+    { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
+    { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
+    { key: 'archive', icon: 'folder', label: 'Summary history', go: onArchive, show: can('reports') },
+  ];
+  const shortcuts = actions.filter((a) => a.show);
+
+  const kpis: { key: string; tone: 'green' | 'gold'; icon: ReactNode; label: string; value: string; note: string; noteCls: string; go: () => void }[] = [
+    { key: 'sold', tone: 'green', icon: <CartIcon />, label: 'Sold today', value: formatNaira(todayTotal), note: `${salesToday.length} ${salesToday.length === 1 ? 'sale' : 'sales'} so far`, noteCls: MUTED, go: onSummary },
+    { key: 'msales', tone: 'green', icon: <BarsIcon />, label: 'Sales this month', value: month ? formatNaira(monthSales) : '…',
+      note: salesChange === null ? 'This month' : `${arrow(salesChange)} vs last month`, noteCls: salesChange === null ? MUTED : salesChange >= 0 ? UP_GOOD : DOWN_BAD, go: onProfit },
+    { key: 'mcosts', tone: 'gold', icon: <CoinsIcon />, label: 'Costs this month', value: month ? formatNaira(monthCosts) : '…',
+      note: costsChange === null ? 'This month' : `${arrow(costsChange)} vs last month`, noteCls: costsChange === null ? MUTED : costsChange > 0 ? UP_WARN : UP_GOOD, go: can('expenses') ? onExpenses : onProfit },
+    { key: 'owed', tone: 'gold', icon: <Icon name="debt" size={22} />, label: 'Owed to you', value: formatNaira(totalOwed.total),
+      note: `${totalOwed.count} ${totalOwed.count === 1 ? 'customer' : 'customers'}`, noteCls: MUTED, go: onDebts },
+  ];
 
   return (
-    <main className="@container mx-auto flex w-full max-w-[1320px] flex-1 flex-col gap-6 px-8 py-8">
-      <header className="flex items-center justify-between gap-6">
-        <div className="flex min-w-0 items-center gap-4">
-          <button type="button" onClick={onProfile} aria-label="Open profile" className="shrink-0 rounded-[22px] shadow-[0_10px_20px_-8px_rgba(20,101,58,0.55)] ring-2 ring-[#FFFDF8] transition hover:-translate-y-0.5 dark:ring-[#18221C]">
-            <Logo business={business} size="size-16" />
-          </button>
-          <div className="min-w-0">
-            <p className={EYEBROW}>{dateLine}</p>
-            <h1 className="mt-1 truncate text-[30px] font-extrabold leading-tight tracking-tight">{greeting()}{first ? `, ${first}` : ''}</h1>
-            <span className={`${PAPER} mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold shadow-none`}>
-              <span className="shrink-0 text-[#14653A] dark:text-[#8FD6AC]"><Icon name="stock" size={14} /></span>
-              <span className="truncate">{business.name}</span>
-            </span>
-          </div>
-        </div>
-        {msg.label && (
-          <button type="button" onClick={() => requestSync(0)} aria-label={`${msg.full}. Click to sync now`} title={msg.full}
-            className={`${PAPER} flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-bold transition hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]`}>
-            <span aria-hidden="true" className={`size-2 rounded-full ${msg.dot}`} />
-            {msg.label}
-          </button>
-        )}
-      </header>
+    <>
+      {/* Page colour behind everything, so the cream runs edge to edge. */}
+      <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-b from-[#FDF8EA] to-[#F6EED8] dark:from-[#101712] dark:to-[#101712]" />
 
-      {can('reports') && (
-        <div className="grid grid-cols-1 gap-6 @[880px]:grid-cols-3 [&>*]:min-w-0">
-          <section aria-label="Profit this week" className={`${PAPER_EDGE} ${SHADOW_LG} flex flex-col gap-5 rounded-[18px] p-7 @[880px]:col-span-2`}>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className={EYEBROW}>{net < 0 ? 'Loss' : 'Profit'} · {weekName}</p>
-                <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                  {week ? (
-                    <span className={`text-[56px] font-extrabold leading-none tracking-tight tabular-nums ${profitTone}`}>{formatNaira(Math.abs(net))}</span>
-                  ) : (
-                    <span className="block h-[56px] w-56 animate-pulse rounded bg-[#E4DFCF] dark:bg-[#2A3A30]" />
-                  )}
-                  {change !== null && (
-                    <span className={`rounded-full px-2.5 py-1 text-[13px] font-extrabold ${change >= 0 ? 'bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]' : 'bg-[#A12A1D]/10 text-[#A12A1D] dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]'}`}>
-                      {change >= 0 ? '▲ ' : '▼ '}{Math.abs(change)}% vs {wk === 0 ? 'last week' : 'the week before'}
+      <div className={`relative w-full overflow-x-clip ${INK}`}>
+        <HeaderWave size="desktop" />
+
+        <main className="@container relative mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-8 py-8">
+          {/* Header */}
+          <header className="relative flex items-start justify-between gap-6">
+            <div className="min-w-0">
+              <p className={EYEBROW}>{dateLine}</p>
+              <h1 className="mt-2 truncate text-[40px] font-extrabold leading-[1.08] tracking-tight">
+                {greeting()}{first ? `, ${first}` : ''} <span aria-hidden="true" className="inline-block text-[34px]">👋</span>
+              </h1>
+              <p className="mt-2 font-serif text-[19px] italic opacity-85">Here’s how {business.name} is doing.</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              {msg.label && (
+                <button type="button" onClick={() => requestSync(0)} aria-label={`${msg.full}. Click to sync now`} title={msg.full}
+                  className={`flex h-10 items-center gap-2 rounded-full bg-[#FFFBF1]/90 px-4 text-[13px] font-bold shadow-sm ring-1 ring-[#EADFC4] transition hover:bg-white dark:bg-[#18221C] dark:ring-[#2A3A30] dark:hover:bg-[#1D2A22] ${MUTED}`}>
+                  <span aria-hidden="true" className={`size-2 rounded-full ${msg.dot}`} />
+                  {msg.label}
+                </button>
+              )}
+              <button type="button" onClick={onProfile} aria-label="Open profile"
+                className="grid size-12 place-items-center rounded-full bg-gradient-to-b from-[#1F6B3F] to-[#0F4A2C] text-xl font-semibold text-white shadow-[0_10px_20px_-8px_rgba(15,74,44,0.8)] ring-2 ring-[#FDF8EA] transition hover:-translate-y-0.5 dark:ring-[#101712]">
+                {initial}
+              </button>
+            </div>
+          </header>
+
+          {can('reports') && (
+            <>
+              {/* Profit and the week's chart */}
+              <div className="grid grid-cols-1 gap-6 @[1000px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
+                <section aria-label="Profit" className="relative flex flex-col overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#1D5E39_0%,#12452A_55%,#0A3220_100%)] p-8 text-white shadow-[0_28px_48px_-24px_rgba(10,50,32,0.9)] ring-1 ring-white/10">
+                  <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-[#F2C14E]/15 blur-3xl" />
+
+                  <div className="relative flex items-center justify-between gap-3">
+                    <span className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-white/[0.06] px-4 text-[14px] font-semibold text-[#F6D77A]">
+                      <span className="block size-4"><BarsIcon /></span>
+                      {weekName}
                     </span>
-                  )}
-                </div>
-                {week?.isEstimate && <p className="mt-2 text-[13px] italic text-[#8A5A00] dark:text-[#FFD27A]">Estimate. Some items have no cost price yet.</p>}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button type="button" aria-label="Previous week" disabled={wk >= MAX_WEEKS} onClick={() => setWk((w) => Math.min(MAX_WEEKS, w + 1))} className={ARROW}>
-                  <span className="rotate-180"><Icon name="chevron" size={18} /></span>
-                </button>
-                <span className="min-w-[104px] text-center text-[13px] font-bold tabular-nums">{weekRange}</span>
-                <button type="button" aria-label="Next week" disabled={wk === 0} onClick={() => setWk((w) => Math.max(0, w - 1))} className={ARROW}>
-                  <Icon name="chevron" size={18} />
-                </button>
-              </div>
-            </div>
-
-            <div className={`grid grid-cols-2 gap-x-8 border-y py-3.5 ${RULE}`}>
-              {[['Sales', week ? formatNaira(week.sales) : '…'], ['Costs', week ? `−${formatNaira(costs)}` : '…']].map(([k, v]) => (
-                <span key={k} className="flex items-baseline gap-2">
-                  <span>{k}</span>
-                  <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-[#BDB7A3] dark:border-[#4A5E51]" />
-                  <span className="font-extrabold tabular-nums">{v}</span>
-                </span>
-              ))}
-            </div>
-
-            <div role="img" aria-label={`Sales each day, ${weekRange}`} className="flex gap-3">
-              <div aria-hidden="true" className={`flex w-12 shrink-0 flex-col justify-between pb-[34px] pt-[22px] text-right text-[11px] tabular-nums ${MUTED}`}>
-                {gridLabels.map((v, i) => <span key={i} className="leading-none">{short(v)}</span>)}
-              </div>
-              <div className="relative flex h-[250px] flex-1 gap-3">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[34px] top-[22px] flex flex-col justify-between">
-                  <span className="border-t border-dashed border-[#E4DFCF] dark:border-[#2A3A30]" />
-                  <span className="border-t border-dashed border-[#E4DFCF] dark:border-[#2A3A30]" />
-                  <span className="border-t border-[#D5CFBB] dark:border-[#3A4E41]" />
-                </div>
-                {bars.map((b) => {
-                  const isToday = b.date === today;
-                  return (
-                    <div key={b.date} title={b.future ? `${b.dow} ${b.num}` : `${b.dow} ${b.num}: ${formatNaira(b.total)}`} className="relative flex h-full min-w-0 flex-1 flex-col items-center">
-                      <span className={`flex h-[22px] items-center text-[12px] font-extrabold tabular-nums ${isToday ? 'text-[#14653A] dark:text-[#8FD6AC]' : MUTED}`}>{!b.future && b.total > 0 ? short(b.total) : ''}</span>
-                      <span className="flex min-h-0 w-full flex-1 items-end justify-center">
-                        {b.future ? (
-                          <span className="w-1/2 border-b border-dashed border-[#BDB7A3] dark:border-[#4A5E51]" />
-                        ) : (
-                          <span style={{ height: `${Math.max(1.5, (b.total / peak) * 100)}%` }}
-                            className={`w-[52%] max-w-[64px] rounded-t-[5px] ${isToday ? 'bg-gradient-to-t from-[#14653A] to-[#2C9A62] shadow-[0_8px_16px_-8px_rgba(20,101,58,0.6)] dark:from-[#5FBF8A] dark:to-[#8FD6AC]' : 'bg-[#1D2A22]/20 dark:bg-white/25'}`} />
-                        )}
+                    {week?.isEstimate && (
+                      <span className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-b from-[#FBE8B0] to-[#F2C96B] pl-4 pr-3 text-[14px] font-bold text-[#4A2E00]">
+                        Profit estimate
+                        <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-[#5C3A00] text-[12px] font-extrabold italic leading-none text-[#FBE8B0]">i</span>
                       </span>
-                      <span className={`flex h-[34px] flex-col items-center justify-end text-[12px] leading-tight ${isToday ? 'font-extrabold text-[#14653A] dark:text-[#8FD6AC]' : MUTED}`}>
-                        <span>{b.dow}</span>
-                        <span className="text-[11px] opacity-80">{b.num}</span>
-                      </span>
+                    )}
+                  </div>
+
+                  <div className="relative mt-9 grid grid-cols-[minmax(0,1.2fr)_1px_minmax(0,1fr)] gap-8">
+                    <div className="min-w-0">
+                      <p className="text-[17px] font-semibold text-white/85">{loss ? 'Net Loss' : 'Net Profit'}</p>
+                      {week ? (
+                        <p style={{ fontSize: fitPx(netText, 64) }}
+                          className={`mt-2 whitespace-nowrap font-extrabold leading-[1.05] tracking-tight tabular-nums ${loss ? 'text-[#FFB4A8]' : 'bg-gradient-to-b from-[#FFF0B8] to-[#EBB63E] bg-clip-text text-transparent'}`}>
+                          {netText}
+                        </p>
+                      ) : (
+                        <span className="mt-3 block h-14 w-64 animate-pulse rounded bg-white/15" />
+                      )}
+                      {change !== null && (
+                        <p className="mt-4 whitespace-nowrap text-[16px]">
+                          <span className={`font-extrabold ${change >= 0 ? 'text-[#6EE7A0]' : 'text-[#FFB4A8]'}`}>{arrow(change)}</span>
+                          <span className="ml-2 text-white/80">vs {wk === 0 ? 'last week' : 'the week before'}</span>
+                        </p>
+                      )}
                     </div>
+
+                    <span aria-hidden="true" className="w-px bg-white/20" />
+
+                    <div className="relative min-w-0">
+                      <p className="text-[16px] text-white/80">Sales</p>
+                      <p className="whitespace-nowrap text-[30px] font-extrabold leading-tight tabular-nums">{week ? formatNaira(week.sales) : '…'}</p>
+                      <p className="mt-5 text-[16px] text-white/80">Costs</p>
+                      <p className="whitespace-nowrap text-[30px] font-extrabold leading-tight tabular-nums">{week ? formatNaira(costs) : '…'}</p>
+                      {!loss && (
+                        <svg aria-hidden="true" viewBox="0 0 90 70" className="pointer-events-none absolute -bottom-3 -right-2 w-32 opacity-45">
+                          <defs>
+                            <linearGradient id="bbd-hero-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#9C7120" /><stop offset="1" stopColor="#E6B341" /></linearGradient>
+                          </defs>
+                          <rect x="2" y="50" width="14" height="18" rx="2" fill="url(#bbd-hero-bar)" />
+                          <rect x="22" y="40" width="14" height="28" rx="2" fill="url(#bbd-hero-bar)" />
+                          <rect x="42" y="26" width="14" height="42" rx="2" fill="url(#bbd-hero-bar)" />
+                          <rect x="62" y="12" width="14" height="56" rx="2" fill="url(#bbd-hero-bar)" />
+                          <path d="M0 44 30 28l12 8L84 4" fill="none" stroke="#3E9B63" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M72 3h12.5v12" fill="none" stroke="#3E9B63" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative mt-auto flex items-end justify-between gap-4 pt-8">
+                    {week?.isEstimate ? <p className="text-[14px] italic text-[#FFD27A]">Estimate: some items have no cost price yet.</p> : <span />}
+                    <button type="button" onClick={onProfit} className="shrink-0 text-[14px] font-bold text-[#F6D77A] hover:underline">See full profit and loss →</button>
+                  </div>
+                </section>
+
+                <section aria-label="Weekly performance" className={`${CARD} flex flex-col p-6`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="flex items-center gap-2.5 whitespace-nowrap text-[18px] font-extrabold">
+                      <span className={`block size-6 ${GREEN_TEXT}`}><BarsIcon /></span>
+                      Weekly Performance
+                    </h2>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button type="button" aria-label="Previous week" disabled={wk >= MAX_WEEKS} onClick={() => setWk((w) => Math.min(MAX_WEEKS, w + 1))}
+                        className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
+                        <span className="rotate-180"><Icon name="chevron" size={18} /></span>
+                      </button>
+                      <span className="min-w-[96px] whitespace-nowrap text-center text-[13px] font-bold tabular-nums">{weekRange}</span>
+                      <button type="button" aria-label="Next week" disabled={wk === 0} onClick={() => setWk((w) => Math.max(0, w - 1))}
+                        className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
+                        <Icon name="chevron" size={18} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-center gap-6 text-[13px]">
+                    <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#1D5E39] dark:bg-[#5FBF8A]" />Sales</span>
+                    <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#EBB63E]" />Costs</span>
+                  </div>
+
+                  <div role="img" aria-label={`Sales and costs each day, ${weekRange}`} className="mt-4 flex flex-1 items-end">
+                    <div className="w-full">
+                      <div className="flex">
+                        <div className="relative h-[210px] w-11 shrink-0 text-[11px] tabular-nums">
+                          {ticks.map((t, i) => (
+                            <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-2 translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
+                          ))}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="relative h-[210px]">
+                            {tickAt.map((p) => (
+                              <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />
+                            ))}
+                            <div className="absolute inset-0 flex">
+                              {weekDays.map((d) => (
+                                <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}, costs ${formatNaira(d.costs)}`}
+                                  className="flex h-full min-w-0 flex-1 items-end justify-center gap-[3px]">
+                                  {!d.future && (
+                                    <>
+                                      <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }}
+                                        className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
+                                      <span style={{ height: `${d.costs > 0 ? Math.max(1.5, (d.costs / 100 / top) * 100) : 0}%` }}
+                                        className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
+                                    </>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="mt-2 flex">
+                            {weekDays.map((d) => (
+                              <div key={d.date} className={`min-w-0 flex-1 text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
+                                <span className="block text-[12px]">{d.weekday}</span>
+                                <span className={`block text-[11px] ${d.isToday ? '' : MUTED}`}>{d.num}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="sr-only">
+                    {weekDays.filter((d) => !d.future).map((d) => (
+                      <li key={d.date}>{d.weekday} {d.num}: sales {formatNaira(d.sales)}, costs {formatNaira(d.costs)}</li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+
+              {/* The numbers that matter, side by side */}
+              <section aria-label="At a glance" className="grid grid-cols-2 gap-5 @[1000px]:grid-cols-4">
+                {kpis.map((k) => {
+                  const wash = k.tone === 'green'
+                    ? 'bg-gradient-to-br from-[#E6F2E2] to-[#FFFBF1] dark:from-[#1B3A2A] dark:to-[#18221C]'
+                    : 'bg-gradient-to-br from-[#FBEBC6] to-[#FFFBF1] dark:from-[#3A3014] dark:to-[#18221C]';
+                  const disc = k.tone === 'green' ? 'bg-gradient-to-b from-[#2A8A55] to-[#0F4A2C]' : 'bg-gradient-to-b from-[#F4BE45] to-[#D8921A]';
+                  return (
+                    <button key={k.key} type="button" onClick={k.go}
+                      className={`${CARD} ${wash} flex min-w-0 items-center gap-4 p-5 text-left transition hover:-translate-y-0.5`}>
+                      <span className={`grid size-[52px] shrink-0 place-items-center rounded-full text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,0.5)] ${disc}`}>
+                        <span className="block size-[22px]">{k.icon}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold">{k.label}</span>
+                        <span className="block whitespace-nowrap font-extrabold leading-[1.2] tracking-tight tabular-nums" style={{ fontSize: fitPx(k.value, 28) }}>{k.value}</span>
+                        <span className={`block truncate text-[13px] font-bold ${k.noteCls}`}>{k.note}</span>
+                      </span>
+                    </button>
                   );
                 })}
-              </div>
-            </div>
+              </section>
+            </>
+          )}
 
-            <button type="button" onClick={onProfit} className="-mb-1 self-start text-sm font-bold text-[#14653A] hover:underline dark:text-[#8FD6AC]">See full profit and loss</button>
-          </section>
-
-          <div className="grid grid-cols-2 gap-6 @[880px]:grid-cols-1">
-            {[
-              { key: 'sold', shimmer: 'bb-sheen-green', icon: 'chart' as IconName, label: 'Sold today', value: formatNaira(todayTotal), sub: `${salesToday.length} ${salesToday.length === 1 ? 'sale' : 'sales'} so far`, go: onSummary },
-              { key: 'owed', shimmer: 'bb-sheen-amber', icon: 'debt' as IconName, label: 'Owed to you', value: formatNaira(totalOwed.total), sub: `${totalOwed.count} ${totalOwed.count === 1 ? 'customer' : 'customers'}`, go: onDebts },
-            ].map((c) => (
-              <button key={c.key} type="button" onClick={c.go}
-                className={`bb-sheen ${c.shimmer} ${PAPER_EDGE} ${SHADOW_LG} flex min-w-0 flex-col justify-center gap-3 rounded-[18px] p-6 text-left transition hover:-translate-y-0.5`}>
-                <span className="flex items-center justify-between gap-2">
-                  <span className={EYEBROW}>{c.label}</span>
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#1D2A22]/[0.06] text-[#1D2A22]/70 dark:bg-white/10 dark:text-white/70"><Icon name={c.icon} size={18} /></span>
-                </span>
-                <span>
-                  <span className="block truncate text-[34px] font-extrabold leading-none tracking-tight tabular-nums">{c.value}</span>
-                  <span className={`mt-2 block text-[13px] ${MUTED}`}>{c.sub}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <section aria-label="Quick actions" className="flex flex-col gap-3">
-        <h2 className={EYEBROW}>Quick actions</h2>
-        <div className="grid grid-cols-2 gap-4 @[760px]:grid-cols-3">
-          {shortcuts.map((x) => (
-            <button key={x.key} type="button" onClick={x.go}
-              className={`${PAPER} flex min-h-[78px] items-center gap-4 rounded-[16px] px-4 text-left transition hover:-translate-y-0.5 hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22]`}>
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name={x.icon} size={22} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold">{x.title}</span>
-                <span className={`block truncate text-[13px] ${MUTED}`}>{x.sub}</span>
-              </span>
-              <span className={MUTED}><Icon name="chevron" size={18} /></span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section aria-label="Needs attention" className="flex flex-col gap-3">
-        <h2 className={EYEBROW}>Needs attention</h2>
-        {attention.length === 0 ? (
-          <div className={`${PAPER} flex items-center gap-3 rounded-[16px] border-l-[4px] border-l-[#14653A] p-4 dark:border-l-[#8FD6AC] ${MUTED}`}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-            All clear. Nothing needs your attention.
-          </div>
-        ) : (
-          <ul className="grid grid-cols-1 gap-4 @[760px]:grid-cols-2 @[1040px]:grid-cols-3">
-            {attention.map((a) => (
-              <li key={a.key}>
-                <button type="button" onClick={a.go} className={`${PAPER} flex min-h-[76px] w-full items-center gap-3 rounded-[16px] border-l-[4px] p-4 text-left transition hover:-translate-y-0.5 hover:bg-[#F6F3EA] dark:hover:bg-[#1D2A22] ${a.rule}`}>
-                  <span className={`shrink-0 ${MUTED}`}><Icon name={a.icon} size={22} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{a.title}</span>
-                    <span className={`block truncate text-[13px] ${MUTED}`}>{a.sub}</span>
-                  </span>
-                  <span className={MUTED}><Icon name="chevron" size={18} /></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between">
-          <h2 className={EYEBROW}>Recent sales</h2>
-          <button type="button" onClick={onHistory} className="min-h-9 text-sm font-bold text-[#14653A] hover:underline dark:text-[#8FD6AC]">See all</button>
-        </div>
-        {recent.length === 0 ? (
-          <div className={`${PAPER} flex flex-col items-center gap-1 rounded-[18px] px-4 py-12 text-center`}>
-            <span className="flex size-12 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name="plus" size={24} /></span>
-            <span className="mt-2 font-extrabold">No sales yet</span>
-            <span className={`text-[13px] ${MUTED}`}>Click New sale to record your first one.</span>
-          </div>
-        ) : (
-          <div className={`${PAPER} overflow-hidden rounded-[18px]`}>
-            <div className={`hidden grid-cols-[42px_minmax(0,1.5fr)_minmax(0,1fr)_84px_136px_112px] items-center gap-4 border-b px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.12em] @[860px]:grid ${RULE} ${MUTED}`}>
-              <span aria-hidden="true" />
-              <span>Item</span>
-              <span>Customer</span>
-              <span>Time</span>
-              <span>Payment</span>
-              <span className="text-right">Amount</span>
-            </div>
-            {days.map((d) => (
-              <div key={d.day}>
-                <div className={`flex items-baseline gap-2 border-b bg-[#F6F3EA] px-5 py-2.5 dark:bg-[#141D17] ${RULE} ${d.index > 0 ? 'border-t' : ''}`}>
-                  <span className="text-[11px] font-extrabold uppercase tracking-[0.12em]">{dayLabel(d.day, today)}</span>
-                  <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-[#BDB7A3] dark:border-[#4A5E51]" />
-                  <span className={`text-[13px] font-bold tabular-nums ${MUTED}`}>{d.count} {d.count === 1 ? 'sale' : 'sales'} · {formatNaira(d.total)}</span>
+          <div className="grid grid-cols-1 gap-6 @[1100px]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] @[1100px]:items-start [&>*]:min-w-0">
+            {/* Recent sales */}
+            <section aria-label="Recent sales" className="order-2 @[1100px]:order-none">
+              <div className={`${CARD} overflow-hidden`}>
+                <div className="flex items-center justify-between px-6 pb-3 pt-5">
+                  <h2 className="text-[18px] font-extrabold">Recent sales</h2>
+                  <button type="button" onClick={onHistory} className={`min-h-9 text-sm font-bold hover:underline ${GREEN_TEXT}`}>See all</button>
                 </div>
-                <ul>
-                  {d.rows.map((s) => {
-                    const cancelled = undone.has(s.id);
-                    const info = what.get(s.id);
-                    const owing = info ? Math.max(0, s.total_kobo - info.paid) : 0;
-                    const status = !info || cancelled ? null
-                      : owing === 0 ? { text: info.method ? `Paid · ${METHOD_LABEL[info.method]}` : 'Paid', cls: 'text-[#14653A] bg-[#14653A]/10 dark:text-[#8FD6AC] dark:bg-[#8FD6AC]/15' }
-                      : info.paid > 0 ? { text: `Owes ${short(owing)}`, cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' }
-                      : { text: 'On credit', cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A] dark:bg-[#D9A21B]/20' };
-                    const time = new Date(s.created_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
-                    return (
-                      <li key={s.id} className={`border-b last:border-b-0 ${RULE}`}>
-                        <button type="button" onClick={() => setOpenSale(s)}
-                          className="grid min-h-[68px] w-full grid-cols-[42px_minmax(0,1fr)_auto_auto] items-center gap-4 px-5 py-2.5 text-left transition hover:bg-[#F6F3EA] @[860px]:grid-cols-[42px_minmax(0,1.5fr)_minmax(0,1fr)_84px_136px_112px] dark:hover:bg-[#1D2A22]">
-                          <span className={`relative ${cancelled ? 'opacity-40 grayscale' : ''}`}>
-                            <Tile name={info?.name ?? 'Sale'} size={42} />
-                            {info && info.more > 0 && (
-                              <span className="absolute -bottom-1 -right-1.5 rounded-full border-2 border-[#FFFDF8] bg-[#1D2A22] px-1.5 text-[10px] font-extrabold leading-4 text-white dark:border-[#18221C] dark:bg-[#8FD6AC] dark:text-[#101712]">+{info.more}</span>
-                            )}
+                {recent.length === 0 ? (
+                  <div className="flex flex-col items-center gap-1 px-4 pb-12 pt-6 text-center">
+                    <span className={`grid size-14 place-items-center rounded-full bg-[#DDEBD8] dark:bg-[#1F4A33] ${GREEN_TEXT}`}><Icon name="plus" size={26} /></span>
+                    <span className="mt-2 font-extrabold">No sales yet</span>
+                    <span className={`text-[13px] ${MUTED}`}>Click New sale to record your first one.</span>
+                  </div>
+                ) : (
+                  days.map((d) => (
+                    <div key={d.day}>
+                      <div className={`flex items-baseline gap-2 border-y bg-[#F6EFDA]/60 px-6 py-2.5 dark:bg-[#141D17] ${RULE}`}>
+                        <span className="text-[11px] font-extrabold uppercase tracking-[0.12em]">{dayLabel(d.day, today)}</span>
+                        <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-[#CDBF98] dark:border-[#4A5E51]" />
+                        <span className={`text-[13px] font-bold tabular-nums ${MUTED}`}>{d.count} {d.count === 1 ? 'sale' : 'sales'} · {formatNaira(d.total)}</span>
+                      </div>
+                      <ul>
+                        {d.rows.map((s) => {
+                          const cancelled = undone.has(s.id);
+                          const info = what.get(s.id);
+                          const owing = info ? Math.max(0, s.total_kobo - info.paid) : 0;
+                          const chip = !info || cancelled ? null
+                            : owing === 0 ? { text: info.method ? `Paid · ${METHOD_LABEL[info.method]}` : 'Paid', cls: 'text-[#14653A] bg-[#14653A]/10 dark:text-[#8FD6AC] dark:bg-[#8FD6AC]/15' }
+                            : info.paid > 0 ? { text: `Owes ${short(owing)}`, cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A]' }
+                            : { text: 'On credit', cls: 'text-[#8A5A00] bg-[#D9A21B]/20 dark:text-[#FFD27A]' };
+                          const time = new Date(s.created_at).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
+                          return (
+                            <li key={s.id} className={`border-b last:border-b-0 ${RULE}`}>
+                              <button type="button" onClick={() => setOpenSale(s)}
+                                className="flex min-h-[72px] w-full items-center gap-4 px-6 py-3 text-left transition hover:bg-[#F6EFDA]/70 dark:hover:bg-[#1D2A22]">
+                                <span className={`relative shrink-0 ${cancelled ? 'opacity-40 grayscale' : ''}`}>
+                                  <Tile name={info?.name ?? 'Sale'} size={44} />
+                                  {info && info.more > 0 && (
+                                    <span className="absolute -bottom-1 -right-1.5 rounded-full border-2 border-[#FFFBF1] bg-[#16301F] px-1.5 text-[10px] font-extrabold leading-4 text-white dark:border-[#18221C] dark:bg-[#8FD6AC] dark:text-[#101712]">+{info.more}</span>
+                                  )}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className={`block truncate font-bold ${cancelled ? MUTED : ''}`}>
+                                    {info ? (info.qty > 0 ? `${info.qty} × ${info.name}` : info.name) : 'Sale'}
+                                  </span>
+                                  <span className={`mt-0.5 block truncate text-[13px] tabular-nums ${MUTED}`}>{time}{info?.customer ? ` · ${info.customer}` : ''}</span>
+                                </span>
+                                <span className="shrink-0">
+                                  {cancelled ? (
+                                    <span className="rounded-full bg-[#A12A1D]/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#A12A1D] dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]">Cancelled</span>
+                                  ) : chip && (
+                                    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${chip.cls}`}>{chip.text}</span>
+                                  )}
+                                </span>
+                                <span className={`w-[112px] shrink-0 text-right text-[17px] font-extrabold tabular-nums ${cancelled ? `line-through ${MUTED}` : ''}`}>{formatNaira(s.total_kobo)}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+
+            {/* Alerts and shortcuts */}
+            <div className="order-1 flex flex-col gap-6 @[1100px]:order-none">
+              <section aria-label="Needs attention" className={`${CARD} overflow-hidden`}>
+                <div className="flex items-center justify-between px-5 pb-3 pt-5">
+                  <h2 className="text-[18px] font-extrabold">Needs attention</h2>
+                  {attention.length > 0 && (
+                    <span className="grid size-6 place-items-center rounded-full bg-[#E5392B] text-[12px] font-extrabold text-white">{attention.length}</span>
+                  )}
+                </div>
+                {attention.length === 0 ? (
+                  <p className={`flex items-center gap-3 border-t px-5 py-4 ${RULE} ${MUTED}`}>
+                    <span className={GREEN_TEXT}><Icon name="check" size={20} /></span>
+                    All clear. Nothing needs you now.
+                  </p>
+                ) : (
+                  <ul>
+                    {attention.map((a) => (
+                      <li key={a.key}>
+                        <button type="button" onClick={a.go}
+                          className={`flex min-h-[72px] w-full items-center gap-3 border-l-[4px] border-t p-4 text-left transition hover:bg-[#F6EFDA]/70 dark:hover:bg-[#1D2A22] ${a.rule} ${RULE}`}>
+                          <span className={`shrink-0 ${MUTED}`}><Icon name={a.icon} size={22} /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-bold">{a.title}</span>
+                            <span className={`block truncate text-[13px] ${MUTED}`}>{a.sub}</span>
                           </span>
-                          <span className="min-w-0">
-                            <span className={`block truncate font-bold ${cancelled ? MUTED : ''}`}>
-                              {info ? (info.qty > 0 ? `${info.qty} × ${info.name}` : info.name) : 'Sale'}
-                            </span>
-                            <span className={`mt-0.5 block truncate text-[12px] tabular-nums @[860px]:hidden ${MUTED}`}>{time}{info?.customer ? ` · ${info.customer}` : ''}</span>
-                          </span>
-                          <span className={`hidden truncate text-[14px] @[860px]:block ${MUTED}`}>{info?.customer ?? '·'}</span>
-                          <span className={`hidden text-[14px] tabular-nums @[860px]:block ${MUTED}`}>{time}</span>
-                          <span>
-                            {cancelled ? (
-                              <span className="rounded-full bg-[#A12A1D]/10 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#A12A1D] dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]">Cancelled</span>
-                            ) : status && (
-                              <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${status.cls}`}>{status.text}</span>
-                            )}
-                          </span>
-                          <span className={`text-right text-[17px] font-extrabold tabular-nums ${cancelled ? `line-through ${MUTED}` : ''}`}>{formatNaira(s.total_kobo)}</span>
+                          <span className={MUTED}><Icon name="chevron" size={18} /></span>
                         </button>
                       </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-      {openSale && <SaleSheet canCancel={can('cancel')} sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
-    </main>
+              <section aria-label="Quick actions" className={`${CARD} p-5`}>
+                <h2 className="flex items-center gap-2 pb-4 text-[18px] font-extrabold">
+                  <span className="block size-6"><BoltIcon /></span>
+                  Quick Actions
+                </h2>
+                <div className="grid grid-cols-3 gap-3">
+                  {shortcuts.map((a) => (
+                    <button key={a.key} type="button" onClick={a.go}
+                      className="flex min-h-[104px] flex-col items-center justify-start gap-2 rounded-[18px] border border-[#EADFC4]/70 bg-[#FFFDF6] px-2 pb-3 pt-4 text-center shadow-[0_6px_12px_-10px_rgba(60,45,10,0.4)] transition hover:-translate-y-0.5 hover:bg-[#F8F1DC] dark:border-[#2A3A30] dark:bg-[#1D2A22] dark:hover:bg-[#233229]">
+                      <span className={`grid size-11 shrink-0 place-items-center rounded-full bg-[#DDEBD8] dark:bg-[#1F4A33] ${GREEN_TEXT}`}><Icon name={a.icon} size={22} /></span>
+                      <span className="text-[13px] font-semibold leading-tight">{a.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+
+          {openSale && <SaleSheet canCancel={can('cancel')} sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
+        </main>
+      </div>
+    </>
   );
 }
