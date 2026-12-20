@@ -1,3 +1,4 @@
+import { useKeyboardOpen } from '../lib/useKeyboardOpen';
 import type { Business } from '../db/types';
 import Logo from './Logo';
 import type { Perm } from '../lib/permissions';
@@ -57,8 +58,9 @@ const TABS: { key: View; label: string; match: View[] }[] = [
 ];
 
 export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
+  const typing = useKeyboardOpen();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E4DFCF] bg-[#FFFDF8] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-18px_rgba(29,42,34,0.4)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[0_-12px_28px_-14px_rgba(0,0,0,0.85)] lg:hidden">
+    <nav aria-label="Main" aria-hidden={typing} className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#E4DFCF] bg-[#FFFDF8] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-18px_rgba(29,42,34,0.4)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[0_-12px_28px_-14px_rgba(0,0,0,0.85)] lg:hidden transition-transform duration-200 ${typing ? 'pointer-events-none translate-y-full' : ''}`}>
       <div className="mx-auto grid max-w-sm grid-cols-5">
         {TABS.map((t) => {
           if (t.key === 'sell') {

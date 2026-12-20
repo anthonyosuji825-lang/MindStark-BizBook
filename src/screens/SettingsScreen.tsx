@@ -1,13 +1,20 @@
 import PageHeader from '../components/PageHeader';
-import { useState } from 'react';
-import SettingsExtras from '../components/SettingsExtras';
+import { useEffect, useState, type FormEvent } from 'react';
+import BackupCard from '../components/BackupCard';
+import ExportSheet from '../components/ExportSheet';
+import Logo from '../components/Logo';
+import { Block, ChevronRight, Glyph, Group, IconDisc, Pill, Row, Seg, Switch } from '../components/SettingsUI';
 import { biometricSupported, disableBiometric, enableBiometric, hasBiometric } from '../db/biometric';
 import { clearPin, hasPin, isValidPin, setPin, verifyPin } from '../db/pin';
+import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
 import type { Business } from '../db/types';
-import { BUSINESS_TYPES } from '../lib/businessTypes';
+import { typeLabel } from '../lib/businessTypes';
+import { canInstall, install, isInstalled, isIphone, watchInstall } from '../lib/install';
+import { CARD, FIELD, GHOST, MUTED, NOTE_OK, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
+import { applyLook, getPref, setPref } from '../lib/prefs';
 import { signOutAndClearPin } from '../lib/session';
+import { supabase } from '../lib/supabase';
 import { useLive } from '../lib/useBusinessData';
-import { CARD, EYEBROW, GHOST, MUTED, NOTE_OK, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 
 type Mode = 'menu' | 'set' | 'change' | 'remove';
 
@@ -22,6 +29,7 @@ export default function SettingsScreen({
   email: string;
   onBack: () => void;
 }) {
+  // PIN and fingerprint
   const pinSet = useLive<boolean | null>(() => hasPin(), null, []);
   const [bioTick, setBioTick] = useState(0);
   const bioSupported = useLive<boolean>(() => biometricSupported(), false, []);
@@ -35,7 +43,21 @@ export default function SettingsScreen({
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const typeLabel = BUSINESS_TYPES.find((t) => t.key === business.business_type)?.label ?? business.business_type;
+  // Look, lock time, password
+  const [theme, setTheme] = useState(getPref('theme', 'system'));
+  const [size, setSize] = useState(getPref('textSize', 'normal'));
+  const [lock, setLock] = useState(getPref('lockMinutes', '2'));
+  const [pwOpen, setPwOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Records and install
+  const [exporting, setExporting] = useState(false);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  useEffect(() => subscribeSyncStatus(setSync), []);
+  const [, redraw] = useState(0);
+  useEffect(() => watchInstall(() => redraw((n) => n + 1)), []);
+
   const digits = (setter: (v: string) => void) => (e: { target: { value: string } }) =>
     setter(e.target.value.replace(/\D/g, ''));
 
@@ -100,86 +122,188 @@ export default function SettingsScreen({
     }
   }
 
+  async function changePassword(e: FormEvent) {
+    e.preventDefault();
+    const { error: err } = await supabase.auth.updateUser({ password });
+    if (err) {
+      setPwMsg({ ok: false, text: err.message });
+      return;
+    }
+    setPassword('');
+    setPwOpen(false);
+    setPwMsg({ ok: true, text: 'Password changed.' });
+  }
+
+  const waiting = sync?.pending ?? 0;
+  const syncTitle = sync?.stuck ? `${sync.stuck} could not be saved` : waiting > 0 ? `${waiting} change${waiting === 1 ? '' : 's'} waiting to sync` : 'Everything is saved';
+  const syncSub = sync?.lastSyncAt ? `Last synced ${new Date(sync.lastSyncAt).toLocaleString('en-NG')}` : 'Not synced yet on this device';
+  const showInstall = !isInstalled() && (canInstall() || isIphone());
+
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
-      <PageHeader title="Settings" onBack={onBack} />
+    <>
+      {/* Same cream page colour as the dashboard. */}
+      <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-b from-[#FDF8EA] to-[#F6EED8] dark:from-[#101712] dark:to-[#101712]" />
 
-      <section className={`${CARD} p-4`}>
-        <p className={EYEBROW}>Signed in</p>
-        <p className="mt-1.5 truncate text-[17px] font-extrabold">{business.name}</p>
-        <p className={`truncate text-[14px] ${MUTED}`}>{typeLabel} · {email}</p>
-      </section>
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-5 p-4 pb-10 lg:max-w-2xl lg:p-8">
+        <PageHeader title="Settings" onBack={onBack} />
 
-      {note && <p role="status" className={NOTE_OK}>{note}</p>}
-
-      <section className={`${CARD} flex flex-col gap-3 p-4`}>
-        <h2 className={EYEBROW}>PIN lock</h2>
-        <p className={`text-sm ${MUTED}`}>
-          Keeps staff and family from browsing your books on this phone. It locks when the app is left unused.
-        </p>
-
-        {mode === 'menu' && (
-          pinSet === null ? null : pinSet ? (
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => reset('change')} className={`${GHOST} !border-[#14653A] !text-[#14653A]`}>Change PIN</button>
-              <button type="button" onClick={() => reset('remove')} className={`${GHOST} !border-[#A12A1D] !text-[#A12A1D]`}>Remove PIN</button>
-            </div>
-          ) : (
-            <button type="button" onClick={() => reset('set')} className={PRIMARY}>Set a PIN</button>
-          )
-        )}
-
-        {mode === 'menu' && pinSet && bioSupported && (
-          <button type="button" role="switch" aria-checked={bioOn} disabled={bioBusy} onClick={() => void toggleFingerprint()}
-            className="flex min-h-14 items-center justify-between gap-3 rounded-[14px] border border-[#E4DFCF] bg-[#FFFDF8] px-3.5 text-left disabled:opacity-60 dark:border-[#2A3A30] dark:bg-[#18221C]">
-            <span className="min-w-0">
-              <span className="block text-[15px] font-semibold">Unlock with fingerprint</span>
-              <span className={`block text-[13px] ${MUTED}`}>Your PIN stays as the backup.</span>
-            </span>
-            <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${bioOn ? 'bg-[#14653A] dark:bg-[#3F9B66]' : 'bg-[#1D2A22]/20 dark:bg-white/20'}`}>
-              <span className={`absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-transform ${bioOn ? 'translate-x-5' : ''}`} />
-            </span>
-          </button>
-        )}
-        {mode === 'menu' && error && <p role="alert" className={NOTE_WARN}>{error}</p>}
-
-        {mode !== 'menu' && (
-          <div className="flex flex-col gap-3.5">
-            {(mode === 'change' || mode === 'remove') && (
-              <label className="flex flex-col gap-1.5">
-                <span className={lbl}>Current PIN</span>
-                <input type="password" inputMode="numeric" maxLength={6} value={current} onChange={digits(setCurrent)} className={box} />
-              </label>
-            )}
-            {mode !== 'remove' && (
-              <>
-                <label className="flex flex-col gap-1.5">
-                  <span className={lbl}>New PIN (4 to 6 digits)</span>
-                  <input type="password" inputMode="numeric" maxLength={6} value={next} onChange={digits(setNext)} className={box} />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className={lbl}>Type it again</span>
-                  <input type="password" inputMode="numeric" maxLength={6} value={again} onChange={digits(setAgain)} className={box} />
-                </label>
-              </>
-            )}
-            {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
-            <div className="flex gap-2">
-              <button type="button" disabled={busy} onClick={() => void save()} className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>
-                {mode === 'remove' ? 'Remove PIN' : 'Save PIN'}
-              </button>
-              <button type="button" onClick={() => reset('menu')} className={GHOST}>Cancel</button>
+        {/* Who is signed in */}
+        <section className="relative overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#1D5E39_0%,#12452A_55%,#0A3220_100%)] p-5 text-white shadow-[0_22px_40px_-22px_rgba(10,50,32,0.9)] ring-1 ring-white/10">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 size-48 rounded-full bg-[#F2C14E]/15 blur-3xl" />
+          <div className="relative flex items-center gap-4">
+            <span className="rounded-[18px] ring-4 ring-white/15"><Logo business={business} size="size-16" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#F6D77A]">Signed in</p>
+              <p className="truncate text-[20px] font-extrabold leading-tight">{business.name}</p>
+              <p className="truncate text-[13px] text-white/75">{typeLabel(business.business_type)} · {email}</p>
             </div>
           </div>
+        </section>
+
+        {note && <p role="status" className={NOTE_OK}>{note}</p>}
+
+        <Group title="Security">
+          {/* PIN lock */}
+          <div>
+            <Row icon={<IconDisc tone={pinSet ? 'green' : 'gold'}><Glyph name="lock" /></IconDisc>}
+              title="PIN lock"
+              sub={pinSet ? 'Locks the app when it is left unused.' : 'Keep staff and family out of your books.'}
+              trailing={pinSet === null ? null : <Pill tone={pinSet ? 'green' : 'gold'}>{pinSet ? 'On' : 'Off'}</Pill>} />
+
+            {mode === 'menu' && pinSet !== null && (
+              <div className="flex flex-col gap-3 px-4 pb-4">
+                {pinSet ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => reset('change')} className={`${GHOST} !border-[#14653A] !text-[#14653A]`}>Change PIN</button>
+                    <button type="button" onClick={() => reset('remove')} className={`${GHOST} !border-[#A12A1D] !text-[#A12A1D]`}>Remove PIN</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => reset('set')} className={PRIMARY}>Set a PIN</button>
+                )}
+                {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
+              </div>
+            )}
+
+            {mode !== 'menu' && (
+              <div className="flex flex-col gap-3.5 px-4 pb-4">
+                {(mode === 'change' || mode === 'remove') && (
+                  <label className="flex flex-col gap-1.5">
+                    <span className={lbl}>Current PIN</span>
+                    <input type="password" inputMode="numeric" maxLength={6} value={current} onChange={digits(setCurrent)} className={box} />
+                  </label>
+                )}
+                {mode !== 'remove' && (
+                  <>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={lbl}>New PIN (4 to 6 digits)</span>
+                      <input type="password" inputMode="numeric" maxLength={6} value={next} onChange={digits(setNext)} className={box} />
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className={lbl}>Type it again</span>
+                      <input type="password" inputMode="numeric" maxLength={6} value={again} onChange={digits(setAgain)} className={box} />
+                    </label>
+                  </>
+                )}
+                {error && <p role="alert" className={NOTE_WARN}>{error}</p>}
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy} onClick={() => void save()} className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>
+                    {mode === 'remove' ? 'Remove PIN' : 'Save PIN'}
+                  </button>
+                  <button type="button" onClick={() => reset('menu')} className={GHOST}>Cancel</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* These two only make sense once a PIN exists */}
+          {pinSet && bioSupported && (
+            <button type="button" role="switch" aria-checked={bioOn} disabled={bioBusy} onClick={() => void toggleFingerprint()}
+              className="flex min-h-[68px] w-full items-center gap-3.5 p-4 text-left transition active:bg-[#F6EFDA] disabled:opacity-60 dark:active:bg-[#1D2A22]">
+              <IconDisc><Glyph name="fingerprint" /></IconDisc>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15.5px] font-bold leading-snug">Unlock with fingerprint</span>
+                <span className={`block text-[13px] leading-snug ${MUTED}`}>Your PIN stays as the backup.</span>
+              </span>
+              <Switch on={bioOn} />
+            </button>
+          )}
+          {pinSet && (
+            <div>
+              <Row icon={<IconDisc><Glyph name="clock" /></IconDisc>} title="Auto-lock" sub="How long the app can sit unused before it locks." />
+              <div className="px-4 pb-4">
+                <Seg label="Lock after no activity" value={lock}
+                  options={[['1', '1 min'], ['2', '2 min'], ['5', '5 min'], ['10', '10 min']]}
+                  onPick={(v) => { setLock(v); setPref('lockMinutes', v); }} />
+              </div>
+            </div>
+          )}
+
+          {/* Account password */}
+          <div>
+            <Row icon={<IconDisc><Glyph name="key" /></IconDisc>} title="Account password" sub="The password you sign in with."
+              onClick={() => { setPwOpen((o) => !o); setPwMsg(null); }}
+              trailing={<span className={`transition-transform ${pwOpen ? 'rotate-90' : ''}`}><ChevronRight /></span>} />
+            {pwOpen && (
+              <form onSubmit={changePassword} className="flex flex-col gap-3 px-4 pb-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className={lbl}>New password</span>
+                  <input type="password" autoComplete="new-password" required value={password}
+                    onChange={(e) => setPassword(e.target.value)} className={FIELD} />
+                </label>
+                {pwMsg && !pwMsg.ok && <p role="alert" className={NOTE_WARN}>{pwMsg.text}</p>}
+                <button type="submit" className={PRIMARY}>Change password</button>
+              </form>
+            )}
+            {pwMsg?.ok && !pwOpen && <p role="status" className={`${NOTE_OK} mx-4 mb-4`}>{pwMsg.text}</p>}
+          </div>
+        </Group>
+
+        <Group title="Appearance">
+          <Block>
+            <Seg label="Theme" value={theme}
+              options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]}
+              onPick={(v) => { setTheme(v); setPref('theme', v); applyLook(v, size); }} />
+            <Seg label="Text size" value={size} options={[['normal', 'Normal'], ['large', 'Large']]}
+              onPick={(v) => { setSize(v); setPref('textSize', v); applyLook(theme, v); }} />
+          </Block>
+        </Group>
+
+        <Group title="Data and sync">
+          <Row icon={<IconDisc tone={sync?.stuck ? 'red' : waiting > 0 ? 'gold' : 'green'}><Glyph name="sync" /></IconDisc>}
+            title={syncTitle} sub={syncSub}
+            trailing={(
+              <button type="button" onClick={() => requestSync(0)}
+                className="h-10 shrink-0 rounded-xl border border-[#B9C6B8] bg-[#FFFDF8] px-3.5 text-sm font-bold text-[#14653A] transition active:scale-95 dark:border-[#33453A] dark:bg-[#18221C] dark:text-[#8FD6AC]">
+                Sync now
+              </button>
+            )} />
+          {canExport && (
+            <Row icon={<IconDisc tone="gold"><Glyph name="doc" /></IconDisc>} title="Reports and exports"
+              sub="Download your sales, costs and customer lists." onClick={() => setExporting(true)} trailing={<ChevronRight />} />
+          )}
+        </Group>
+
+        {canExport && <BackupCard business={business} />}
+
+        {showInstall && (
+          <Group title="App">
+            <Row icon={<IconDisc tone="gold"><Glyph name="download" /></IconDisc>} title="Install BizBook"
+              sub={canInstall() ? 'Opens from your home screen and works without internet.' : 'On iPhone: tap the Share button, then Add to Home Screen.'}
+              onClick={canInstall() ? () => void install() : undefined}
+              trailing={canInstall() ? <ChevronRight /> : undefined} />
+          </Group>
         )}
-      </section>
 
-      <SettingsExtras business={business} canExport={canExport} />
+        <button type="button" onClick={() => void signOutAndClearPin()}
+          className={`${CARD} flex min-h-14 items-center justify-center gap-2.5 !border-[#A12A1D]/40 text-lg font-bold text-[#A12A1D] transition active:scale-[0.98] dark:text-[#FFB4A8]`}>
+          <Glyph name="logout" />
+          Sign out
+        </button>
 
-      <button type="button" onClick={() => void signOutAndClearPin()}
-        className="min-h-14 rounded-2xl border border-[#A12A1D]/50 bg-[#FFFDF8] text-lg font-bold text-[#A12A1D] shadow-[0_1px_2px_rgba(29,42,34,0.05)] transition active:scale-[0.98] dark:bg-[#18221C]">
-        Sign out
-      </button>
-    </main>
+        <p className={`pb-2 text-center text-[12px] ${MUTED}`}>BizBook by MindStark</p>
+      </main>
+
+      {exporting && <ExportSheet businessId={business.id} onClose={() => setExporting(false)} />}
+    </>
   );
 }
