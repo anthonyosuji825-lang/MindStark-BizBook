@@ -18,7 +18,7 @@ const FAQ: { group: string; items: { q: string; a: ReactNode }[] }[] = [
     { q: 'What do I do when stock is lost or damaged?', a: 'Go to Items and stock, then the Lost stock tab. Record what was lost so your stock count stays true.' },
   ] },
   { group: 'Your account', items: [
-    { q: 'Does BizBook work without internet?', a: 'Yes. You need data or Wi-Fi once to sign in. After that you can keep selling offline, and your records sync when you are back online. A small Offline tag shows at the top when you have no connection.' },
+    { q: 'Does BizBook work without internet?', a: 'Yes. You need data or Wi-Fi once to sign in. After that you can keep selling offline, and your records sync when you are back online. The status tag at the top of the dashboard shows Offline when you have no connection.' },
     { q: 'How do I put BizBook on my phone like an app?', a: 'On Android, tap Install when BizBook offers it on the dashboard, or use your browser menu and choose Install app. On iPhone, open BizBook in Safari, tap the Share button, then Add to Home Screen. After that it opens from your home screen, even with no internet.' },
     { q: 'I forgot my PIN.', a: 'On the lock screen tap Forgot your PIN, then sign out. Sign in again with your email and password. Your records are safe.' },
     { q: 'I forgot my password.', a: 'On the sign-in page tap Forgot password and we will email you a link to choose a new one.' },
