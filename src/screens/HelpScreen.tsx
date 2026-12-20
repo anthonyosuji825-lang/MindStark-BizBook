@@ -23,6 +23,7 @@ const FAQ: { group: string; items: { q: string; a: ReactNode }[] }[] = [
     { q: 'I forgot my password.', a: 'On the sign-in page tap Forgot password and we will email you a link to choose a new one.' },
     { q: 'How do I add staff?', a: 'Open Team (from Profile on a phone, or the sidebar on a computer) and invite them. You choose what each person can see and do.' },
     { q: 'How do I run more than one business?', a: 'Open the Business tab (My businesses on a computer). You can switch between businesses or add a new one.' },
+    { q: 'How do I back up my records?', a: 'Go to Profile, then Settings, then Backup, and tap Save a backup. Send the file to yourself on WhatsApp, email or Google Drive. If you lose your phone, sign in on a new one and your records come back on their own. If they ever do not, tap Load a backup and choose the file.' },
     { q: 'How do I keep a copy of my records?', a: 'Go to Profile, then Settings, then Reports and exports to save PDF or CSV copies. Owners and people allowed to see reports can do this.' },
   ] },
 ];

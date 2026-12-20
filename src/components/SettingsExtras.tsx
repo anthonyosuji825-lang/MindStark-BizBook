@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
 import type { Business } from '../db/types';
 import ExportSheet from './ExportSheet';
+import BackupCard from './BackupCard';
 import { canInstall, install, isInstalled, isIphone, watchInstall } from '../lib/install';
 import { applyLook, getPref, setPref } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
@@ -97,6 +98,7 @@ export default function SettingsExtras({ business, canExport = false }: { busine
         <button type="button" onClick={() => requestSync(0)} className={button}>Sync now</button>
         {canExport && <button type="button" className={button} onClick={() => setExporting(true)}>Reports and exports</button>}
       </section>
+      {canExport && <BackupCard business={business} />}
       {exporting && <ExportSheet businessId={business.id} onClose={() => setExporting(false)} />}
     </>
   );

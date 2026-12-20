@@ -15,6 +15,7 @@ import { lowStockItems, type LowStockItem } from '../db/summary';
 import type { Business, PaymentMethod, Sale } from '../db/types';
 import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
+import { useBackupNudge } from '../lib/useBackupNudge';
 import HeaderWave from '../components/HeaderWave';
 
 export type HomeProps = {
@@ -357,6 +358,7 @@ export default function MobileDashboard({
     return rows.filter((i) => i.business_id === business.id && !i.deleted_at && i.tracks_stock).length;
   }, 0, [business.id]);
   const pinSet = useLive<boolean | null>(() => hasPin(), null, []);
+  const backupNudge = useBackupNudge(business.id, can('reports'));
   const lowStock = useLive<LowStockItem[]>(() => lowStockItems(business.id), [], [business.id]);
   const lateJobs = useLive(async () => {
     return (await db.jobs.where('business_id').equals(business.id).toArray())
@@ -422,6 +424,7 @@ export default function MobileDashboard({
 
   const attention: { key: string; icon: IconName; rule: string; title: string; sub: string; go: () => void }[] = [];
   if (pinSet === false) attention.push({ key: 'pin', icon: 'lock', rule: 'border-l-[#D9A21B]', title: 'Protect your books with a PIN', sub: 'It takes 10 seconds', go: onSettings });
+  if (backupNudge) attention.push({ key: 'backup', icon: 'download', rule: 'border-l-[#D9A21B]', title: 'Save a backup of your records', sub: backupNudge, go: onSettings });
   if (lowStock.length > 0) attention.push({ key: 'low', icon: 'alert', rule: 'border-l-[#C0392B]', title: `${lowStock.length} ${lowStock.length === 1 ? 'item is' : 'items are'} running low`, sub: lowStock.slice(0, 3).map((i) => i.name).join(', '), go: onItems });
   if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
 
