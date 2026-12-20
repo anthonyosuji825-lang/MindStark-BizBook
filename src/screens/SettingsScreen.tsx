@@ -1,6 +1,7 @@
 import PageHeader from '../components/PageHeader';
 import { useState } from 'react';
 import SettingsExtras from '../components/SettingsExtras';
+import { biometricSupported, disableBiometric, enableBiometric, hasBiometric } from '../db/biometric';
 import { clearPin, hasPin, isValidPin, setPin, verifyPin } from '../db/pin';
 import type { Business } from '../db/types';
 import { BUSINESS_TYPES } from '../lib/businessTypes';
@@ -22,6 +23,10 @@ export default function SettingsScreen({
   onBack: () => void;
 }) {
   const pinSet = useLive<boolean | null>(() => hasPin(), null, []);
+  const [bioTick, setBioTick] = useState(0);
+  const bioSupported = useLive<boolean>(() => biometricSupported(), false, []);
+  const bioOn = useLive<boolean>(() => hasBiometric(), false, [pinSet, bioTick]);
+  const [bioBusy, setBioBusy] = useState(false);
   const [mode, setMode] = useState<Mode>('menu');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -33,6 +38,26 @@ export default function SettingsScreen({
   const typeLabel = BUSINESS_TYPES.find((t) => t.key === business.business_type)?.label ?? business.business_type;
   const digits = (setter: (v: string) => void) => (e: { target: { value: string } }) =>
     setter(e.target.value.replace(/\D/g, ''));
+
+  async function toggleFingerprint() {
+    setNote(null);
+    setError(null);
+    setBioBusy(true);
+    try {
+      if (bioOn) {
+        await disableBiometric();
+        setBioTick((n) => n + 1);
+        setNote('Fingerprint unlock is off. Your PIN still works.');
+      } else {
+        const result = await enableBiometric();
+        setBioTick((n) => n + 1);
+        if (result === 'ok') setNote('Fingerprint unlock is on. Your PIN is still the backup.');
+        else if (result === 'failed') setError('Could not turn on fingerprint. Check that a fingerprint is set up in your phone settings.');
+      }
+    } finally {
+      setBioBusy(false);
+    }
+  }
 
   function reset(to: Mode) {
     setMode(to);
@@ -103,6 +128,20 @@ export default function SettingsScreen({
             <button type="button" onClick={() => reset('set')} className={PRIMARY}>Set a PIN</button>
           )
         )}
+
+        {mode === 'menu' && pinSet && bioSupported && (
+          <button type="button" role="switch" aria-checked={bioOn} disabled={bioBusy} onClick={() => void toggleFingerprint()}
+            className="flex min-h-14 items-center justify-between gap-3 rounded-[14px] border border-[#E4DFCF] bg-[#FFFDF8] px-3.5 text-left disabled:opacity-60 dark:border-[#2A3A30] dark:bg-[#18221C]">
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">Unlock with fingerprint</span>
+              <span className={`block text-[13px] ${MUTED}`}>Your PIN stays as the backup.</span>
+            </span>
+            <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${bioOn ? 'bg-[#14653A] dark:bg-[#3F9B66]' : 'bg-[#1D2A22]/20 dark:bg-white/20'}`}>
+              <span className={`absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-transform ${bioOn ? 'translate-x-5' : ''}`} />
+            </span>
+          </button>
+        )}
+        {mode === 'menu' && error && <p role="alert" className={NOTE_WARN}>{error}</p>}
 
         {mode !== 'menu' && (
           <div className="flex flex-col gap-3.5">

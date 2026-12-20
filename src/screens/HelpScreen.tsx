@@ -20,6 +20,7 @@ const FAQ: { group: string; items: { q: string; a: ReactNode }[] }[] = [
   { group: 'Your account', items: [
     { q: 'Does BizBook work without internet?', a: 'Yes. You need data or Wi-Fi once to sign in. After that you can keep selling offline, and your records sync when you are back online. The status tag at the top of the dashboard shows Offline when you have no connection.' },
     { q: 'How do I put BizBook on my phone like an app?', a: 'On Android, tap Install when BizBook offers it on the dashboard, or use your browser menu and choose Install app. On iPhone, open BizBook in Safari, tap the Share button, then Add to Home Screen. After that it opens from your home screen, even with no internet.' },
+    { q: 'Can I unlock BizBook with my fingerprint?', a: 'Yes. Set a PIN first, then go to Profile, then Settings, and turn on Unlock with fingerprint. Your PIN always stays as the backup, so you can never be locked out. You need a fingerprint set up in your phone settings.' },
     { q: 'I forgot my PIN.', a: 'On the lock screen tap Forgot your PIN, then sign out. Sign in again with your email and password. Your records are safe.' },
     { q: 'I forgot my password.', a: 'On the sign-in page tap Forgot password and we will email you a link to choose a new one.' },
     { q: 'How do I add staff?', a: 'Open Team (from Profile on a phone, or the sidebar on a computer) and invite them. You choose what each person can see and do.' },

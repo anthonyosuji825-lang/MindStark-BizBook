@@ -56,6 +56,7 @@ export async function setPin(pin: string): Promise<void> {
 
 export async function clearPin(): Promise<void> {
   await db.meta.delete('pin');
+  await db.meta.delete('bio'); // fingerprint unlock only makes sense while a PIN exists
   await db.meta.delete('pin_guard');
 }
 

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { verifyPin } from '../db/pin';
 import BrandMark from '../components/BrandMark';
 import { greeting } from '../lib/greeting';
+import { hasBiometric, unlockWithBiometric } from '../db/biometric';
 
 const MAX_PIN = 6;
 const MIN_PIN = 4;
@@ -38,6 +39,8 @@ export default function LockScreen({
   const [busy, setBusy] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [shake, setShake] = useState(0);
+  const [bio, setBio] = useState(false);
+  const asked = useRef(false);
 
   useEffect(() => {
     if (lockedUntil <= Date.now()) return;
@@ -67,6 +70,27 @@ export default function LockScreen({
       setError('Wrong PIN. Try again.');
     }
   }, [blocked, pin, onUnlock]);
+
+  const tryFingerprint = useCallback(async () => {
+    if (busy) return;
+    setBusy(true);
+    const result = await unlockWithBiometric();
+    setBusy(false);
+    if (result === 'ok') onUnlock();
+    else if (result === 'failed') setError('Fingerprint did not work. Use your PIN.');
+  }, [busy, onUnlock]);
+
+  // If fingerprint is on, offer it straight away. Closing the prompt leaves the PIN keypad ready.
+  useEffect(() => {
+    void hasBiometric().then((on) => {
+      setBio(on);
+      if (on && !asked.current) {
+        asked.current = true;
+        void tryFingerprint();
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const press = useCallback(
     (digit: string) => {
@@ -122,7 +146,7 @@ export default function LockScreen({
           <h1 id="lock-title" className="mt-5 text-[1.6rem] font-extrabold leading-tight tracking-tight">
             {greeting()}{name ? `, ${name}` : ''}
           </h1>
-          <p className="mt-1 text-[0.95rem] text-[#C4E3CF]/75">Enter your PIN to open BizBook.</p>
+          <p className="mt-1 text-[0.95rem] text-[#C4E3CF]/75">{bio ? 'Use your fingerprint or enter your PIN.' : 'Enter your PIN to open BizBook.'}</p>
 
           <div
             key={shake}
@@ -156,12 +180,22 @@ export default function LockScreen({
           {DIGITS.map((k) => (
             <Key key={k} disabled={blocked} onClick={() => press(k)} className={GLASS}>{k}</Key>
           ))}
-          <Key label="Delete last digit" disabled={blocked || pin.length === 0} onClick={erase} className="text-white/70 enabled:active:scale-90">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-7">
-              <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7Z" />
-              <path d="m13 9.5 4 4m0-4-4 4" />
-            </svg>
-          </Key>
+          {bio && pin.length === 0 ? (
+            <Key label="Unlock with fingerprint" disabled={blocked} onClick={() => void tryFingerprint()} className="!text-[#F6CB4F] enabled:active:scale-90">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-8">
+                <path d="M12 11v3.5c0 2-.5 3.6-1.5 5M8.5 14.5c0 2-.4 3.3-1.2 4.5M15.5 12.8c0 3.2-.5 5.4-1.6 7.2" />
+                <path d="M6 9.5A6.5 6.5 0 0 1 12 6c3.6 0 6.5 2.7 6.5 6.1 0 1.2-.1 2.3-.3 3.4" />
+                <path d="M4 7.5A9.5 9.5 0 0 1 12 3c4.9 0 9 3.6 9 8.4 0 1.3-.1 2.4-.3 3.4M9 11.8c0-1.8 1.3-3 3-3s3 1.2 3 3" />
+              </svg>
+            </Key>
+          ) : (
+            <Key label="Delete last digit" disabled={blocked || pin.length === 0} onClick={erase} className="text-white/70 enabled:active:scale-90">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-7">
+                <path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7Z" />
+                <path d="m13 9.5 4 4m0-4-4 4" />
+              </svg>
+            </Key>
+          )}
           <Key disabled={blocked} onClick={() => press('0')} className={GLASS}>0</Key>
           <Key
             label="Unlock"
