@@ -1,56 +1,77 @@
-// BizBook service worker: keeps the app itself (not your data) available offline.
+// BizBook service worker. It keeps the APP (not your records) available with no internet.
 // Your records live in the phone's own database, so once the app can open, everything works.
-const CACHE = 'bizbook-shell-v2';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+//
+// How it works:
+//  - Each release has its own build id. The build step fills in BUILD below with every file
+//    of that release, and the worker saves them all when it installs. So the app opens offline
+//    right after the first visit, and a release is never half old and half new.
+//  - A new release waits quietly. The app shows "A new version is ready" and switches over
+//    only when the person taps Update, or the next time the app is opened fresh.
+const BUILD = { id: 'dev', assets: [] }; // @build
+const SHELL = `bizbook-shell-${BUILD.id}`;
+const FONTS = 'bizbook-fonts-v1';
+const PAGE = '/index.html';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
-  self.skipWaiting();
+  const urls = ['/', PAGE, ...BUILD.assets];
+  // cache: 'reload' skips the browser's own copy, so we save exactly this release.
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(urls.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('bizbook-shell-') && k !== SHELL).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+async function openApp(request) {
+  // The saved page opens at once, even on a slow or half-working connection.
+  const saved = await caches.match(PAGE, { cacheName: SHELL, ignoreVary: true });
+  return saved || fetch(request);
+}
+
+async function fromRelease(request) {
+  const saved = await caches.match(request, { cacheName: SHELL, ignoreVary: true });
+  if (saved) return saved;
+  const response = await fetch(request);
+  // Code that loads on demand (the PDF export, say) is kept the first time it is used.
+  if (response.ok && new URL(request.url).pathname.startsWith('/assets/')) {
+    const copy = response.clone();
+    caches.open(SHELL).then((cache) => cache.put(request, copy));
+  }
+  return response;
+}
+
+async function fonts(request) {
+  const cache = await caches.open(FONTS);
+  const saved = await cache.match(request);
+  const fresh = fetch(request)
+    .then((response) => {
+      if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
+      return response;
+    })
+    .catch(() => saved);
+  return saved || fresh;
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
-  // Only our own files. Supabase and other sites are never touched by this worker.
-  if (url.origin !== self.location.origin) return;
 
-  // Opening the app: try the network for the newest version, fall back to the saved copy.
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('/index.html', copy));
-          return response;
-        })
-        .catch(() => caches.match('/index.html')),
-    );
+  if (url.origin === self.location.origin) {
+    event.respondWith(request.mode === 'navigate' ? openApp(request) : fromRelease(request));
     return;
   }
-
-  // Scripts, styles and images: use the saved copy at once, refresh it quietly in the background.
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const fresh = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fresh;
-    }),
-  );
+  // The app's font, so the text looks the same offline. Supabase and everything else is never touched.
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(fonts(request));
+  }
 });

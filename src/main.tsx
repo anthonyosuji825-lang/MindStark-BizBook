@@ -4,6 +4,7 @@ import './index.css';
 import { applyLook, watchSystemTheme } from './lib/prefs';
 import App from './App';
 import { startSync } from './db/sync';
+import { registerServiceWorker } from './lib/appUpdate';
 
 // Starts background syncing. It waits quietly until someone is signed in.
 startSync();
@@ -16,9 +17,5 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Lets the app open with no internet after the first visit. Only in the real build, never in dev.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service worker failed', err));
-  });
-}
+// Lets the app open with no internet, and announces new versions. Only in the real build.
+registerServiceWorker();

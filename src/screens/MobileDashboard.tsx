@@ -16,6 +16,7 @@ import type { Business, PaymentMethod, Sale } from '../db/types';
 import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
 import { useBackupNudge } from '../lib/useBackupNudge';
+import InstallCard from '../components/InstallCard';
 import HeaderWave from '../components/HeaderWave';
 
 export type HomeProps = {
@@ -690,6 +691,8 @@ export default function MobileDashboard({
               <LinkCard tone="green" icon="stock" label="Inventory" value={`${stockCount} ${stockCount === 1 ? 'item' : 'items'}`} onClick={onItems} />
             </section>
           </div>
+
+          <InstallCard businessId={business.id} />
 
           {/* Quick actions: four across, two rows. Extra actions scroll sideways. */}
           <section aria-label="Quick actions" className={`${CARD} p-[0.8em]`}>

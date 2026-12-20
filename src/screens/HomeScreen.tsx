@@ -16,6 +16,7 @@ import { greeting } from '../lib/greeting';
 import { useLive } from '../lib/useBusinessData';
 import { useBackupNudge } from '../lib/useBackupNudge';
 import HeaderWave from '../components/HeaderWave';
+import InstallCard from '../components/InstallCard';
 import MobileDashboard from './MobileDashboard';
 import { useIsDesktop } from '../lib/useIsDesktop';
 
@@ -405,6 +406,8 @@ function DesktopHome({
               </button>
             </div>
           </header>
+
+          <InstallCard businessId={business.id} />
 
           {can('reports') && (
             <>

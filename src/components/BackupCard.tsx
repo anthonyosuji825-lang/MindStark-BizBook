@@ -4,6 +4,7 @@ import type { Business } from '../db/types';
 import { deliver } from '../lib/exports/deliver';
 import { CARD, EYEBROW, GHOST, MUTED, NOTE_OK, NOTE_WARN } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
+import { storageIsKept } from '../lib/storage';
 
 /** Settings card: save a backup file of this business, or load one back. */
 export default function BackupCard({ business }: { business: Business }) {
@@ -13,6 +14,7 @@ export default function BackupCard({ business }: { business: Business }) {
   const [pending, setPending] = useState<Backup | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const stale = isStale(last);
+  const kept = useLive<boolean | null>(() => storageIsKept(), null, []);
 
   async function save() {
     setBusy(true);
@@ -67,6 +69,12 @@ export default function BackupCard({ business }: { business: Business }) {
         <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${stale ? 'bg-[#D9A21B]' : 'bg-[#14653A] dark:bg-[#8FD6AC]'}`} />
         {last ? `Last backup: ${ago(last)}` : 'You have not made a backup yet'}
       </p>
+
+      {kept === false && (
+        <p className={`text-[13px] leading-snug ${MUTED}`}>
+          This browser may clear stored data if the phone runs very low on space. Installing BizBook to your home screen and keeping a recent backup protects your records.
+        </p>
+      )}
 
       {pending ? (
         <div className={NOTE_WARN + ' flex-col !items-stretch'}>

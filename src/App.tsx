@@ -16,6 +16,9 @@ import { allowed, VIEW_PERM, type Perm } from './lib/permissions';
 import BusinessScreen from './screens/BusinessScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import { signOutAndClearPin } from './lib/session';
+import AppStatus from './components/AppStatus';
+import { storedSession } from './lib/offlineSession';
+import { keepStorage } from './lib/storage';
 import { getPref } from './lib/prefs';
 import { useAutoLock } from './lib/useAutoLock';
 import AppLoader from './components/AppLoader';
@@ -98,7 +101,13 @@ function SignedIn({ session }: { session: Session }) {
   const [firstSyncDone, setFirstSyncDone] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [joining, setJoining] = useState(false);
-  const [view, setView] = useState<View>('home');
+  // The home-screen shortcut "New sale" opens /?go=sell. Everyone can sell, so no permission check is needed.
+  const [view, setView] = useState<View>(() => {
+    const go = new URLSearchParams(window.location.search).get('go');
+    if (go) window.history.replaceState(null, '', window.location.pathname);
+    return go === 'sell' ? 'sell' : 'home';
+  });
+  useEffect(() => { void keepStorage(); }, []);
 
   // A returning person on a new phone has no local business yet. Give the first sync a
   // chance to bring it down before we show the "set up your shop" screen.
@@ -231,17 +240,33 @@ export default function App() {
   const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    // No internet and an old access token: Supabase reports "no session" although the sign-in is still
+    // stored, and it keeps retrying the renewal for up to half a minute. So with a stored sign-in we wait
+    // only a moment, then open on the stored one. Supabase goes on renewing it in the background and tells
+    // us when it has a fresh one. A really cancelled sign-in is removed from storage, so it still lands
+    // on the sign-in page.
+    const lookup = supabase.auth.getSession().then(({ data }) => data.session);
+    const found = storedSession()
+      ? Promise.race([lookup, new Promise<null>((done) => { window.setTimeout(() => done(null), 2500); })])
+      : lookup;
+    void found.then((now) => setSession(now ?? storedSession()));
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       // Opening the reset link from an email signs the person in just long enough to choose a new password.
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
-      setSession(next);
+      setSession(next ?? (event === 'INITIAL_SESSION' ? storedSession() : null));
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === undefined) return <Splash text="Opening BizBook…" />;
-  if (!session) return <AuthScreen />;
-  if (recovering) return <ResetPasswordScreen onDone={() => setRecovering(false)} />;
-  return <SignedIn session={session} />;
+  let screen: ReactNode;
+  if (session === undefined) screen = <Splash text="Opening BizBook…" />;
+  else if (!session) screen = <AuthScreen />;
+  else if (recovering) screen = <ResetPasswordScreen onDone={() => setRecovering(false)} />;
+  else screen = <SignedIn session={session} />;
+  return (
+    <>
+      {screen}
+      <AppStatus />
+    </>
+  );
 }
