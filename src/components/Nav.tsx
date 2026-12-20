@@ -5,7 +5,7 @@ import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'help';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -100,6 +100,7 @@ const SIDE_PATHS: Partial<Record<View, string>> = {
   summary: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
   archive: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   jobs: 'M4 8h16v12H4zM9 8V5h6v3',
+  help: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.6 9.6a2.5 2.5 0 114.2 1.8c-.9.7-1.8 1.2-1.8 2.4M12 17h.01',
   team: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1-4-3-5',
   business: 'M4 9l1.6-5h12.8L20 9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5 11.5V20h14v-8.5M10 20v-5h4v5',
   profile: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6',
@@ -124,6 +125,7 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
   { title: 'Manage', items: [
     { key: 'team', label: 'Team' },
     { key: 'business', label: 'My businesses' },
+    { key: 'help', label: 'Help and support' },
   ] },
 ];
 

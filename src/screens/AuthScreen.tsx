@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import BrandMark from '../components/BrandMark';
+import LegalSheet from '../components/LegalSheet';
+import { PRIVACY, TERMS, type LegalDoc } from '../lib/legal';
 
 function friendly(message: string): string {
   const m = message.toLowerCase();
@@ -69,6 +71,7 @@ const FIELD =
 
 export default function AuthScreen() {
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
+  const [legal, setLegal] = useState<LegalDoc | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -289,6 +292,13 @@ export default function AuthScreen() {
           <p className="mt-6 text-center text-sm text-[#55645A] dark:text-[#A3B3A8]">
             You need data or Wi-Fi once to sign in. After that, BizBook works offline.
           </p>
+          <p className="mt-3 text-center text-[13px] text-[#6B7B70] dark:text-[#8A9A8F]">
+            By continuing you agree to our{' '}
+            <button type="button" onClick={() => setLegal(TERMS)} className="font-semibold text-[#14653A] underline underline-offset-4 dark:text-[#8FD6AC]">Terms</button>
+            {' '}and{' '}
+            <button type="button" onClick={() => setLegal(PRIVACY)} className="font-semibold text-[#14653A] underline underline-offset-4 dark:text-[#8FD6AC]">Privacy policy</button>.
+          </p>
+          {legal && <LegalSheet doc={legal} onClose={() => setLegal(null)} />}
         </main>
       </section>
     </div>

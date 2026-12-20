@@ -30,6 +30,7 @@ import OnboardingScreen from './screens/OnboardingScreen';
 import ProfitScreen from './screens/ProfitScreen';
 import RestockScreen from './screens/RestockScreen';
 import SaleScreen from './screens/SaleScreen';
+import HelpScreen from './screens/HelpScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import SummaryScreen from './screens/SummaryScreen';
 import SummaryHistoryScreen from './screens/SummaryHistoryScreen';
@@ -179,6 +180,8 @@ function SignedIn({ session }: { session: Session }) {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'archive') {
     screen = <SummaryHistoryScreen businessId={business.id} businessName={business.name} onBack={() => setView('summary')} />;
+  } else if (view === 'help') {
+    screen = <HelpScreen businessName={business.name} onBack={() => setView('profile')} />;
   } else if (view === 'settings') {
     screen = <SettingsScreen canExport={can('reports')} business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'profile') {

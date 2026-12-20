@@ -88,6 +88,7 @@ export default function ProfileScreen({ business, member, email, can, go, onSett
           ['history', 'Sales history', 'Every sale, with search and dates', 'chart', true],
           ['customers', 'Customers', 'Names, phone numbers and credit limits', 'debt', true],
           ['team', 'Team', 'Staff, managers and invites', 'user', can('team')],
+          ['help', 'Help and support', 'Quick answers, terms and privacy', 'help', true],
         ] as [View, string, string, IconName, boolean][]).filter((r) => r[4]).map(([key, title, sub, icon]) => (
           <button key={key} type="button" onClick={() => go(key)}
             className="flex min-h-[68px] w-full items-center gap-3.5 border-t border-[#E4DFCF] p-3.5 text-left transition first:border-t-0 active:bg-[#F6F3EA] dark:border-[#2A3A30] dark:active:bg-[#1D2A22]">
