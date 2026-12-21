@@ -32,8 +32,8 @@ export default function CustomizeScreen({ business, onBack }: { business: Busine
         shop: business.name, logo, contact: [business.phone, business.address].filter((v): v is string => !!v),
         date: new Date().toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }), number: '#A3F9C1',
         cashier: 'Cashier', customer: 'Ngozi',
-        lines: [['2 × Peak milk', '₦1,800'], ['1 × Sugar 1kg', '₦1,800']],
-        totals: [['Total', '₦3,600'], ['Paid at sale', '₦2,000'], ['Balance from this sale', '₦1,600']],
+        lines: [{ qty: 2, name: 'Peak milk', unit: '₦900', amount: '₦1,800' }, { qty: 1, name: 'Sugar 1kg', unit: '₦1,800', amount: '₦1,800' }],
+        total: '₦3,600', paid: '₦2,000', balance: '₦1,600', status: 'part', method: 'Cash',
         customerPhone: null, brand, options,
       };
       void receiptImage(sample).then((file) => {

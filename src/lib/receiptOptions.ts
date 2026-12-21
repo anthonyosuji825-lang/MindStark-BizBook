@@ -17,9 +17,9 @@ export const DEFAULT_RECEIPT: ReceiptOptions = {
 export const FOOTER_MAX = 80;
 
 export const FORMATS: { key: ReceiptFormat; name: string; note: string }[] = [
-  { key: 'modern', name: 'Modern', note: 'Coloured header with your logo. Best for sharing on WhatsApp.' },
-  { key: 'simple', name: 'Simple', note: 'Plain black and white. Saves ink when printed.' },
-  { key: 'thermal', name: 'Receipt slip', note: 'Narrow, like a till roll. Looks right on a small printer.' },
+  { key: 'modern', name: 'Modern', note: 'Coloured header with your logo, a paid or owing tag and an itemised table. Best for WhatsApp.' },
+  { key: 'simple', name: 'Classic', note: 'Formal and plain, with a stamp. Prints well and saves ink.' },
+  { key: 'thermal', name: 'Receipt slip', note: 'Narrow with torn edges, like a till roll. Black and white.' },
 ];
 
 /** The saved choices, with anything missing or odd filled in from the defaults. */
