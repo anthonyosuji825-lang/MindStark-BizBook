@@ -29,6 +29,8 @@ export interface Business extends Omit<SyncFields, 'business_id'> {
   phone: string | null;
   address: string | null;
   logo?: string | null;          // small image stored as a data URL
+  brand_color?: string | null;   // the business's own colour, like #1D4ED8
+  receipt_options?: Record<string, unknown> | null;   // how its receipts look
   currency: 'NGN';
   language: 'en' | 'pcm';
 }

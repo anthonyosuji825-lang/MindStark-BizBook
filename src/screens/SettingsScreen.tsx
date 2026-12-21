@@ -8,6 +8,7 @@ import { biometricSupported, disableBiometric, enableBiometric, hasBiometric } f
 import { clearPin, hasPin, isValidPin, setPin, verifyPin } from '../db/pin';
 import { requestSync, subscribeSyncStatus, type SyncStatus } from '../db/sync';
 import type { Business } from '../db/types';
+import { brandOf } from '../lib/brand';
 import { typeLabel } from '../lib/businessTypes';
 import { canInstall, install, isInstalled, isIphone, watchInstall } from '../lib/install';
 import { CARD, FIELD, GHOST, MUTED, NOTE_OK, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
@@ -22,9 +23,11 @@ const box = 'h-14 w-full rounded-[14px] border border-[#B9C6B8] bg-white text-ce
 const lbl = `text-[13px] font-semibold ${MUTED}`;
 
 export default function SettingsScreen({
-  business, email, canExport = false, onBack,
+  business, email, canExport = false, canCustomize = false, onCustomize, onBack,
 }: {
   canExport?: boolean;
+  canCustomize?: boolean;
+  onCustomize?: () => void;
   business: Business;
   email: string;
   onBack: () => void;
@@ -161,6 +164,14 @@ export default function SettingsScreen({
         </section>
 
         {note && <p role="status" className={NOTE_OK}>{note}</p>}
+
+        {canCustomize && (
+          <Group title="Your brand">
+            <Row icon={<IconDisc tone="gold"><Glyph name="palette" /></IconDisc>} title="Customize your business"
+              sub="Brand colour, logo and receipt style" onClick={onCustomize}
+              trailing={<span className="flex items-center gap-2"><span aria-hidden="true" className="size-5 rounded-full ring-1 ring-black/10" style={{ background: brandOf(business).primary }} /><ChevronRight /></span>} />
+          </Group>
+        )}
 
         <Group title="Security">
           {/* PIN lock */}

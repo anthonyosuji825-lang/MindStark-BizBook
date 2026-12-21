@@ -1,11 +1,9 @@
 import { formatNaira } from '../../db/money';
 import type { ReportData } from './collect';
+import { brandOf } from '../brand';
 import { fileBase } from './csv';
 
 // Colours, as RGB.
-const GREEN: [number, number, number] = [15, 74, 44];
-const MID: [number, number, number] = [20, 101, 58];
-const LIGHT: [number, number, number] = [230, 242, 233];
 const PAPER: [number, number, number] = [244, 247, 243];
 const LINE: [number, number, number] = [227, 234, 225];
 const INK: [number, number, number] = [19, 32, 25];
@@ -31,6 +29,11 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   doc.addFont('Inter-Regular.ttf', 'Inter', 'normal');
   doc.addFont('Inter-Bold.ttf', 'Inter', 'bold');
 
+  const brand = brandOf(d.business);
+  const GREEN = brand.primaryRgb;   // the business's own colour
+  const MID = brand.accentRgb;
+  const LIGHT = brand.tintRgb;
+  const SOFT = brand.softRgb;
   const p = d.profit;
   const finalY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
   const font = (weight: 'normal' | 'bold', size: number, color = INK) => {
@@ -84,13 +87,13 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   }
   font('bold', 17, [255, 255, 255]);
   doc.text(fit(d.business.name, 100), M + 24, 16.5);
-  font('normal', 8.5, [207, 231, 215]);
+  font('normal', 8.5, SOFT);
   doc.text(fit([d.business.address, d.business.phone].filter(Boolean).join('  ·  ') || 'Business report', 100), M + 24, 22.5);
-  font('bold', 7.5, [207, 231, 215]);
+  font('bold', 7.5, SOFT);
   doc.text('BUSINESS REPORT', W - M, 13.5, { align: 'right', charSpace: 0.6 });
   font('bold', 11, [255, 255, 255]);
   doc.text(`${day(d.from)} to ${day(d.to)}`, W - M, 20, { align: 'right' });
-  font('normal', 8, [207, 231, 215]);
+  font('normal', 8, SOFT);
   doc.text(`Prepared ${day(d.generatedAt.toISOString().slice(0, 10))}`, W - M, 26, { align: 'right' });
   y = 44;
 

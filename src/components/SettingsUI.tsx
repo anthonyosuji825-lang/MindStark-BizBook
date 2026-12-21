@@ -6,7 +6,7 @@ import { CARD, EYEBROW, MUTED } from '../lib/ledgerStyle';
 
 export type GlyphName =
   | 'lock' | 'fingerprint' | 'clock' | 'moon' | 'textsize' | 'sync' | 'doc' | 'key'
-  | 'download' | 'logout' | 'building' | 'user' | 'phone' | 'pin' | 'pencil' | 'camera';
+  | 'download' | 'logout' | 'building' | 'user' | 'phone' | 'pin' | 'pencil' | 'camera' | 'palette';
 
 const PATHS: Record<GlyphName, string> = {
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
@@ -24,6 +24,7 @@ const PATHS: Record<GlyphName, string> = {
   phone: 'M6.5 3h3l1.5 4-2 1.3a11 11 0 0 0 5.7 5.7L16 12l4 1.5v3A2.5 2.5 0 0 1 17.5 19 14.5 14.5 0 0 1 5 6.5 2.5 2.5 0 0 1 6.5 3z',
   pin: 'M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   pencil: 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.6 0-.5-.3-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2zM7.5 12h.01M9.5 8h.01M14 7.5h.01M16.5 10.5h.01',
   camera: 'M4 8h3l1.6-2.5h6.8L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
 };
 

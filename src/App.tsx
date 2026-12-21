@@ -34,6 +34,7 @@ import ProfitScreen from './screens/ProfitScreen';
 import RestockScreen from './screens/RestockScreen';
 import SaleScreen from './screens/SaleScreen';
 import HelpScreen from './screens/HelpScreen';
+import CustomizeScreen from './screens/CustomizeScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import SummaryScreen from './screens/SummaryScreen';
 import SummaryHistoryScreen from './screens/SummaryHistoryScreen';
@@ -192,7 +193,9 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'help') {
     screen = <HelpScreen businessName={business.name} onBack={() => setView('profile')} />;
   } else if (view === 'settings') {
-    screen = <SettingsScreen canExport={can('reports')} business={business} email={email} onBack={() => setView('profile')} />;
+    screen = <SettingsScreen canExport={can('reports')} canCustomize={member.role === 'owner'} onCustomize={() => setView('customize')} business={business} email={email} onBack={() => setView('profile')} />;
+  } else if (view === 'customize' && member.role === 'owner') {
+    screen = <CustomizeScreen business={business} onBack={() => setView('settings')} />;
   } else if (view === 'profile') {
     screen = <ProfileScreen business={business} member={member} email={email} can={can} go={setView} onBack={home} onSettings={() => setView('settings')} />;
   } else if (view === 'business') {
