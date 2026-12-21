@@ -625,7 +625,7 @@ export default function MobileDashboard({
                 className="flex snap-x snap-mandatory overflow-x-auto pt-[0.5em] overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {pages.map((pg) => (
                   <div key={pg.from} role="img" aria-label={`Sales and costs for each day, week of ${fmtDay(pg.from)}`} className="flex w-full shrink-0 snap-center snap-always">
-                    <div className="relative h-[5.6em] w-[2.4em] shrink-0 text-[0.75em] tabular-nums">
+                    <div className="relative h-[5.6em] w-[3.1em] shrink-0 text-[0.75em] tabular-nums">
                       {pg.ticks.map((t, i) => (
                         <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-[0.5em] translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
                       ))}

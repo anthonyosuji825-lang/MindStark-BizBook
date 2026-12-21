@@ -134,7 +134,7 @@ export default function SalesHistoryScreen({ businessId, canCancel, canExport = 
                       <span>{new Date(r.sale.created_at).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' })}</span>
                       {r.customer && <span className="truncate">· {r.customer}</span>}
                       {r.cancelled ? <span className="font-bold text-[#A12A1D] dark:text-[#FFB4A8]">· Cancelled</span>
-                        : r.status !== 'paid' && <span className="font-bold text-[#7A4B00] dark:text-[#FFD27A]">· {r.status === 'owing' ? 'Owing' : 'Part paid'}</span>}
+                        : r.status !== 'paid' && <span className="shrink-0 whitespace-nowrap font-bold text-[#7A4B00] dark:text-[#FFD27A]">· {r.status === 'owing' ? 'Owing' : 'Part paid'}</span>}
                     </span>
                   </span>
                   <span className={`shrink-0 font-extrabold ${r.cancelled ? 'line-through opacity-60' : ''}`}>{formatNaira(r.sale.total_kobo)}</span>

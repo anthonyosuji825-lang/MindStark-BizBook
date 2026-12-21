@@ -41,7 +41,7 @@ export default function SummaryScreen({
       ) : (
         <>
           <section className={`rounded-[22px] p-5 ${TONE[summary.verdict.tone].box}`}>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] opacity-70">{TONE[summary.verdict.tone].label} · {summary.date}</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] opacity-70">{TONE[summary.verdict.tone].label} · {new Date(`${summary.date}T12:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}</p>
             <p className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">{summary.verdict.headline}</p>
           </section>
 
