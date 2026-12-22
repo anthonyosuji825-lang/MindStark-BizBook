@@ -354,7 +354,7 @@ function DesktopHome({
 
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
     { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
-    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('reports') },
+    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'items', icon: 'stock', label: `Manage stock${stockCount > 0 ? ` · ${stockCount}` : ''}`, go: onItems, show: true },
     { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },

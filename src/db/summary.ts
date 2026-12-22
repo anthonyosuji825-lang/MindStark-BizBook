@@ -64,7 +64,7 @@ export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
 }
 
 /** Plain text the owner can send to themselves or a partner on WhatsApp. */
-export function summaryText(businessName: string, s: DailySummary): string {
+export function summaryText(businessName: string, s: DailySummary, showProfit = true): string {
   const r = s.report;
   const profitLine =
     r.netProfit >= 0
@@ -76,7 +76,7 @@ export function summaryText(businessName: string, s: DailySummary): string {
     `Money received: ${formatNaira(r.cashIn)}`,
     `New debts: ${formatNaira(s.newDebts)}`,
     `Old debts collected: ${formatNaira(r.debtsCollected)}`,
-    profitLine,
+    ...(showProfit ? [profitLine] : []),
   ];
   if (s.lowStock.length > 0) {
     lines.push(`Running low: ${s.lowStock.map((i) => i.name).join(', ')}`);

@@ -187,7 +187,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'profit') {
     screen = <ProfitScreen businessId={business.id} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'summary') {
-    screen = <SummaryScreen businessId={business.id} businessName={business.name} onBack={home} onHistory={() => setView('archive')} />;
+    screen = <SummaryScreen businessId={business.id} businessName={business.name} fullReports={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'archive') {
     screen = <SummaryHistoryScreen businessId={business.id} businessName={business.name} onBack={() => setView('summary')} />;
   } else if (view === 'help') {

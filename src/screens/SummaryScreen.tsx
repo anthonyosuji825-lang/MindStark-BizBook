@@ -22,9 +22,11 @@ function Row({ label, value, bold = false }: { label: string; value: number; bol
 }
 
 export default function SummaryScreen({
-  businessId, businessName, onBack, onHistory,
+  businessId, businessName, fullReports, onBack, onHistory,
 }: {
   businessId: string;
+  /** Without this, no cost, profit or loss is shown, only what was sold and received. */
+  fullReports: boolean;
   businessName: string;
   onBack: () => void;
   onHistory: () => void;
@@ -40,9 +42,9 @@ export default function SummaryScreen({
         <p className={MUTED}>Working it out…</p>
       ) : (
         <>
-          <section className={`rounded-[22px] p-5 ${TONE[summary.verdict.tone].box}`}>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] opacity-70">{TONE[summary.verdict.tone].label} · {new Date(`${summary.date}T12:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}</p>
-            <p className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">{summary.verdict.headline}</p>
+          <section className={`rounded-[22px] p-5 ${TONE[fullReports ? summary.verdict.tone : 'neutral'].box}`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] opacity-70">{TONE[fullReports ? summary.verdict.tone : 'neutral'].label} · {new Date(`${summary.date}T12:00:00`).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}</p>
+            <p className="mt-1.5 text-[24px] font-extrabold leading-tight tracking-tight">{fullReports ? summary.verdict.headline : `You sold ${formatNaira(summary.report.sales)} today`}</p>
           </section>
 
           <section className={`${CARD} px-4 py-1.5`}>
@@ -50,10 +52,12 @@ export default function SummaryScreen({
             <div className={rule}><Row label="Money received" value={summary.report.cashIn} /></div>
             <div className={rule}><Row label="New debts (sold, not paid)" value={summary.newDebts} /></div>
             <div className={rule}><Row label="Old debts collected" value={summary.report.debtsCollected} /></div>
-            <div className={`${rule} border-t-2`}>
-              <Row label={summary.report.netProfit >= 0 ? 'Profit today' : 'Loss today'} value={Math.abs(summary.report.netProfit)} bold />
-            </div>
-            {summary.report.isEstimate && (
+            {fullReports && (
+              <div className={`${rule} border-t-2`}>
+                <Row label={summary.report.netProfit >= 0 ? 'Profit today' : 'Loss today'} value={Math.abs(summary.report.netProfit)} bold />
+              </div>
+            )}
+            {fullReports && summary.report.isEstimate && (
               <p className="pb-2.5 text-[13px] text-[#8A5A00] dark:text-[#FFD27A]">Estimated. Some items have no cost price.</p>
             )}
           </section>
@@ -76,13 +80,15 @@ export default function SummaryScreen({
 
           <CashCheck businessId={businessId} date={summary.date} />
 
-          <a href={whatsappShareLink(summaryText(businessName, summary))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
+          <a href={whatsappShareLink(summaryText(businessName, summary, fullReports))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
             <Icon name="chat" size={20} />Send summary on WhatsApp
           </a>
-          <button type="button" onClick={onHistory} className={`${CARD} flex min-h-14 items-center justify-between gap-3 px-4 text-left font-bold`}>
-            Past months, by year
-            <Icon name="chevron" size={20} />
-          </button>
+          {fullReports && (
+            <button type="button" onClick={onHistory} className={`${CARD} flex min-h-14 items-center justify-between gap-3 px-4 text-left font-bold`}>
+              Past months, by year
+              <Icon name="chevron" size={20} />
+            </button>
+          )}
         </>
       )}
     </main>

@@ -88,7 +88,7 @@ export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
   );
 }
 
-const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'reports', archive: 'reports', team: 'team' };
+const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'today', archive: 'reports', team: 'team' };
 
 // Fine-line icons for the desktop sidebar.
 const SIDE_PATHS: Partial<Record<View, string>> = {

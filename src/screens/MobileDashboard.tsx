@@ -432,7 +432,7 @@ export default function MobileDashboard({
   // Listed down each column, so on screen it reads: row one = 1st, 3rd, 5th, 7th; row two = 2nd, 4th, 6th.
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
     { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
-    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('reports') },
+    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'items', icon: 'stock', label: 'Manage stock', go: onItems, show: true },
     { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
