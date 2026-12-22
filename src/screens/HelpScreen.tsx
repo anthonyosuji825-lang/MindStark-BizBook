@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import PageHeader from '../components/PageHeader';
 import LegalSheet from '../components/LegalSheet';
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import { CARD, EYEBROW, MUTED } from '../lib/ledgerStyle';
 import { PRIVACY, TERMS, type LegalDoc } from '../lib/legal';
 import { COMPANY, supportLink } from '../lib/support';
@@ -52,7 +53,7 @@ export default function HelpScreen({ businessName, onBack }: { businessName: str
 
       {chat && (
         <a href={chat} target="_blank" rel="noreferrer" className={`${CARD} flex min-h-[72px] items-center gap-3.5 p-3.5 transition active:scale-[0.99]`}>
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name="chat" /></span>
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><WhatsAppIcon /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-bold">Chat with support</span>
             <span className={`block text-[13px] ${MUTED}`}>Message us on WhatsApp</span>

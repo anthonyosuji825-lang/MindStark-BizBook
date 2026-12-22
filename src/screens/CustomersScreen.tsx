@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import PageHeader from '../components/PageHeader';
 import { addCustomer } from '../db/actions';
@@ -223,7 +224,7 @@ function CustomerDetail({ customer, balance, businessId, businessName, canManage
             {canManage && balance > 0 && !paying && (
               <button type="button" onClick={() => { setMsg(null); setPaying(true); }} className={`${PRIMARY} !min-h-12 flex-1 !text-base`}>Record payment</button>
             )}
-            {link && <a href={link} target="_blank" rel="noreferrer" className={`${GHOST} flex-1 gap-2 font-bold !text-[#14653A] dark:!text-[#8FD6AC]`}><Icon name="chat" size={18} />WhatsApp</a>}
+            {link && <a href={link} target="_blank" rel="noreferrer" className={`${GHOST} flex-1 gap-2 font-bold !text-[#14653A] dark:!text-[#8FD6AC]`}><WhatsAppIcon size={18} />WhatsApp</a>}
           </div>
         )}
       </section>

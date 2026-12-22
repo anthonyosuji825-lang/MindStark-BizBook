@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { collectReport } from '../lib/exports/collect';
 import { deliver } from '../lib/exports/deliver';
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import ExportSheet, { ExportButton } from '../components/ExportSheet';
 import PageHeader from '../components/PageHeader';
@@ -227,7 +228,7 @@ function MonthDetail({ businessId, businessName, year, month, onBack }: {
             )}
 
             <a href={whatsappShareLink(monthText(businessName, year, month, r))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-              <Icon name="chat" size={20} />Send on WhatsApp
+              <WhatsAppIcon size={20} />Send on WhatsApp
             </a>
           </>
         );

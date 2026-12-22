@@ -1,4 +1,5 @@
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import PageHeader from '../components/PageHeader';
 import CashCheck from '../components/CashCheck';
 import { formatNaira } from '../db/money';
@@ -81,7 +82,7 @@ export default function SummaryScreen({
           <CashCheck businessId={businessId} date={summary.date} />
 
           <a href={whatsappShareLink(summaryText(businessName, summary, fullReports))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-            <Icon name="chat" size={20} />Send summary on WhatsApp
+            <WhatsAppIcon size={20} />Send summary on WhatsApp
           </a>
           {fullReports && (
             <button type="button" onClick={onHistory} className={`${CARD} flex min-h-14 items-center justify-between gap-3 px-4 text-left font-bold`}>

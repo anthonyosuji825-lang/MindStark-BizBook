@@ -1,5 +1,6 @@
 import PageHeader from '../components/PageHeader';
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import { friendlyDate } from '../lib/friendlyDate';
 import { useState } from 'react';
@@ -41,6 +42,8 @@ const AMBER = 'text-[#8A5A00] dark:text-[#FFD27A]';
 const BTN = 'flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br text-lg font-extrabold text-white transition enabled:active:scale-[0.98] disabled:opacity-50 disabled:shadow-none';
 const PRIMARY = `${BTN} from-[#14653A] to-[#0F4A2C] shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)]`;
 const FIELD = 'h-14 w-full rounded-[14px] border border-[#B9C6B8] bg-white px-3.5 text-lg font-semibold text-black outline-none transition placeholder:font-normal placeholder:text-[#9AA79A] focus:border-[#14653A] focus:ring-4 focus:ring-[#14653A]/15 dark:focus:ring-[#8FD6AC]/25';
+
+const ago = (d: number) => (d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`);
 
 const Eyebrow = ({ children }: { children: string }) => (
   <h2 className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${MUTED}`}>{children}</h2>
@@ -85,8 +88,18 @@ export default function DebtsScreen({ canWriteOff = true, showTotal = true,
     }
     return out;
   }, new Map<string, string>(), [businessId]);
+  // The first credit sale each customer has on record, for "owing since".
+  const firstSale = useLive(async () => {
+    const out = new Map<string, string>();
+    for (const x of await db.sales.where('business_id').equals(businessId).toArray()) {
+      if (x.deleted_at || x.reverses_id || !x.customer_id) continue;
+      if (!out.has(x.customer_id) || x.occurred_on < out.get(x.customer_id)!) out.set(x.customer_id, x.occurred_on);
+    }
+    return out;
+  }, new Map<string, string>(), [businessId]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'biggest' | 'oldest'>('biggest');
 
   const selected = customers.find((c) => c.id === selectedId) ?? null;
   if (selected) {
@@ -102,36 +115,57 @@ export default function DebtsScreen({ canWriteOff = true, showTotal = true,
     );
   }
 
+  // How long someone has been quiet: since they last paid, or since their first sale if they never have.
+  const today = todayLagos();
+  const since = (id: string) => lastPaid.get(id) ?? firstSale.get(id) ?? today;
+  const daysQuiet = (id: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(since(id))) / 86_400_000));
   const owing = customers
     .filter((c) => (balances.get(c.id) ?? 0) > 0)
-    .sort((a, b) => (balances.get(b.id) ?? 0) - (balances.get(a.id) ?? 0));
+    .sort((a, b) => (sort === 'oldest' ? daysQuiet(b.id) - daysQuiet(a.id) : 0) || (balances.get(b.id) ?? 0) - (balances.get(a.id) ?? 0));
   const paidUp = customers.filter((c) => (balances.get(c.id) ?? 0) <= 0);
   const totalOwed = owing.reduce((sum, c) => sum + (balances.get(c.id) ?? 0), 0);
-  const today = todayLagos();
   const q = search.trim().toLowerCase();
   const shown = q ? owing.filter((c) => c.name.toLowerCase().includes(q)) : owing;
-  const biggest = owing[0];
+  const biggest = [...owing].sort((a, b) => (balances.get(b.id) ?? 0) - (balances.get(a.id) ?? 0))[0];
   const biggestShare = biggest && totalOwed > 0 ? Math.round(((balances.get(biggest.id) ?? 0) / totalOwed) * 100) : 0;
+  const late = owing.filter((c) => daysQuiet(c.id) > 30);
+  const lateTotal = late.reduce((sum, c) => sum + (balances.get(c.id) ?? 0), 0);
 
   return (
     <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Who owes me" onBack={onBack} />
 
-      {showTotal && (      <section className={`${PAPER_EDGE} ${SHADOW_LG} rounded-[22px] p-5`}>
-        <Eyebrow>Total owed to you</Eyebrow>
-        <p className={`mt-1.5 text-[42px] font-extrabold leading-none tracking-tight tabular-nums ${totalOwed > 0 ? AMBER : GOOD}`}>{formatNaira(totalOwed)}</p>
-        <p className={`mt-2 text-[13px] font-semibold ${MUTED}`}>
-          {owing.length === 0 ? 'Everyone has paid up.' : `${owing.length} ${owing.length === 1 ? 'customer owes' : 'customers owe'} you`}
-        </p>
-        {owing.length > 1 && biggest && (
-          <div className={`mt-4 border-t pt-3.5 ${RULE}`}>
-            <p className="text-[14px]"><span className="font-extrabold">{biggest.name}</span> <span className={MUTED}>owes {biggestShare}% of it</span></p>
-            <span className="mt-2 block h-2 overflow-hidden rounded-full bg-[#D9A21B]/15">
-              <span className="block h-full rounded-full bg-gradient-to-r from-[#D9A21B] to-[#E8B93F]" style={{ width: `${Math.max(4, biggestShare)}%` }} />
-            </span>
+      {showTotal && (
+        <section className={`${PAPER_EDGE} ${SHADOW_LG} overflow-hidden rounded-[22px]`}>
+          <div className="p-5">
+            <Eyebrow>Total owed to you</Eyebrow>
+            <p className={`mt-1.5 text-[42px] font-extrabold leading-none tracking-tight tabular-nums ${totalOwed > 0 ? AMBER : GOOD}`}>{formatNaira(totalOwed)}</p>
+            <p className={`mt-2 text-[13px] font-semibold ${MUTED}`}>
+              {owing.length === 0 ? 'Everyone has paid up.' : `${owing.length} ${owing.length === 1 ? 'customer owes' : 'customers owe'} you`}
+            </p>
+            {owing.length > 1 && biggest && (
+              <div className="mt-4">
+                <span className="block h-2 overflow-hidden rounded-full bg-[#D9A21B]/15">
+                  <span className="block h-full rounded-full bg-gradient-to-r from-[#D9A21B] to-[#E8B93F]" style={{ width: `${Math.max(4, biggestShare)}%` }} />
+                </span>
+                <p className="mt-2 text-[13.5px]"><span className="font-extrabold">{biggest.name}</span> <span className={MUTED}>owes {biggestShare}% of it</span></p>
+              </div>
+            )}
           </div>
-        )}
-      </section>)}
+          {owing.length > 0 && (
+            <div className={`grid grid-cols-2 divide-x border-t ${RULE} divide-[#E4DFCF] dark:divide-[#2A3A30]`}>
+              <div className="px-5 py-3">
+                <p className={`text-[12px] font-semibold ${MUTED}`}>Quiet for over 30 days</p>
+                <p className={`text-[17px] font-extrabold tabular-nums ${lateTotal > 0 ? BAD : GOOD}`}>{lateTotal > 0 ? formatNaira(lateTotal) : 'None'}</p>
+              </div>
+              <div className="px-5 py-3">
+                <p className={`text-[12px] font-semibold ${MUTED}`}>Customers</p>
+                <p className="text-[17px] font-extrabold tabular-nums">{owing.length}{late.length > 0 && <span className={`ml-1.5 text-[12.5px] font-semibold ${BAD}`}>{late.length} late</span>}</p>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {owing.length > 6 && (
         <label className="relative block">
@@ -140,6 +174,20 @@ export default function DebtsScreen({ canWriteOff = true, showTotal = true,
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search a customer"
             className={`min-h-12 w-full rounded-[18px] border border-[#E4DFCF] bg-[#FFFDF8] pl-12 pr-4 text-[16px] outline-none focus:border-[#14653A] focus:ring-4 focus:ring-[#14653A]/15 dark:border-[#2A3A30] dark:bg-[#18221C] ${SHADOW}`} />
         </label>
+      )}
+
+      {owing.length > 1 && (
+        <div className="-mb-1 flex items-center justify-between gap-3">
+          <Eyebrow>Who owes you</Eyebrow>
+          <div role="radiogroup" aria-label="Sort" className="flex gap-1 rounded-full bg-[#1D2A22]/[0.06] p-1 dark:bg-white/[0.07]">
+            {([['biggest', 'Biggest'], ['oldest', 'Longest quiet']] as const).map(([k, label]) => (
+              <button key={k} type="button" role="radio" aria-checked={sort === k} onClick={() => setSort(k)}
+                className={`min-h-9 rounded-full px-3 text-[13px] transition ${sort === k
+                  ? 'bg-[#FFFDF8] font-bold text-[#14653A] shadow-[0_1px_3px_rgba(29,42,34,0.18)] dark:bg-[#26362C] dark:text-[#8FD6AC]'
+                  : 'font-semibold text-[#4F5648] dark:text-[#B4C3B9]'}`}>{label}</button>
+            ))}
+          </div>
+        </div>
       )}
 
       {owing.length === 0 ? (
@@ -153,25 +201,34 @@ export default function DebtsScreen({ canWriteOff = true, showTotal = true,
           {shown.map((c) => {
             const bal = balances.get(c.id) ?? 0;
             const paid = lastPaid.get(c.id);
+            const days = daysQuiet(c.id);
+            const dot = days > 30 ? 'bg-[#C9442F]' : days > 14 ? 'bg-[#D9A21B]' : 'bg-[#3E9B63]';
             const link = c.phone ? whatsappLink(c.phone, reminderMessage(c.name, businessName, bal)) : null;
             return (
-              <li key={c.id} className={`${CARD} flex min-h-[76px] items-center gap-1 pr-2.5`}>
+              <li key={c.id} className={`${CARD} flex min-h-[80px] items-center gap-1 pr-3`}>
                 <button type="button" onClick={() => setSelectedId(c.id)}
-                  className="flex min-h-[76px] min-w-0 flex-1 items-center gap-3 rounded-l-[20px] p-3 text-left transition active:bg-[#F6F3EA] dark:active:bg-[#1D2A22]">
+                  className="flex min-h-[80px] min-w-0 flex-1 items-center gap-3 rounded-l-[20px] p-3 text-left transition active:bg-[#F6F3EA] dark:active:bg-[#1D2A22]">
                   <Tile name={c.name} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{c.name}</span>
-                    <span className={`block truncate text-[12px] ${MUTED}`}>{paid ? `Last paid ${friendlyDate(paid, today)}` : 'Has not paid yet'}</span>
+                    <span className={`mt-0.5 flex items-center gap-1.5 text-[12.5px] ${MUTED}`}>
+                      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
+                      <span className="truncate">{paid ? `Paid ${ago(days)}` : days === 0 ? 'Sold today' : `Owing ${days} ${days === 1 ? 'day' : 'days'}`}</span>
+                    </span>
                   </span>
                   <span className={`shrink-0 text-[17px] font-extrabold tabular-nums ${AMBER}`}>{formatNaira(bal)}</span>
                 </button>
-                {!link && <span aria-hidden="true" className="size-10 shrink-0" />}
-                {link && (
+                {link ? (
                   <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${c.name} on WhatsApp`}
                     onClick={() => void logReminder(businessId, c.id, reminderMessage(c.name, businessName, bal))}
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#14653A]/10 text-[#14653A] transition active:scale-95 dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]">
-                    <Icon name="chat" size={20} />
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_6px_14px_-6px_rgba(37,211,102,0.8)] transition active:scale-95">
+                    <WhatsAppIcon size={24} />
                   </a>
+                ) : (
+                  <button type="button" onClick={() => setSelectedId(c.id)} aria-label={`Add a phone number for ${c.name}`}
+                    className={`flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed border-[#B9C6B8] transition active:scale-95 dark:border-[#33453A] ${MUTED}`}>
+                    <Icon name="plus" size={18} />
+                  </button>
                 )}
               </li>
             );
@@ -309,8 +366,8 @@ function CustomerDetail({
         {balance > 0 && customer.phone && link && (
           <a href={link} target="_blank" rel="noopener noreferrer"
             onClick={() => void logReminder(businessId, customer.id, message)}
-            className={`${PRIMARY} mt-4`}>
-            <Icon name="chat" size={22} />Remind on WhatsApp
+            className={`${BTN} mt-4 from-[#25D366] to-[#1DA851] shadow-[0_14px_26px_-12px_rgba(29,168,81,0.8)]`}>
+            <WhatsAppIcon size={24} />Remind on WhatsApp
           </a>
         )}
       </section>

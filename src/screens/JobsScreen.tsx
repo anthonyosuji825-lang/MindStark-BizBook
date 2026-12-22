@@ -1,6 +1,7 @@
 import PageHeader from '../components/PageHeader';
 import { useState, type FormEvent } from 'react';
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import Picker from '../components/Picker';
 import { addCustomer, recordSale } from '../db/actions';
@@ -249,7 +250,7 @@ export default function JobsScreen({ business, canOverrideLimit = false, onBack 
                     <>
                       {link && (
                         <a href={link} target="_blank" rel="noreferrer" className={`${GHOST} gap-2 font-bold !text-[#14653A] dark:!text-[#8FD6AC]`}>
-                          <Icon name="chat" size={18} />Tell customer on WhatsApp
+                          <WhatsAppIcon size={18} />Tell customer on WhatsApp
                         </a>
                       )}
                       {balance > 0 ? (

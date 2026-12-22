@@ -1,4 +1,5 @@
 import Icon from '../components/Icon';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from 'react';
@@ -323,7 +324,7 @@ export default function TeamScreen({ business, me, onBack }: { business: Busines
             ) : code ? (
               <>
                 <p className="rounded-[16px] bg-[#1D2A22]/[0.06] py-4 text-center text-3xl font-extrabold tracking-[0.2em] dark:bg-white/[0.07]">{code}</p>
-                <a href={whatsappShareLink(share)} target="_blank" rel="noreferrer" className={PRIMARY}><Icon name="chat" size={20} />Send on WhatsApp</a>
+                <a href={whatsappShareLink(share)} target="_blank" rel="noreferrer" className={PRIMARY}><WhatsAppIcon size={20} />Send on WhatsApp</a>
                 <p className={`text-center text-[13px] ${MUTED}`}>Works once and expires in 24 hours.</p>
               </>
             ) : (
