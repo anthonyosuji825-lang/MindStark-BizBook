@@ -21,6 +21,9 @@ export interface ReportData {
   owing: { name: string; amount: Kobo }[];
   stock: StockRow[]; stockValue: Kobo | null;
   logoPng: string | null;
+  /** Set for the yearly summary: monthly chart, a month-by-month table, and no list of every sale. */
+  summary: boolean;
+  months: { label: string; sales: Kobo; netProfit: Kobo }[];
 }
 
 const addDays = (day: string, n: number) => {
@@ -44,7 +47,7 @@ async function logoAsPng(logo: string | null | undefined): Promise<string | null
   }
 }
 
-export async function collectReport(business: Business, from: string, to: string): Promise<ReportData> {
+export async function collectReport(business: Business, from: string, to: string, opts: { summary?: boolean } = {}): Promise<ReportData> {
   const id = business.id;
   const inRange = (r: { occurred_on: string; deleted_at: string | null }) => r.occurred_on >= from && r.occurred_on <= to && !r.deleted_at;
   const [profit, allSales, allLines, items, customers, members, expenseRows, payments, moves, balances] = await Promise.all([
@@ -86,7 +89,7 @@ export async function collectReport(business: Business, from: string, to: string
 
   // Sales over time: by day for short periods, then by week, then by month.
   const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
-  const seriesUnit = days <= 45 ? 'day' : days <= 400 ? 'week' : 'month';
+  const seriesUnit = opts.summary ? 'month' : days <= 45 ? 'day' : days <= 400 ? 'week' : 'month';
   const bucket = (day: string) => {
     if (seriesUnit === 'day') return day;
     if (seriesUnit === 'month') return day.slice(0, 7);
@@ -95,6 +98,9 @@ export async function collectReport(business: Business, from: string, to: string
   };
   const totals = new Map<string, Kobo>();
   if (seriesUnit === 'day') for (let i = 0; i < days; i++) totals.set(addDays(from, i), 0);
+  if (opts.summary) {
+    for (let t = new Date(`${from.slice(0, 7)}-01T00:00:00Z`); t.toISOString().slice(0, 10) <= to; t.setUTCMonth(t.getUTCMonth() + 1)) totals.set(t.toISOString().slice(0, 7), 0);
+  }
   for (const s of periodSales) totals.set(bucket(s.occurred_on), (totals.get(bucket(s.occurred_on)) ?? 0) + s.total_kobo);
   const series = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([label, value]) => ({ label, value }));
 
@@ -117,6 +123,16 @@ export async function collectReport(business: Business, from: string, to: string
     return { name: i.name, unit: i.base_unit, price: i.sell_price_kobo, cost: i.cost_price_kobo, onHand: qty,
       value: i.tracks_stock && i.cost_price_kobo !== null ? Math.round(Math.max(0, qty) * i.cost_price_kobo) : null, status };
   });
+  const months: ReportData['months'] = [];
+  if (opts.summary) {
+    for (const [label] of [...totals.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      const [y, m] = label.split('-').map(Number);
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const r = await profitAndLoss(id, `${label}-01`, `${label}-${String(last).padStart(2, '0')}`);
+      months.push({ label, sales: r.sales, netProfit: r.netProfit });
+    }
+  }
+
   const valued = stock.filter((s) => s.value !== null);
 
   return {
@@ -126,5 +142,6 @@ export async function collectReport(business: Business, from: string, to: string
     expenses, byMethod, series, seriesUnit, owing, stock,
     stockValue: valued.length ? valued.reduce((a, s) => a + (s.value ?? 0), 0) : null,
     logoPng: await logoAsPng(business.logo),
+    summary: !!opts.summary, months,
   };
 }

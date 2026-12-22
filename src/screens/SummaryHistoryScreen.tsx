@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { collectReport } from '../lib/exports/collect';
+import { deliver } from '../lib/exports/deliver';
 import Icon from '../components/Icon';
 import { Tile } from '../components/ItemCards';
 import ExportSheet, { ExportButton } from '../components/ExportSheet';
@@ -62,6 +64,21 @@ function YearFolder({ businessId, year, months, defaultOpen, onPick }: {
     [], [businessId, year, open, months.join()],
   );
   const best = Math.max(1, ...list.map((r) => r.sales));
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  async function exportYear() {
+    setState('busy');
+    try {
+      const business = await db.businesses.get(businessId);
+      if (!business) throw new Error('missing');
+      const to = `${year}-12-31` < todayLagos() ? `${year}-12-31` : todayLagos();
+      const data = await collectReport(business, `${year}-01-01`, to, { summary: true });
+      const { buildReportPdf } = await import('../lib/exports/pdf');
+      await deliver(await buildReportPdf(data));
+      setState('done');
+    } catch {
+      setState('error');
+    }
+  }
 
   return (
     <section className={`${CARD} overflow-hidden`}>
@@ -107,6 +124,14 @@ function YearFolder({ businessId, year, months, defaultOpen, onPick }: {
               </li>
             );
           })}
+          <li className={`border-t ${RULE} p-3`}>
+            <button type="button" disabled={state === 'busy'} onClick={() => void exportYear()}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-[#E4DFCF] bg-[#FFFDF8] font-bold text-[#14653A] transition active:scale-[0.98] disabled:opacity-60 dark:border-[#2A3A30] dark:bg-[#18221C] dark:text-[#8FD6AC]">
+              <Icon name="download" size={18} />
+              {state === 'busy' ? 'Preparing…' : state === 'done' ? `${year} summary ready ✓` : `Download ${year} summary (PDF)`}
+            </button>
+            {state === 'error' && <p role="alert" className="mt-2 text-center text-[13px] font-semibold text-[#A12A1D] dark:text-[#FFB4A8]">Could not make the summary. Please try again.</p>}
+          </li>
         </ul>
       )}
     </section>

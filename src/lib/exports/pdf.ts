@@ -90,9 +90,9 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   font('normal', 8.5, SOFT);
   doc.text(fit([d.business.address, d.business.phone].filter(Boolean).join('  ·  ') || 'Business report', 100), M + 24, 22.5);
   font('bold', 7.5, SOFT);
-  doc.text('BUSINESS REPORT', W - M, 13.5, { align: 'right', charSpace: 0.6 });
+  doc.text(d.summary ? 'ANNUAL SUMMARY' : 'BUSINESS REPORT', W - M, 13.5, { align: 'right', charSpace: 0.6 });
   font('bold', 11, [255, 255, 255]);
-  doc.text(`${day(d.from)} to ${day(d.to)}`, W - M, 20, { align: 'right' });
+  doc.text(d.summary ? d.from.slice(0, 4) : `${day(d.from)} to ${day(d.to)}`, W - M, 20, { align: 'right' });
   font('normal', 8, SOFT);
   doc.text(`Prepared ${day(d.generatedAt.toISOString().slice(0, 10))}`, W - M, 26, { align: 'right' });
   y = 44;
@@ -189,6 +189,31 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   });
   y += chartH + 12;
 
+  // ---- Month by month (yearly summary only)
+  if (d.summary && d.months.length) {
+    room(30 + d.months.length * 8);
+    heading('Month by month');
+    const active = d.months.filter((m) => m.sales > 0);
+    autoTable(doc, {
+      ...tableDefaults, startY: y, head: [['MONTH', 'SALES', 'PROFIT / LOSS']],
+      body: d.months.map((m) => [monthName(m.label), formatNaira(m.sales), `${m.netProfit < 0 ? '-' : ''}${formatNaira(Math.abs(m.netProfit))}`]),
+      columnStyles: { 0: { cellWidth: CW - 100 }, 1: { halign: 'right', cellWidth: 50 }, 2: { halign: 'right', cellWidth: 50 } },
+      didParseCell: (h) => {
+        if (h.section === 'head' && h.column.index > 0) h.cell.styles.halign = 'right';
+        if (h.section === 'body' && h.column.index === 2 && d.months[h.row.index].netProfit < 0) h.cell.styles.textColor = RED;
+      },
+    });
+    y = finalY() + 4;
+    if (active.length > 1) {
+      const best = active.reduce((a, b) => (b.netProfit > a.netProfit ? b : a));
+      const worst = active.reduce((a, b) => (b.netProfit < a.netProfit ? b : a));
+      font('normal', 9, INK);
+      doc.text(`Best month: ${monthName(best.label)} (${formatNaira(best.netProfit)}).   Weakest month: ${monthName(worst.label)} (${formatNaira(worst.netProfit)}).`, M, y + 3);
+      y += 6;
+    }
+    y += 6;
+  }
+
   // ---- Where the money is
   room(34);
   heading('Money in and money owed');
@@ -279,7 +304,7 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   }
 
   // ---- Stock
-  if (d.stockValue !== null) {
+  if (d.stockValue !== null && !d.summary) {
     room(24);
     heading('Stock on hand', 'today');
     const counted = d.stock.filter((s) => s.status !== 'Service');
@@ -289,7 +314,7 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   }
 
   // ---- Every sale
-  if (d.sales.length) {
+  if (!d.summary && d.sales.length) {
     doc.addPage();
     y = 20;
     heading('Record of sales', `${d.salesCount} ${d.salesCount === 1 ? 'sale' : 'sales'}`);
@@ -325,5 +350,5 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
   }
 
   const blob = doc.output('arraybuffer');
-  return new File([blob], `${fileBase(d)}-report-${d.from}-to-${d.to}.pdf`, { type: 'application/pdf' });
+  return new File([blob], `${fileBase(d)}-${d.summary ? `annual-summary-${d.from.slice(0, 4)}` : `report-${d.from}-to-${d.to}`}.pdf`, { type: 'application/pdf' });
 }
