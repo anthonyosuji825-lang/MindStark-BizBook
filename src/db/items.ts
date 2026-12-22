@@ -29,3 +29,17 @@ export async function updateItem(item: Item, changes: ItemChanges): Promise<Item
     }),
   );
 }
+
+/**
+ * Archiving takes an item out of New sale, stock lists and stock value. Nothing is deleted, so
+ * past sales, receipts and reports still show it, and it can be brought back.
+ */
+export async function archiveItem(item: Item): Promise<Item> {
+  return db.transaction('rw', [db.items, db.outbox], async () =>
+    saveRow('items', { ...item, deleted_at: new Date().toISOString() }));
+}
+
+export async function restoreItem(item: Item): Promise<Item> {
+  return db.transaction('rw', [db.items, db.outbox], async () =>
+    saveRow('items', { ...item, deleted_at: null }));
+}

@@ -2,12 +2,12 @@ import PageHeader from '../components/PageHeader';
 import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
 import { addItem } from '../db/actions';
-import { updateItem } from '../db/items';
+import { archiveItem, restoreItem, updateItem } from '../db/items';
 import Icon from '../components/Icon';
-import { ItemBig, ItemRow, SHADOW, type ItemView } from '../components/ItemCards';
+import { ItemBig, ItemRow, SHADOW, Tile, type ItemView } from '../components/ItemCards';
 import { formatNaira, nairaToKobo } from '../db/money';
 import type { Item } from '../db/types';
-import { koboToInput, useItems, useStock } from '../lib/useBusinessData';
+import { koboToInput, useArchivedItems, useItems, useStock } from '../lib/useBusinessData';
 
 const UNITS = ['piece', 'carton', 'pack', 'bag', 'bottle', 'kg', 'litre', 'dozen'];
 
@@ -23,6 +23,8 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
   onBack: () => void;
 }) {
   const items = useItems(businessId);
+  const archived = useArchivedItems(businessId);
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const stock = useStock(businessId);
 
   // add form
@@ -44,7 +46,7 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'low' | 'out' | 'service'>('all');
+  const [filter, setFilter] = useState<'all' | 'low' | 'out' | 'service' | 'archived'>('all');
   const [search, setSearch] = useState('');
 
   function resetAdd() {
@@ -53,6 +55,7 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
   }
 
   function startEdit(item: Item) {
+    setConfirmArchive(false);
     if (readOnly) return;
     setEditing(item);
     setEName(item.name);
@@ -133,8 +136,9 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
   const shown = views.filter((v) => (filter === 'all' || (filter === 'service' ? v.state === 'service' : v.state === filter))
     && v.item.name.toLowerCase().includes(search.trim().toLowerCase()));
   const open = (item: Item) => () => startEdit(item);
-  const chips: ['all' | 'low' | 'out' | 'service', string][] = [
-    ['all', `All ${views.length}`], ['low', `Low ${count.low}`], ['out', `Out ${count.out}`], ['service', `Services ${count.service}`]];
+  const chips: ['all' | 'low' | 'out' | 'service' | 'archived', string][] = [
+    ['all', `All ${views.length}`], ['low', `Low ${count.low}`], ['out', `Out ${count.out}`], ['service', `Services ${count.service}`],
+    ...(!readOnly && archived.length > 0 ? [['archived', `Archived ${archived.length}`] as ['archived', string]] : [])];
   const statCard = (label: string, big: string, sub: string, tone: string, icon: 'stock' | 'chart' | 'alert' | 'expense') => (
     <div className={`flex items-center gap-3.5 rounded-[20px] border border-[#E3EAE1] bg-white p-4 ${SHADOW}`}>
       <span className={`flex size-[46px] shrink-0 items-center justify-center rounded-[14px] ${tone}`}><Icon name={icon} /></span>
@@ -250,6 +254,29 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
               Cancel
             </button>
           </div>
+
+          <div className="mt-1 border-t border-[#E3EAE1] pt-3">
+            {!confirmArchive ? (
+              <button type="button" onClick={() => setConfirmArchive(true)} className="min-h-11 font-semibold text-red-800 underline">
+                Archive this item
+              </button>
+            ) : (
+              <div role="alert" className="flex flex-col gap-3 rounded-2xl bg-[#FFF4DC] p-3.5 text-[#7A4B00]">
+                <p className="font-semibold">Archive {editing.name}?</p>
+                <p className="text-[14px]">
+                  It will disappear from New sale and your stock list.
+                  {editing.tracks_stock && (stock.get(editing.id) ?? 0) > 0 ? ` You still have ${stock.get(editing.id)} ${editing.base_unit} on record, which will no longer be counted in your stock value.` : ''}
+                  {' '}Past sales and reports keep it, and you can restore it from Archived.
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy}
+                    onClick={async () => { setBusy(true); try { await archiveItem(editing); setEditing(null); setConfirmArchive(false); } finally { setBusy(false); } }}
+                    className="min-h-11 flex-1 rounded-xl bg-red-800 font-semibold text-white disabled:opacity-60">Yes, archive it</button>
+                  <button type="button" onClick={() => setConfirmArchive(false)} className="min-h-11 rounded-xl border border-[#B9C6B8] bg-white px-4 text-[#132019]">Keep it</button>
+                </div>
+              </div>
+            )}
+          </div>
         </form>
       )}
 
@@ -306,13 +333,32 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
             </div>
           </div>
 
-          {shown.length === 0 && <p className="py-4 text-center text-[#5B6B60]">No items match.</p>}
-          <ul className="flex flex-col gap-2.5 lg:hidden [&>*]:min-w-0">
-            {shown.map((v) => <li key={v.item.id}><ItemRow v={v} onOpen={open(v.item)} /></li>)}
-          </ul>
-          <ul className="hidden gap-4 lg:grid lg:grid-cols-3 [&>*]:min-w-0">
-            {shown.map((v) => <li key={v.item.id} className="flex flex-col [&>button]:h-full"><ItemBig v={v} onOpen={open(v.item)} /></li>)}
-          </ul>
+          {filter === 'archived' ? (
+            <section className="flex flex-col gap-2.5">
+              <p className="text-[13px] text-[#5B6B60]">Archived items do not show in New sale or in your stock. Past sales, receipts and reports still keep them.</p>
+              {archived.filter((i) => i.name.toLowerCase().includes(search.trim().toLowerCase())).map((item) => (
+                <div key={item.id} className={`flex items-center gap-3 rounded-[20px] border border-[#E3EAE1] bg-white p-3 ${SHADOW}`}>
+                  <Tile name={item.name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{item.name}</span>
+                    <span className="block text-[13px] text-[#5B6B60]">{formatNaira(item.sell_price_kobo)}{item.tracks_stock ? ` · ${stock.get(item.id) ?? 0} ${item.base_unit} on record` : ' · Service'}</span>
+                  </span>
+                  <button type="button" onClick={() => void restoreItem(item)}
+                    className="min-h-11 rounded-xl border border-[#14653A] px-3.5 font-semibold text-[#14653A] active:scale-[0.97]">Restore</button>
+                </div>
+              ))}
+            </section>
+          ) : (
+            <>
+              {shown.length === 0 && <p className="py-4 text-center text-[#5B6B60]">No items match.</p>}
+              <ul className="flex flex-col gap-2.5 lg:hidden [&>*]:min-w-0">
+                {shown.map((v) => <li key={v.item.id}><ItemRow v={v} onOpen={open(v.item)} /></li>)}
+              </ul>
+              <ul className="hidden gap-4 lg:grid lg:grid-cols-3 [&>*]:min-w-0">
+                {shown.map((v) => <li key={v.item.id} className="flex flex-col [&>button]:h-full"><ItemBig v={v} onOpen={open(v.item)} /></li>)}
+              </ul>
+            </>
+          )}
         </>
       )}
     </main>

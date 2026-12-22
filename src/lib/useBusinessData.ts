@@ -18,6 +18,18 @@ export function useLive<T>(query: () => Promise<T>, initial: T, deps: Dependency
   return value;
 }
 
+/** Items that were archived. They are kept so past sales still make sense, and can be restored. */
+export function useArchivedItems(businessId: Uuid): Item[] {
+  return useLive(
+    async () =>
+      (await db.items.where('business_id').equals(businessId).toArray())
+        .filter((i) => !!i.deleted_at)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [] as Item[],
+    [businessId],
+  );
+}
+
 export function useItems(businessId: Uuid): Item[] {
   return useLive(
     async () =>
