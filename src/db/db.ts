@@ -130,6 +130,7 @@ export const LEDGER_TABLES: SyncTable[] = [
 export async function reverseRow<T extends { id: Uuid }>(
   table: 'sales' | 'payments' | 'expenses' | 'purchases',
   original: T & Record<string, unknown>,
+  patch: Record<string, unknown> = {},
 ): Promise<T> {
   const negate = (k: string, v: unknown) =>
     ['total_kobo', 'amount_kobo', 'quantity'].includes(k) && typeof v === 'number' ? -v : v;
@@ -144,6 +145,7 @@ export async function reverseRow<T extends { id: Uuid }>(
     created_at: now,
     updated_at: now,
     device_id: await getDeviceId(),
+    ...patch,
   } as unknown as T;
   return saveRow(table, reversal);
 }

@@ -6,7 +6,7 @@ import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'help' | 'customize';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'salearchive' | 'help' | 'customize';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -88,7 +88,7 @@ export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
   );
 }
 
-const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'today', archive: 'reports', team: 'team' };
+const NEEDS: Record<string, Perm> = { expenses: 'expenses', profit: 'reports', summary: 'today', archive: 'reports', salearchive: 'cancel', team: 'team' };
 
 // Fine-line icons for the desktop sidebar.
 const SIDE_PATHS: Partial<Record<View, string>> = {
@@ -102,6 +102,7 @@ const SIDE_PATHS: Partial<Record<View, string>> = {
   summary: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
   archive: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   jobs: 'M4 8h16v12H4zM9 8V5h6v3',
+  salearchive: 'M3 4h18v4H3zM5 8v11h14V8M10 12h4',
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.6 9.6a2.5 2.5 0 114.2 1.8c-.9.7-1.8 1.2-1.8 2.4M12 17h.01',
   team: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1-4-3-5',
   business: 'M4 9l1.6-5h12.8L20 9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5 11.5V20h14v-8.5M10 20v-5h4v5',
@@ -113,6 +114,7 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
   { items: [{ key: 'home', label: 'Home' }] },
   { title: 'Sell and stock', items: [
     { key: 'history', label: 'Sales history' },
+    { key: 'salearchive', label: 'Archive' },
     { key: 'items', label: 'Items and stock', match: ['items', 'restock', 'lost'] },
     { key: 'customers', label: 'Customers' },
     { key: 'debts', label: 'Who owes me' },

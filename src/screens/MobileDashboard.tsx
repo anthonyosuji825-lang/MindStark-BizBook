@@ -32,6 +32,7 @@ export type HomeProps = {
   onSummary: () => void;
   onHistory: () => void;
   onArchive: () => void;
+  onSaleArchive: () => void;
   onSettings: () => void;
 };
 
@@ -253,7 +254,7 @@ function LinkCard({ icon, tone, label, value, sub, onClick }: {
 // The screen
 // ---------------------------------------------------------------------------
 export default function MobileDashboard({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onSettings,
 }: HomeProps) {
   const status = useSyncStatus();
   const today = todayLagos();
@@ -453,6 +454,7 @@ export default function MobileDashboard({
     { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'items', icon: 'stock', label: 'Manage stock', go: onItems, show: true },
     { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
+    { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
     { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },

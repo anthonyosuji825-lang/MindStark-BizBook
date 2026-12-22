@@ -47,5 +47,5 @@ export function withReportLevel(perms: Record<string, boolean>, level: ReportLev
 
 /** Screens that need a permission to open. */
 export const VIEW_PERM: Record<string, Perm> = {
-  expenses: 'expenses', profit: 'reports', summary: 'today', archive: 'reports', restock: 'stock', lost: 'stock', team: 'team',
+  expenses: 'expenses', profit: 'reports', summary: 'today', archive: 'reports', salearchive: 'cancel', restock: 'stock', lost: 'stock', team: 'team',
 };

@@ -82,8 +82,8 @@ describe('voiding a sale', () => {
     const c = await customer(B);
     const sale = await recordSale(B, { lines: [{ item, quantity: 3, unit_price_kobo: 500_000 }], customerId: c.id, paid_kobo: 500_000, method: 'cash' });
     expect(await balanceOf(c.id)).toBe(1_000_000);
-    await voidSale(sale);
-    await voidSale(sale);
+    await voidSale(sale, { reason: 'test' });
+    await voidSale(sale, { reason: 'test' });
     expect((await stockOnHand(B)).get(item.id)).toBe(10);
     expect(await balanceOf(c.id)).toBe(0);
     const r = await report();

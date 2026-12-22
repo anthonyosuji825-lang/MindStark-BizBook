@@ -9,6 +9,7 @@ import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
 import StockTabs from './components/StockTabs';
+import SaleArchiveScreen from './screens/SaleArchiveScreen';
 import SalesHistoryScreen from './screens/SalesHistoryScreen';
 import CustomersScreen from './screens/CustomersScreen';
 import TeamScreen from './screens/TeamScreen';
@@ -188,6 +189,8 @@ function SignedIn({ session }: { session: Session }) {
     screen = <ProfitScreen businessId={business.id} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'summary') {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} fullReports={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
+  } else if (shown === 'salearchive') {
+    screen = <SaleArchiveScreen businessId={business.id} canRestore={member.role !== 'staff'} onBack={home} />;
   } else if (shown === 'archive') {
     screen = <SummaryHistoryScreen businessId={business.id} businessName={business.name} onBack={() => setView('summary')} />;
   } else if (view === 'help') {
@@ -222,6 +225,7 @@ function SignedIn({ session }: { session: Session }) {
         onSummary={() => setView('summary')}
         onHistory={() => setView('history')}
         onArchive={() => setView('archive')}
+        onSaleArchive={() => setView('salearchive')}
         onSettings={() => setView('settings')}
       />
     );

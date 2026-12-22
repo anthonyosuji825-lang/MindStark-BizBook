@@ -1,14 +1,26 @@
 import { db, reverseRow, saveRow, stamp } from './db';
 import type { Payment, Sale, SaleLine, StockMovement } from './types';
 
-/** Cancels a sale with matching negative records. Nothing is deleted. */
-export async function voidSale(sale: Sale): Promise<void> {
+export const MIN_REASON = 3;
+
+/**
+ * Cancels a sale with matching negative records, so it stops counting in sales, profit, stock and the
+ * customer's debt. Nothing is deleted: the reason is kept on the cancelling record, and the sale
+ * sits in the Archive until someone restores it.
+ *
+ * `returnStock: false` is for a dispute where the goods did not come back.
+ */
+export async function voidSale(sale: Sale, opts: { reason: string; returnStock?: boolean }): Promise<void> {
+  const reason = opts.reason.trim();
+  if (reason.length < MIN_REASON) throw new Error('Say why the sale is being cancelled.');
+  const returnStock = opts.returnStock ?? true;
+
   await db.transaction('rw', [db.sales, db.sale_lines, db.payments, db.stock_movements, db.outbox, db.meta], async () => {
     const done = await db.sales.where('business_id').equals(sale.business_id)
       .filter((s) => s.reverses_id === sale.id).count();
     if (done > 0 || sale.reverses_id) return;
 
-    const reversal = await reverseRow<Sale>('sales', sale as Sale & Record<string, unknown>);
+    const reversal = await reverseRow<Sale>('sales', sale as Sale & Record<string, unknown>, { note: reason });
 
     for (const line of await db.sale_lines.where('sale_id').equals(sale.id).toArray()) {
       const back = await saveRow('sale_lines', await stamp<SaleLine>(sale.business_id, {
@@ -16,6 +28,7 @@ export async function voidSale(sale: Sale): Promise<void> {
         quantity: -line.quantity, unit_price_kobo: line.unit_price_kobo, unit_cost_kobo: line.unit_cost_kobo,
         line_total_kobo: -line.line_total_kobo, staff_id: line.staff_id, commission_kobo: -line.commission_kobo,
       }));
+      if (!returnStock) continue;
       // Put the goods back only if this line took them out.
       const moves = await db.stock_movements.where('business_id').equals(sale.business_id)
         .filter((m) => m.reference_id === line.id).toArray();
