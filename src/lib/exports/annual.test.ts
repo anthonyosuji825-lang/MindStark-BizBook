@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../db/db';
 import { recordSale } from '../../db/actions';
 import { addExpense } from '../../db/expenses';
+import { voidSale } from '../../db/voidSale';
+import { todayLagos } from '../../db/db';
 import { collectReport } from './collect';
 import { makeBusiness, product, resetDb } from '../../test/helpers';
 
@@ -28,5 +30,18 @@ describe('annual summary', () => {
     expect(file.name).toMatch(/annual-summary-2026\.pdf$/);
     const full = await buildReportPdf(await collectReport(biz, '2026-01-01', '2026-12-31'));
     expect(full.name).toMatch(/report-2026-01-01-to-2026-12-31\.pdf$/);
+  }, 30_000);
+
+  it('lists cancelled sales with their reason in the PDF data and still builds', async () => {
+    const item = await product(B, { opening_qty: 100 });
+    const sale = await recordSale(B, { lines: [{ item, quantity: 1, unit_price_kobo: 500_000 }], customerId: null, paid_kobo: 500_000, method: 'cash' });
+    await voidSale(sale, { reason: 'Customer changed mind' });
+    const biz = (await db.businesses.get(B))!;
+    const day = todayLagos();
+    const data = await collectReport(biz, `${day.slice(0, 7)}-01`, `${day.slice(0, 7)}-28`.replace(/-28$/, `-${day.slice(8)}`));
+    expect(data.cancelled.map((c) => c.reason)).toEqual(['Customer changed mind']);
+    expect(data.cancelledAmount).toBe(500_000);
+    const { buildReportPdf } = await import('./pdf');
+    expect((await buildReportPdf(data)).size).toBeGreaterThan(1000);
   }, 30_000);
 });

@@ -1,6 +1,7 @@
 import { db } from '../../db/db';
 import { customerBalances } from '../../db/debts';
 import { profitAndLoss, type ProfitReport } from '../../db/reports';
+import { cancelledBetween } from '../../db/archive';
 import type { Business, Kobo } from '../../db/types';
 
 export interface SaleRow {
@@ -8,6 +9,7 @@ export interface SaleRow {
   status: 'Paid' | 'Part paid' | 'Owing' | 'Cancelled';
   total: Kobo; paid: Kobo; by: string;
 }
+export interface CancelledRow { soldOn: string; cancelledOn: string; customer: string; items: string; total: Kobo; reason: string; by: string; restored: boolean }
 export interface ExpenseRow { date: string; category: string; amount: Kobo; method: string; note: string; by: string }
 export interface StockRow { name: string; unit: string; price: Kobo; cost: Kobo | null; onHand: number; value: Kobo | null; status: string }
 
@@ -16,6 +18,7 @@ export interface ReportData {
   profit: ProfitReport;
   sales: SaleRow[]; salesCount: number; cancelledCount: number; averageSale: Kobo;
   expenses: ExpenseRow[];
+  cancelled: CancelledRow[]; cancelledAmount: Kobo;
   byMethod: { cash: Kobo; transfer: Kobo; pos: Kobo };
   series: { label: string; value: Kobo }[]; seriesUnit: 'day' | 'week' | 'month';
   owing: { name: string; amount: Kobo }[];
@@ -133,13 +136,19 @@ export async function collectReport(business: Business, from: string, to: string
     }
   }
 
+  const archive = await cancelledBetween(id, from, to);
+  const cancelled: CancelledRow[] = archive.rows.map((r) => ({
+    soldOn: r.soldOn, cancelledOn: r.cancelledOn, customer: r.customer, items: r.what, total: r.sale.total_kobo,
+    reason: r.reason ?? 'No reason recorded', by: r.cancelledBy, restored: !!r.restoredAs,
+  })).sort((a, b) => a.cancelledOn.localeCompare(b.cancelledOn));
+
   const valued = stock.filter((s) => s.value !== null);
 
   return {
     business, from, to, generatedAt: new Date(), profit, sales, salesCount: counted.length,
     cancelledCount: sales.length - counted.length,
     averageSale: counted.length ? Math.round(counted.reduce((a, s) => a + s.total, 0) / counted.length) : 0,
-    expenses, byMethod, series, seriesUnit, owing, stock,
+    expenses, cancelled, cancelledAmount: archive.amount, byMethod, series, seriesUnit, owing, stock,
     stockValue: valued.length ? valued.reduce((a, s) => a + (s.value ?? 0), 0) : null,
     logoPng: await logoAsPng(business.logo),
     summary: !!opts.summary, months,

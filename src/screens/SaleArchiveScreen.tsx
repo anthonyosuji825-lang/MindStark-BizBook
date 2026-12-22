@@ -2,14 +2,14 @@ import { useState } from 'react';
 import Icon from '../components/Icon';
 import PageHeader from '../components/PageHeader';
 import { Tile } from '../components/ItemCards';
-import { listArchive, restoreSale, type ArchivedSale } from '../db/archive';
-import { db, todayLagos } from '../db/db';
+import { archiveRows, restoreSale, type ArchiveRow } from '../db/archive';
+import { todayLagos } from '../db/db';
 import { formatNaira } from '../db/money';
 import { friendlyDate } from '../lib/friendlyDate';
 import { CARD, EYEBROW, FIELD, GHOST, MUTED, NOTE_OK, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
 
-interface Row extends ArchivedSale { what: string; customer: string; cancelledBy: string; restoredBy: string }
+type Row = ArchiveRow;
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
@@ -23,24 +23,7 @@ export default function SaleArchiveScreen({ businessId, canRestore, onBack }: { 
   const [done, setDone] = useState('');
 
   const rows = useLive<Row[]>(async () => {
-    const list = await listArchive(businessId);
-    const items = new Map((await db.items.where('business_id').equals(businessId).toArray()).map((i) => [i.id, i.name]));
-    const customers = new Map((await db.customers.where('business_id').equals(businessId).toArray()).map((c) => [c.id, c.name]));
-    const people = new Map((await db.members.where('business_id').equals(businessId).toArray()).map((m) => [m.user_id, m.display_name || 'Team member']));
-    const who = (id?: string | null) => (id ? people.get(id) ?? 'Someone' : 'Someone');
-    const out: Row[] = [];
-    for (const a of list) {
-      const lines = await db.sale_lines.where('sale_id').equals(a.sale.id).toArray();
-      const first = lines[0];
-      out.push({
-        ...a,
-        what: first ? `${first.quantity} × ${items.get(first.item_id) ?? 'Item'}${lines.length > 1 ? ` +${lines.length - 1} more` : ''}` : 'Sale',
-        customer: a.sale.customer_id ? customers.get(a.sale.customer_id) ?? '' : '',
-        cancelledBy: who(a.reversal.created_by),
-        restoredBy: who(a.restoredAs?.created_by),
-      });
-    }
-    return out;
+    return archiveRows(businessId);
   }, [], [businessId]);
 
   const waiting = rows.filter((r) => !r.restoredAs);

@@ -2,6 +2,7 @@ import { db, todayLagos } from './db';
 import { stockOnHand } from './actions';
 import { formatNaira } from './money';
 import { periodRange, profitAndLoss, verdictFor, type ProfitReport, type Verdict } from './reports';
+import { cancelledBetween, type CancelledSummary } from './archive';
 import type { Kobo, Uuid } from './types';
 
 export interface LowStockItem {
@@ -37,6 +38,7 @@ export interface DailySummary {
   verdict: Verdict;
   newDebts: Kobo;            // sold today and not yet paid
   lowStock: LowStockItem[];
+  cancelled: CancelledSummary;
 }
 
 export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
@@ -60,7 +62,19 @@ export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
     verdict: verdictFor(report, 'today'),
     newDebts: Math.max(0, soldTotal - paidOnThese),
     lowStock: await lowStockItems(businessId),
+    cancelled: await cancelledBetween(businessId, date, date),
   };
+}
+
+/** Lines for the WhatsApp text: how many sales were cancelled, and why. */
+export function cancelledLines(c: CancelledSummary): string[] {
+  if (c.count === 0) return [];
+  return [
+    '',
+    `Cancelled sales: ${c.count} (${formatNaira(c.amount)})`,
+    ...c.rows.slice(0, 10).map((r) => `- ${r.what}${r.customer ? `, ${r.customer}` : ''}, ${formatNaira(r.sale.total_kobo)}: ${r.reason ?? 'No reason recorded'}${r.restoredAs ? ' (restored)' : ''}`),
+    ...(c.rows.length > 10 ? [`...and ${c.rows.length - 10} more`] : []),
+  ];
 }
 
 /** Plain text the owner can send to themselves or a partner on WhatsApp. */
@@ -81,6 +95,7 @@ export function summaryText(businessName: string, s: DailySummary, showProfit = 
   if (s.lowStock.length > 0) {
     lines.push(`Running low: ${s.lowStock.map((i) => i.name).join(', ')}`);
   }
+  lines.push(...cancelledLines(s.cancelled));
   lines.push('', 'Sent with BizBook');
   return lines.join('\n');
 }

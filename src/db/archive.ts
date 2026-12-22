@@ -1,4 +1,5 @@
 import { db, saveRow, stamp } from './db';
+import type { Kobo } from './types';
 import { stockOnHand } from './actions';
 import { MIN_REASON } from './voidSale';
 import type { Payment, Sale, SaleLine, StockMovement, Uuid } from './types';
@@ -114,4 +115,50 @@ export async function restoreSale(sale: Sale, note: string): Promise<Sale> {
     }
     return fresh;
   });
+}
+
+export interface ArchiveRow extends ArchivedSale {
+  what: string; customer: string; cancelledBy: string; restoredBy: string;
+  soldOn: string;       // day the sale was made
+  cancelledOn: string;  // day it was cancelled (Lagos time)
+}
+
+const lagosDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+
+/** Archive entries with names filled in: what was sold, to whom, and who cancelled or restored it. */
+export async function archiveRows(businessId: Uuid): Promise<ArchiveRow[]> {
+  const list = await listArchive(businessId);
+  if (!list.length) return [];
+  const items = new Map((await db.items.where('business_id').equals(businessId).toArray()).map((i) => [i.id, i.name]));
+  const customers = new Map((await db.customers.where('business_id').equals(businessId).toArray()).map((c) => [c.id, c.name]));
+  const people = new Map((await db.members.where('business_id').equals(businessId).toArray()).map((m) => [m.user_id, m.display_name || 'Team member']));
+  const who = (id?: string | null) => (id ? people.get(id) ?? 'Someone' : 'Someone');
+  const out: ArchiveRow[] = [];
+  for (const a of list) {
+    const lines = await db.sale_lines.where('sale_id').equals(a.sale.id).toArray();
+    const first = lines[0];
+    out.push({
+      ...a,
+      what: first ? `${first.quantity} × ${items.get(first.item_id) ?? 'Item'}${lines.length > 1 ? ` +${lines.length - 1} more` : ''}` : 'Sale',
+      customer: a.sale.customer_id ? customers.get(a.sale.customer_id) ?? '' : '',
+      cancelledBy: who(a.reversal.created_by),
+      restoredBy: who(a.restoredAs?.created_by),
+      soldOn: a.sale.occurred_on,
+      cancelledOn: lagosDay(a.reversal.created_at),
+    });
+  }
+  return out;
+}
+
+export interface CancelledSummary { rows: ArchiveRow[]; count: number; stillOut: number; amount: Kobo }
+
+/**
+ * Sales cancelled in a period: those made in it (their figures changed) and those cancelled in it.
+ * `amount` is the value of the ones still in the Archive.
+ */
+export async function cancelledBetween(businessId: Uuid, from: string, to: string): Promise<CancelledSummary> {
+  const within = (d: string) => d >= from && d <= to;
+  const rows = (await archiveRows(businessId)).filter((r) => within(r.soldOn) || within(r.cancelledOn));
+  const out = rows.filter((r) => !r.restoredAs);
+  return { rows, count: rows.length, stillOut: out.length, amount: out.reduce((a, r) => a + r.sale.total_kobo, 0) };
 }

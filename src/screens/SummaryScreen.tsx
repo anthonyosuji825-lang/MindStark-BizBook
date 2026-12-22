@@ -1,6 +1,7 @@
 import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
 import PageHeader from '../components/PageHeader';
+import CancelledSales from '../components/CancelledSales';
 import CashCheck from '../components/CashCheck';
 import { formatNaira } from '../db/money';
 import { dailySummary, summaryText, whatsappShareLink, type DailySummary } from '../db/summary';
@@ -62,6 +63,8 @@ export default function SummaryScreen({
               <p className="pb-2.5 text-[13px] text-[#8A5A00] dark:text-[#FFD27A]">Estimated. Some items have no cost price.</p>
             )}
           </section>
+
+          <CancelledSales data={summary.cancelled} today={summary.date} title="Cancelled today" />
 
           <section className={`${CARD} p-4`}>
             <h2 className={EYEBROW}>Running low</h2>

@@ -313,6 +313,26 @@ export async function buildReportPdf(d: ReportData): Promise<File> {
     y += 10;
   }
 
+  // ---- Cancelled sales, with the reason for each
+  if (d.cancelled.length) {
+    room(34);
+    heading('Cancelled sales', `${d.cancelled.length} · ${formatNaira(d.cancelledAmount)} still cancelled`);
+    font('normal', 8, MUTED);
+    doc.text('Cancelled sales are not counted in sales, profit, stock or debts. Restored ones count again.', M, y);
+    y += 4;
+    autoTable(doc, {
+      ...tableDefaults, startY: y, styles: { ...tableDefaults.styles, fontSize: 8, cellPadding: { top: 2, bottom: 2, left: 1.6, right: 1.6 } },
+      head: [['SOLD', 'CANCELLED', 'ITEMS', 'REASON', 'BY', 'AMOUNT']],
+      body: d.cancelled.map((c) => [short(c.soldOn), short(c.cancelledOn), fit(`${c.items}${c.customer ? ` (${c.customer})` : ''}`, 30), `${c.reason}${c.restored ? ' [restored]' : ''}`, fit(c.by, 14), formatNaira(c.total)]),
+      columnStyles: { 0: { cellWidth: 16 }, 1: { cellWidth: 20 }, 2: { cellWidth: 40 }, 3: { cellWidth: 55 }, 4: { cellWidth: 20 }, 5: { halign: 'right', cellWidth: 29 } },
+      didParseCell: (h) => {
+        if (h.section === 'head' && h.column.index === 5) h.cell.styles.halign = 'right';
+        if (h.section === 'body' && d.cancelled[h.row.index]?.restored) h.cell.styles.textColor = [150, 160, 153];
+      },
+    });
+    y = finalY() + 10;
+  }
+
   // ---- Every sale
   if (!d.summary && d.sales.length) {
     doc.addPage();
