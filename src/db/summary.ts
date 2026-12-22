@@ -36,6 +36,7 @@ export interface DailySummary {
   date: string;
   report: ProfitReport;
   verdict: Verdict;
+  salesCount: number;        // sales made today that were not cancelled
   newDebts: Kobo;            // sold today and not yet paid
   lowStock: LowStockItem[];
   cancelled: CancelledSummary;
@@ -54,12 +55,15 @@ export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
         .filter((p) => !p.deleted_at)
         .reduce((sum, p) => sum + p.amount_kobo, 0)
     : 0;
+  const undone = new Set(sales.filter((x) => x.reverses_id).map((x) => x.reverses_id));
+  const salesCount = sales.filter((x) => !x.reverses_id && !undone.has(x.id)).length;
   const soldTotal = sales.reduce((sum, s) => sum + s.total_kobo, 0);
 
   return {
     date,
     report,
     verdict: verdictFor(report, 'today'),
+    salesCount,
     newDebts: Math.max(0, soldTotal - paidOnThese),
     lowStock: await lowStockItems(businessId),
     cancelled: await cancelledBetween(businessId, date, date),

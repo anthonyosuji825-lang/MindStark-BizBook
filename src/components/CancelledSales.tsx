@@ -29,7 +29,7 @@ export default function CancelledSales({ data, today, title = 'Cancelled sales' 
             <p className="mt-1 break-words text-[14px] font-semibold text-[#8A5A00] dark:text-[#FFD27A]">
               “{r.reason ?? 'No reason recorded'}”
             </p>
-            <p className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] ${MUTED}`}>
+            <p className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] ${MUTED}`}>
               <span>Sold {day(r.soldOn).toLowerCase()}</span>
               <span>· Cancelled {day(r.cancelledOn).toLowerCase()} by {r.cancelledBy}</span>
               {r.restoredAs && <span className={`${PILL} bg-[#DDF0E2] text-[#0F4A2C] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]`}>Restored</span>}
