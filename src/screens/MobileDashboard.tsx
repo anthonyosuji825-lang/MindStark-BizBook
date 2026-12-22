@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import BrandMark from '../components/BrandMark';
 import SaleSheet from '../components/SaleSheet';
 import { takesJobs } from '../lib/jobs';
@@ -111,11 +111,29 @@ function niceStep(x: number): number {
   const f = x / p;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
 }
-/** A long amount gets a slightly smaller font so it never wraps or spills out of its card. */
-function fitEm(text: string, base: number): string {
-  const n = text.length;
-  const k = n <= 8 ? 1 : n <= 9 ? 0.9 : n <= 11 ? 0.8 : 0.7;
-  return `${+(base * k).toFixed(2)}em`;
+
+/** An amount that shrinks just enough to fit the space it is given, measured on the real screen. */
+function FitText({ text, base, className }: { text: string; base: number; className?: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const inner = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const outer = box.current, el = inner.current;
+    if (!outer || !el) return;
+    const fit = () => {
+      el.style.fontSize = `${base}em`;
+      const room = outer.clientWidth, need = el.scrollWidth;
+      if (room > 0 && need > room) el.style.fontSize = `${+(base * (room / need) * 0.97).toFixed(3)}em`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(outer);
+    return () => watch.disconnect();
+  }, [text, base]);
+  return (
+    <span ref={box} className="block min-w-0">
+      <span ref={inner} className={`inline-block whitespace-nowrap ${className ?? ''}`} style={{ fontSize: `${base}em` }}>{text}</span>
+    </span>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +222,7 @@ function Stat({ icon, tone, label, value, note, noteTone, onClick }: {
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block whitespace-nowrap text-[0.88em] font-semibold ${INK}`}>{label}</span>
-        <span className={`block whitespace-nowrap font-extrabold leading-[1.2] tabular-nums ${INK}`} style={{ fontSize: fitEm(value, 1.2) }}>{value}</span>
+        <FitText text={value} base={1.2} className={`font-extrabold leading-[1.2] tabular-nums ${INK}`} />
         {note && <span className={`block whitespace-nowrap text-[0.85em] font-bold ${noteTone ?? MUTED}`}>{note}</span>}
       </span>
     </button>
@@ -223,7 +241,7 @@ function LinkCard({ icon, tone, label, value, sub, onClick }: {
       <span className={`grid size-[2.4em] shrink-0 place-items-center rounded-full ${disc}`}><Ico name={icon} em={1.2} /></span>
       <span className="min-w-0 flex-1">
         <span className={`block whitespace-nowrap text-[0.84em] font-semibold ${INK}`}>{label}</span>
-        <span className={`block whitespace-nowrap font-extrabold leading-[1.2] tabular-nums ${INK}`} style={{ fontSize: fitEm(value, 1.05) }}>{value}</span>
+        <FitText text={value} base={1.05} className={`font-extrabold leading-[1.2] tabular-nums ${INK}`} />
         {sub && <span className={`mt-[0.1em] flex items-center gap-[0.25em] whitespace-nowrap text-[0.74em] ${MUTED}`}>{sub}</span>}
       </span>
       <span className={`block size-[0.95em] shrink-0 ${MUTED}`}><ChevronRight /></span>
@@ -559,9 +577,9 @@ export default function MobileDashboard({
                 <div className="min-w-0">
                   <p className="whitespace-nowrap text-[0.98em] font-semibold text-white/85">{loss ? 'Net Loss' : 'Net Profit'}</p>
                   {report ? (
-                    <p style={{ fontSize: fitEm(netText, 2.4) }}
-                      className={`mt-[0.15em] whitespace-nowrap font-extrabold leading-[1.1] tracking-tight tabular-nums ${loss ? 'text-[#FFB4A8]' : 'bg-gradient-to-b from-[#FFF0B8] to-[#EBB63E] bg-clip-text text-transparent'}`}>
-                      {netText}
+                    <p className="mt-[0.15em] leading-[1.1]">
+                      <FitText text={netText} base={2.4}
+                        className={`font-extrabold leading-[1.1] tracking-tight tabular-nums ${loss ? 'text-[#FFB4A8]' : 'bg-gradient-to-b from-[#FFF0B8] to-[#EBB63E] bg-clip-text text-transparent'}`} />
                     </p>
                   ) : (
                     <span className="mt-[0.3em] block h-[2.2em] w-[7em] animate-pulse rounded bg-white/15" />
@@ -578,11 +596,11 @@ export default function MobileDashboard({
 
                 <div className="relative min-w-0">
                   <p className="whitespace-nowrap text-[0.92em] text-white/80">Sales</p>
-                  <p className="relative whitespace-nowrap font-extrabold leading-[1.2] tabular-nums" style={{ fontSize: fitEm(salesText, 1.25) }}>{salesText}</p>
+                  <p className="relative leading-[1.2]"><FitText text={salesText} base={1.25} className="font-extrabold leading-[1.2] tabular-nums" /></p>
                   <p className="mt-[0.7em] whitespace-nowrap text-[0.92em] text-white/80">Costs</p>
-                  <p className="relative whitespace-nowrap font-extrabold leading-[1.2] tabular-nums" style={{ fontSize: fitEm(costsText, 1.25) }}>{costsText}</p>
+                  <p className="relative leading-[1.2]"><FitText text={costsText} base={1.25} className="font-extrabold leading-[1.2] tabular-nums" /></p>
                   {!loss && (
-                    <svg aria-hidden="true" viewBox="0 0 90 70" className="pointer-events-none absolute -bottom-[0.4em] -right-[0.3em] w-[3.8em] opacity-50">
+                    <svg aria-hidden="true" viewBox="0 0 90 70" className="pointer-events-none absolute -bottom-[0.4em] -right-[0.3em] w-[3.8em] opacity-30">
                       <defs>
                         <linearGradient id="bb-hero-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#9C7120" /><stop offset="1" stopColor="#E6B341" /></linearGradient>
                       </defs>
