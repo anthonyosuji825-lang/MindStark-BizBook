@@ -468,7 +468,7 @@ export default function MobileDashboard({
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-b from-[#FDF8EA] to-[#F6EED8] dark:from-[#101712] dark:to-[#101712]" />
 
       <div style={{ fontSize: BASE_SIZE }} className={`relative mx-auto w-full max-w-[27em] overflow-x-clip pb-[1.5em] ${INK}`}>
-        <HeaderWave />
+        {!can('reports') && <HeaderWave anchor="page" />}
 
         <main className="relative flex flex-col gap-[1.05em] px-[1em] pt-[max(1em,env(safe-area-inset-top))]">
           {/* Header: brand on the left, alerts and profile on the right. */}
@@ -550,12 +550,14 @@ export default function MobileDashboard({
 
           {/* Profit */}
           {can('reports') && (
-            <section aria-label="Profit" className="relative overflow-hidden rounded-[1.7em] bg-[linear-gradient(135deg,#1D5E39_0%,#12452A_55%,#0A3220_100%)] p-[1.05em] text-white shadow-[0_22px_36px_-18px_rgba(10,50,32,0.9)] ring-1 ring-white/10">
+            <div className="relative">
+              <HeaderWave anchor="hero" />
+              <section aria-label="Profit" className="relative z-10 overflow-hidden rounded-[1.9em] bg-[linear-gradient(145deg,#215F3A_0%,#14492B_50%,#0B3522_100%)] p-[1.1em] text-white shadow-[0_24px_40px_-20px_rgba(10,50,32,0.95),inset_0_1px_0_rgba(255,255,255,0.14)] ring-1 ring-[#A8DDB6]/25">
               <div aria-hidden="true" className="pointer-events-none absolute -right-[2em] -top-[2.5em] size-[10em] rounded-full bg-[#F2C14E]/15 blur-2xl" />
 
               <div className="relative flex items-center justify-between gap-[0.5em]">
-                <label className="relative inline-flex h-[2.5em] shrink-0 items-center gap-[0.45em] whitespace-nowrap rounded-full border border-white/25 bg-white/[0.06] pl-[0.75em] pr-[0.6em] text-[0.92em] font-semibold text-[#F6D77A]">
-                  <span className="block size-[1.1em]"><BarsIcon /></span>
+                <label className="relative inline-flex h-[2.5em] shrink-0 items-center gap-[0.45em] whitespace-nowrap rounded-full border border-white/25 bg-white/[0.06] pl-[0.75em] pr-[0.6em] text-[0.92em] font-semibold text-[#F3ECD6]">
+                  <span className="block size-[1.1em] text-[#F6CB4F]"><BarsIcon /></span>
                   {PERIOD_NAME[period]}
                   <span className="block size-[0.95em] text-white/85"><ChevronDown /></span>
                   <select aria-label="Show profit for" value={period} onChange={(e) => setPeriod(e.target.value as Period)}
@@ -575,11 +577,11 @@ export default function MobileDashboard({
 
               <div className="relative mt-[1.1em] grid grid-cols-[minmax(0,1.25fr)_1px_minmax(0,1fr)] gap-[0.9em]">
                 <div className="min-w-0">
-                  <p className="whitespace-nowrap text-[0.98em] font-semibold text-white/85">{loss ? 'Net Loss' : 'Net Profit'}</p>
+                  <p className="whitespace-nowrap text-[1.05em] font-semibold text-white/90">{loss ? 'Net Loss' : 'Net Profit'}</p>
                   {report ? (
                     <p className="mt-[0.15em] leading-[1.1]">
                       <FitText text={netText} base={2.4}
-                        className={`font-extrabold leading-[1.1] tracking-tight tabular-nums ${loss ? 'text-[#FFB4A8]' : 'bg-gradient-to-b from-[#FFF0B8] to-[#EBB63E] bg-clip-text text-transparent'}`} />
+                        className={`font-extrabold leading-[1.1] tracking-tight tabular-nums ${loss ? 'text-[#FFB4A8]' : 'bg-gradient-to-b from-[#FFF0B8] to-[#EBB63E] bg-clip-text text-transparent [filter:drop-shadow(0_2px_14px_rgba(246,203,79,0.3))]'}`} />
                     </p>
                   ) : (
                     <span className="mt-[0.3em] block h-[2.2em] w-[7em] animate-pulse rounded bg-white/15" />
@@ -596,20 +598,22 @@ export default function MobileDashboard({
 
                 <div className="relative min-w-0">
                   <p className="whitespace-nowrap text-[0.92em] text-white/80">Sales</p>
-                  <p className="relative leading-[1.2]"><FitText text={salesText} base={1.25} className="font-extrabold leading-[1.2] tabular-nums" /></p>
+                  <p className="relative z-10 leading-[1.2]"><FitText text={salesText} base={1.25} className="font-extrabold leading-[1.2] tabular-nums" /></p>
                   <p className="mt-[0.7em] whitespace-nowrap text-[0.92em] text-white/80">Costs</p>
-                  <p className="relative leading-[1.2]"><FitText text={costsText} base={1.25} className="font-extrabold leading-[1.2] tabular-nums" /></p>
+                  <p className="relative z-10 leading-[1.2]"><FitText text={costsText} base={1.25} className="font-extrabold leading-[1.2] tabular-nums" /></p>
                   {!loss && (
-                    <svg aria-hidden="true" viewBox="0 0 90 70" className="pointer-events-none absolute -bottom-[0.4em] -right-[0.3em] w-[3.8em] opacity-30">
+                    <svg aria-hidden="true" viewBox="0 0 120 84" className="pointer-events-none absolute -bottom-[0.6em] -right-[0.3em] w-[5em] opacity-90">
                       <defs>
-                        <linearGradient id="bb-hero-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#9C7120" /><stop offset="1" stopColor="#E6B341" /></linearGradient>
+                        <linearGradient id="bb-hero-bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#7A5A1C" /><stop offset="1" stopColor="#DDAE3C" /></linearGradient>
+                        <linearGradient id="bb-hero-swoosh" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#2A8050" stopOpacity="0.2" /><stop offset="1" stopColor="#4FB57C" /></linearGradient>
                       </defs>
-                      <rect x="2" y="50" width="14" height="18" rx="2" fill="url(#bb-hero-bar)" />
-                      <rect x="22" y="40" width="14" height="28" rx="2" fill="url(#bb-hero-bar)" />
-                      <rect x="42" y="26" width="14" height="42" rx="2" fill="url(#bb-hero-bar)" />
-                      <rect x="62" y="12" width="14" height="56" rx="2" fill="url(#bb-hero-bar)" />
-                      <path d="M0 44 30 28l12 8L84 4" fill="none" stroke="#3E9B63" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-                      <path d="M72 3h12.5v12" fill="none" stroke="#3E9B63" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+                      <rect x="6" y="82" width="108" height="2" rx="1" fill="#9C7120" opacity="0.5" />
+                      <rect x="14" y="58" width="17" height="24" rx="2.5" fill="url(#bb-hero-bars)" />
+                      <rect x="40" y="46" width="17" height="36" rx="2.5" fill="url(#bb-hero-bars)" />
+                      <rect x="66" y="30" width="17" height="52" rx="2.5" fill="url(#bb-hero-bars)" />
+                      <rect x="92" y="12" width="17" height="70" rx="2.5" fill="url(#bb-hero-bars)" />
+                      <path d="M4 68C34 64 60 46 100 14" fill="none" stroke="url(#bb-hero-swoosh)" strokeWidth="5" strokeLinecap="round" />
+                      <path d="M85 9H101V25" fill="none" stroke="#4FB57C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   )}
                 </div>
@@ -617,6 +621,7 @@ export default function MobileDashboard({
 
               {report?.isEstimate && <p className="relative mt-[0.9em] whitespace-nowrap text-[0.8em] italic text-[#FFD27A]">Estimate: some items have no cost price yet.</p>}
             </section>
+            </div>
           )}
 
           {/* Weekly performance */}
