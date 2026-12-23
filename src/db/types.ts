@@ -57,6 +57,18 @@ export interface NoteEvent extends SyncFields {
   body: string | null;
 }
 
+export type ScheduleKind = 'meeting' | 'delivery' | 'payment' | 'other';
+
+/** Something on the shared calendar. Owner and managers add these; everyone sees them. */
+export interface ScheduleItem extends SyncFields {
+  title: string;
+  details: string | null;
+  kind: ScheduleKind;
+  starts_at: IsoTime;              // a real moment in time (Lagos time is +01:00)
+  remind_before: number[];         // minutes before it starts; 0 means when it starts
+  done: boolean;
+}
+
 export interface Member extends SyncFields {
   user_id: Uuid;
   role: 'owner' | 'manager' | 'staff';
@@ -204,7 +216,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {

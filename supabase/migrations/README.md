@@ -12,6 +12,7 @@ database. To rebuild the database from nothing, run `schema.sql`, then each file
 | 005_add_member_by_email.sql | Adds people by email; they join once their email is confirmed |
 | 006_business_branding.sql | Brand colour and receipt style for each business |
 | 007_notes.sql | Notes from staff and managers to the owner or manager, with who may write to whom |
+| 008_schedule.sql | The shared Schedule (owner and managers add, everyone sees) and the tables behind phone alerts |
 
 Adding people by email only works for accounts whose email was confirmed through a real
 confirmation message, so turn on "Confirm email" and a custom SMTP sender in Supabase first.

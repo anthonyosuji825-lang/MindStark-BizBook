@@ -75,3 +75,30 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fonts(request));
   }
 });
+
+// Alerts. A reminder arrives from the server even when the app is closed; tapping it opens the Schedule.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* plain text or nothing */ }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'BizBook', {
+      body: data.body || '',
+      tag: data.tag,            // the same tag replaces an alert the app already showed, so it is never doubled
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { url: data.url || '/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => 'focus' in w);
+      if (open) return open.navigate(url).then((w) => (w || open).focus()).catch(() => open.focus());
+      return self.clients.openWindow(url);
+    }),
+  );
+});

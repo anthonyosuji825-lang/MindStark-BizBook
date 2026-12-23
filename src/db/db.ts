@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   Business, Member, Customer, Staff, Item, ItemUnit, Sale, SaleLine, Payment, Job,
-  Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog, Note, NoteEvent,
+  Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog, Note, NoteEvent, ScheduleItem,
   OutboxEntry, MetaEntry, TemplateDef, SyncTable, SyncFields, Uuid, IsoDate,
 } from './types';
 
@@ -24,6 +24,7 @@ export class BizBookDB extends Dexie {
   reminders_log!: Table<ReminderLog, Uuid>;
   notes!: Table<Note, Uuid>;
   note_events!: Table<NoteEvent, Uuid>;
+  schedule_items!: Table<ScheduleItem, Uuid>;
   templates!: Table<TemplateDef, string>;
   outbox!: Table<OutboxEntry, number>;
   meta!: Table<MetaEntry, string>;
@@ -55,6 +56,9 @@ export class BizBookDB extends Dexie {
     this.version(2).stores({
       notes: 'id, business_id, created_by',
       note_events: 'id, business_id, note_id',
+    });
+    this.version(3).stores({
+      schedule_items: 'id, business_id, [business_id+starts_at]',
     });
   }
 }

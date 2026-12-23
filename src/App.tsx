@@ -5,12 +5,15 @@ import { supabase } from './lib/supabase';
 import { db, purgeBusiness } from './db/db';
 import { hasPin } from './db/pin';
 import { hasNotes, rulesOf, unseenCount } from './db/notes';
+import { comingUp, dueReminders, reminderMessage, scheduleItems, whenText } from './db/schedule';
+import { showLocal } from './lib/push';
 import { useLive } from './lib/useBusinessData';
 import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
 import StockTabs from './components/StockTabs';
+import ScheduleScreen from './screens/ScheduleScreen';
 import NotesScreen from './screens/NotesScreen';
 import SaleArchiveScreen from './screens/SaleArchiveScreen';
 import SalesHistoryScreen from './screens/SalesHistoryScreen';
@@ -105,6 +108,25 @@ function SignedIn({ session }: { session: Session }) {
   const business = data && (data.list.find((b) => b.id === data.activeId) ?? data.list[0] ?? null);
   const myMember = data && business ? data.members.find((m) => m.business_id === business.id) : undefined;
   const notesWaiting = useLive(() => (business && myMember ? unseenCount(business.id, myMember) : Promise.resolve(0)), 0, [business?.id, myMember?.role, myMember?.user_id]);
+  const scheduleSoon = useLive(async () => (business ? comingUp(await scheduleItems(business.id)).map((i) => ({ id: i.id, title: i.title, when: whenText(i.starts_at) })) : []),
+    [] as { id: string; title: string; when: string }[], [business?.id]);
+  // While the app is open, show each reminder when its time comes. Closed-app alerts come from the server.
+  const scheduleBusinessId = business?.id;
+  useEffect(() => {
+    if (!scheduleBusinessId) return;
+    const tick = async () => {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      for (const d of dueReminders(await scheduleItems(scheduleBusinessId))) {
+        if (await db.meta.get(d.key)) continue;
+        await db.meta.put({ key: d.key, value: new Date().toISOString() });
+        const m = reminderMessage(d.item, d.minutes);
+        await showLocal(m.title, m.body, `sched-${d.item.id}-${d.minutes}`);
+      }
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [scheduleBusinessId]);
   const [firstSyncDone, setFirstSyncDone] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -112,7 +134,7 @@ function SignedIn({ session }: { session: Session }) {
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' ? 'sell' : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'notes' ? go : 'home';
   });
   useEffect(() => { void keepStorage(); }, []);
 
@@ -195,6 +217,8 @@ function SignedIn({ session }: { session: Session }) {
     screen = <ProfitScreen businessId={business.id} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'summary') {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} fullReports={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
+  } else if (shown === 'schedule') {
+    screen = <ScheduleScreen businessId={business.id} me={member} onBack={home} />;
   } else if (shown === 'notes' && notesOn) {
     screen = <NotesScreen business={business} me={member} onBack={home} onRestock={can('stock') ? () => setView('restock') : undefined} />;
   } else if (shown === 'salearchive') {
@@ -235,6 +259,8 @@ function SignedIn({ session }: { session: Session }) {
         onArchive={() => setView('archive')}
         onSaleArchive={() => setView('salearchive')}
         onNotes={() => setView('notes')}
+        onSchedule={() => setView('schedule')}
+        scheduleSoon={scheduleSoon}
         notesOn={notesOn}
         notesWaiting={notesWaiting}
         onSettings={() => setView('settings')}

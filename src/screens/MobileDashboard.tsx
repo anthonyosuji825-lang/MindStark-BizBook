@@ -36,6 +36,8 @@ export type HomeProps = {
   onNotes: () => void;
   notesOn: boolean;
   notesWaiting: number;
+  onSchedule: () => void;
+  scheduleSoon: { id: string; title: string; when: string }[];
   onSettings: () => void;
 };
 
@@ -257,7 +259,7 @@ function LinkCard({ icon, tone, label, value, sub, onClick }: {
 // The screen
 // ---------------------------------------------------------------------------
 export default function MobileDashboard({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSchedule, scheduleSoon, onSettings,
 }: HomeProps) {
   const status = useSyncStatus();
   const today = todayLagos();
@@ -450,6 +452,7 @@ export default function MobileDashboard({
   if (backupNudge) attention.push({ key: 'backup', icon: 'download', rule: 'border-l-[#D9A21B]', title: 'Save a backup of your records', sub: backupNudge, go: onSettings });
   if (lowStock.length > 0) attention.push({ key: 'low', icon: 'alert', rule: 'border-l-[#C0392B]', title: `${lowStock.length} ${lowStock.length === 1 ? 'item is' : 'items are'} running low`, sub: lowStock.slice(0, 3).map((i) => i.name).join(', '), go: onItems });
   if (notesWaiting > 0) attention.push({ key: 'notes', icon: 'note', rule: 'border-l-[#14653A]', title: `${notesWaiting} new ${notesWaiting === 1 ? 'note' : 'notes'} from your team`, sub: 'Tap to read', go: onNotes });
+  if (scheduleSoon.length > 0) attention.push({ key: 'schedule', icon: 'calendar', rule: 'border-l-[#14653A]', title: scheduleSoon.length === 1 ? scheduleSoon[0].title : `${scheduleSoon.length} things coming up`, sub: scheduleSoon.length === 1 ? scheduleSoon[0].when : scheduleSoon.slice(0, 2).map((i) => `${i.title}, ${i.when.toLowerCase()}`).join(' · '), go: onSchedule });
   if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
 
   // Listed down each column: the 1st and 2nd go in column one, the 3rd and 4th in column two, and so on.
@@ -462,6 +465,7 @@ export default function MobileDashboard({
     { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
     { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
+    { key: 'schedule', icon: 'calendar', label: 'Schedule', go: onSchedule, show: true },
     { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
     { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
     { key: 'archive', icon: 'folder', label: 'Summary history', go: onArchive, show: can('reports') },
