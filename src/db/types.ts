@@ -31,8 +31,30 @@ export interface Business extends Omit<SyncFields, 'business_id'> {
   logo?: string | null;          // small image stored as a data URL
   brand_color?: string | null;   // the business's own colour, like #1D4ED8
   receipt_options?: Record<string, unknown> | null;   // how its receipts look
+  note_rules?: NoteRules | null;   // who staff may write notes to
   currency: 'NGN';
   language: 'en' | 'pcm';
+}
+
+/** Who staff may write notes to. A manager can always write to the owner. */
+export interface NoteRules { staff_owner: boolean; staff_manager: boolean }
+
+export type NoteKind = 'restock' | 'customer' | 'problem' | 'general';
+
+/** A message from staff or a manager. Never edited: what happens next is recorded as NoteEvents. */
+export interface Note extends SyncFields {
+  body: string;
+  kind: NoteKind;
+  item_id: Uuid | null;
+  customer_id: Uuid | null;
+  to_owner: boolean;
+  to_manager: boolean;
+}
+
+export interface NoteEvent extends SyncFields {
+  note_id: Uuid;
+  action: 'seen' | 'done' | 'reopen' | 'reply';
+  body: string | null;
 }
 
 export interface Member extends SyncFields {
@@ -182,7 +204,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {

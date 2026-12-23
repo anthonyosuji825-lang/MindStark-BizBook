@@ -4,11 +4,14 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { db, purgeBusiness } from './db/db';
 import { hasPin } from './db/pin';
+import { hasNotes, rulesOf, unseenCount } from './db/notes';
+import { useLive } from './lib/useBusinessData';
 import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
 import StockTabs from './components/StockTabs';
+import NotesScreen from './screens/NotesScreen';
 import SaleArchiveScreen from './screens/SaleArchiveScreen';
 import SalesHistoryScreen from './screens/SalesHistoryScreen';
 import CustomersScreen from './screens/CustomersScreen';
@@ -100,6 +103,8 @@ function SignedIn({ session }: { session: Session }) {
   const email = session.user.email ?? '';
   const data = useBusinesses(userId);
   const business = data && (data.list.find((b) => b.id === data.activeId) ?? data.list[0] ?? null);
+  const myMember = data && business ? data.members.find((m) => m.business_id === business.id) : undefined;
+  const notesWaiting = useLive(() => (business && myMember ? unseenCount(business.id, myMember) : Promise.resolve(0)), 0, [business?.id, myMember?.role, myMember?.user_id]);
   const [firstSyncDone, setFirstSyncDone] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -155,6 +160,7 @@ function SignedIn({ session }: { session: Session }) {
   const home = () => setView('home');
   const member = data!.members.find((m) => m.business_id === business.id)!;
   const can = (p: Perm) => allowed(member, p);
+  const notesOn = hasNotes(member.role, rulesOf(business));
   const shown: View = VIEW_PERM[view] && !can(VIEW_PERM[view]) ? 'home' : view;
   let screen: ReactNode;
   if (shown === 'sell') {
@@ -189,6 +195,8 @@ function SignedIn({ session }: { session: Session }) {
     screen = <ProfitScreen businessId={business.id} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'summary') {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} fullReports={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
+  } else if (shown === 'notes' && notesOn) {
+    screen = <NotesScreen business={business} me={member} onBack={home} onRestock={can('stock') ? () => setView('restock') : undefined} />;
   } else if (shown === 'salearchive') {
     screen = <SaleArchiveScreen businessId={business.id} canRestore={member.role !== 'staff'} onBack={home} />;
   } else if (shown === 'archive') {
@@ -226,6 +234,9 @@ function SignedIn({ session }: { session: Session }) {
         onHistory={() => setView('history')}
         onArchive={() => setView('archive')}
         onSaleArchive={() => setView('salearchive')}
+        onNotes={() => setView('notes')}
+        notesOn={notesOn}
+        notesWaiting={notesWaiting}
         onSettings={() => setView('settings')}
       />
     );
@@ -234,7 +245,7 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <PinGate>
       <div className="lg:flex">
-        <SideNav business={business} view={view} go={setView} can={can} name={member.display_name ?? undefined} role={member.role} />
+        <SideNav business={business} view={view} go={setView} can={can} name={member.display_name ?? undefined} role={member.role} notesOn={notesOn} notesWaiting={notesWaiting} />
         <div key={business.id} className={`flex min-h-dvh min-w-0 flex-1 flex-col ${bar ? 'pb-28 lg:pb-0' : ''}`}>{screen}</div>
       </div>
       {bar && <BottomNav view={view} go={setView} />}

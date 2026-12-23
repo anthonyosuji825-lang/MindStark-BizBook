@@ -154,7 +154,7 @@ export default function HomeScreen(props: Parameters<typeof DesktopHome>[0]) {
 type WeekDay = { date: string; sales: number; costs: number };
 
 function DesktopHome({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSettings,
 }: {
   business: Business;
   can: (p: Perm) => boolean;
@@ -169,6 +169,9 @@ function DesktopHome({
   onHistory: () => void;
   onArchive: () => void;
   onSaleArchive: () => void;
+  onNotes: () => void;
+  notesOn: boolean;
+  notesWaiting: number;
   onSettings: () => void;
 }) {
   const status = useSyncStatus();
@@ -351,6 +354,7 @@ function DesktopHome({
   if (pinSet === false) attention.push({ key: 'pin', icon: 'lock', rule: 'border-l-[#D9A21B]', title: 'Protect your books with a PIN', sub: 'It takes 10 seconds', go: onSettings });
   if (backupNudge) attention.push({ key: 'backup', icon: 'download', rule: 'border-l-[#D9A21B]', title: 'Save a backup of your records', sub: backupNudge, go: onSettings });
   if (lowStock.length > 0) attention.push({ key: 'low', icon: 'alert', rule: 'border-l-[#C0392B]', title: `${lowStock.length} ${lowStock.length === 1 ? 'item is' : 'items are'} running low`, sub: lowStock.slice(0, 3).map((i) => i.name).join(', '), go: onItems });
+  if (notesWaiting > 0) attention.push({ key: 'notes', icon: 'note', rule: 'border-l-[#14653A]', title: `${notesWaiting} new ${notesWaiting === 1 ? 'note' : 'notes'} from your team`, sub: 'Tap to read', go: onNotes });
   if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
 
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
@@ -359,6 +363,7 @@ function DesktopHome({
     { key: 'items', icon: 'stock', label: `Manage stock${stockCount > 0 ? ` · ${stockCount}` : ''}`, go: onItems, show: true },
     { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
     { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
+    { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
     { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },

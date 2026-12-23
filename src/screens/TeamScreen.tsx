@@ -3,6 +3,7 @@ import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from 'react';
+import NoteRulesCard from '../components/NoteRulesCard';
 import PermissionsEditor from '../components/PermissionsEditor';
 import { db, saveRow, todayLagos } from '../db/db';
 import { formatNaira } from '../db/money';
@@ -203,6 +204,8 @@ export default function TeamScreen({ business, me, onBack }: { business: Busines
               {[...data.members].sort((a, b) => ORDER[a.role] - ORDER[b.role]).map((m) => <MemberRow key={m.id} m={m as Who} me={me} />)}
             </ul>
           </section>
+
+          {me.role === 'owner' && <NoteRulesCard business={business} />}
 
           {pending.length > 0 && (
             <section>

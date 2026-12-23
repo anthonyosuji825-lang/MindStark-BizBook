@@ -6,7 +6,7 @@ import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'salearchive' | 'help' | 'customize';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'salearchive' | 'notes' | 'help' | 'customize';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -103,6 +103,7 @@ const SIDE_PATHS: Partial<Record<View, string>> = {
   archive: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   jobs: 'M4 8h16v12H4zM9 8V5h6v3',
   salearchive: 'M3 4h18v4H3zM5 8v11h14V8M10 12h4',
+  notes: 'M5 3h14v14l-4 4H5zM15 21v-4h4M8 8h8M8 12h5',
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.6 9.6a2.5 2.5 0 114.2 1.8c-.9.7-1.8 1.2-1.8 2.4M12 17h.01',
   team: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1-4-3-5',
   business: 'M4 9l1.6-5h12.8L20 9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M5 11.5V20h14v-8.5M10 20v-5h4v5',
@@ -115,6 +116,7 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
   { title: 'Sell and stock', items: [
     { key: 'history', label: 'Sales history' },
     { key: 'salearchive', label: 'Archive' },
+    { key: 'notes', label: 'Notes' },
     { key: 'items', label: 'Items and stock', match: ['items', 'restock', 'lost'] },
     { key: 'customers', label: 'Customers' },
     { key: 'debts', label: 'Who owes me' },
@@ -135,11 +137,12 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
 
 const ROLE_LABEL: Record<string, string> = { owner: 'Owner', manager: 'Manager', staff: 'Staff' };
 
-export function SideNav({ business, view, go, can, name, role }: {
+export function SideNav({ business, view, go, can, name, role, notesOn = false, notesWaiting = 0 }: {
   business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean; name?: string; role?: string;
+  notesOn?: boolean; notesWaiting?: number;
 }) {
   const jobs = takesJobs(business.business_type);
-  const visible = (e: Entry) => (e.key !== 'jobs' || jobs) && (e.key !== 'team' || can('team')) && (!NEEDS[e.key] || can(NEEDS[e.key]));
+  const visible = (e: Entry) => (e.key !== 'jobs' || jobs) && (e.key !== 'team' || can('team')) && (e.key !== 'notes' || notesOn) && (!NEEDS[e.key] || can(NEEDS[e.key]));
   const who = name?.trim() || 'Profile';
   const onProfile = view === 'profile' || view === 'settings';
 
@@ -180,6 +183,7 @@ export function SideNav({ business, view, go, can, name, role }: {
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px] shrink-0" fill="none" stroke="currentColor"
                       strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><path d={SIDE_PATHS[e.key]} /></svg>
                     {e.label}
+                    {e.key === 'notes' && notesWaiting > 0 && <span className="ml-auto rounded-full bg-[#14653A] px-2 py-0.5 text-[12px] font-bold text-white dark:bg-[#8FD6AC] dark:text-[#0F4A2C]">{notesWaiting}</span>}
                   </button>
                 );
               })}

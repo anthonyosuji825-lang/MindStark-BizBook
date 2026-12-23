@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   Business, Member, Customer, Staff, Item, ItemUnit, Sale, SaleLine, Payment, Job,
-  Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog,
+  Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog, Note, NoteEvent,
   OutboxEntry, MetaEntry, TemplateDef, SyncTable, SyncFields, Uuid, IsoDate,
 } from './types';
 
@@ -22,6 +22,8 @@ export class BizBookDB extends Dexie {
   owner_drawings!: Table<OwnerDrawing, Uuid>;
   debt_write_offs!: Table<DebtWriteOff, Uuid>;
   reminders_log!: Table<ReminderLog, Uuid>;
+  notes!: Table<Note, Uuid>;
+  note_events!: Table<NoteEvent, Uuid>;
   templates!: Table<TemplateDef, string>;
   outbox!: Table<OutboxEntry, number>;
   meta!: Table<MetaEntry, string>;
@@ -49,6 +51,10 @@ export class BizBookDB extends Dexie {
       templates: 'key',
       outbox: '++seq, table, row_id',
       meta: 'key',
+    });
+    this.version(2).stores({
+      notes: 'id, business_id, created_by',
+      note_events: 'id, business_id, note_id',
     });
   }
 }
@@ -118,7 +124,7 @@ export async function saveRow<T extends { id: Uuid }>(
 /** Tables that hold money. Their rows are never edited; use reverse() below. */
 export const LEDGER_TABLES: SyncTable[] = [
   'sales', 'sale_lines', 'payments', 'purchases', 'stock_movements',
-  'expenses', 'owner_drawings', 'debt_write_offs',
+  'expenses', 'owner_drawings', 'debt_write_offs', 'notes', 'note_events',
 ];
 
 /**
