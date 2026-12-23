@@ -452,20 +452,23 @@ export default function MobileDashboard({
   if (notesWaiting > 0) attention.push({ key: 'notes', icon: 'note', rule: 'border-l-[#14653A]', title: `${notesWaiting} new ${notesWaiting === 1 ? 'note' : 'notes'} from your team`, sub: 'Tap to read', go: onNotes });
   if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
 
-  // Listed down each column, so on screen it reads: row one = 1st, 3rd, 5th, 7th; row two = 2nd, 4th, 6th.
+  // Listed down each column: the 1st and 2nd go in column one, the 3rd and 4th in column two, and so on.
+  // Four columns make a page, so the first eight (the ones most people use) are on the first page.
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
+    { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
     { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
-    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'items', icon: 'stock', label: 'Manage stock', go: onItems, show: true },
     { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
-    { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
-    { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
-    { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
-    { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
+    { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
+    { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
+    { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
+    { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
     { key: 'archive', icon: 'folder', label: 'Summary history', go: onArchive, show: can('reports') },
   ];
   const shortcuts = actions.filter((a) => a.show);
+  const actionPages = Math.ceil(shortcuts.length / 8);
+  const [actionPage, setActionPage] = useState(0);
 
   const go = (fn: () => void) => () => { setBell(false); fn(); };
 
@@ -724,23 +727,33 @@ export default function MobileDashboard({
 
           <InstallCard businessId={business.id} />
 
-          {/* Quick actions: four across, two rows. Extra actions scroll sideways. */}
+          {/* Quick actions: four across, two rows. More actions are on the next page: swipe sideways. */}
           <section aria-label="Quick actions" className={`${CARD} p-[0.8em]`}>
             <h2 className="flex items-center gap-[0.45em] px-[0.2em] pb-[0.6em] text-[1.05em] font-extrabold">
               <span className="block size-[1.3em]"><BoltIcon /></span>
               Quick Actions
             </h2>
-            <div className="-mx-[0.8em] snap-x snap-mandatory overflow-x-auto px-[0.8em] pb-[0.1em] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="grid auto-cols-[calc((100%-1.65em)/4)] grid-flow-col grid-rows-2 gap-[0.55em]">
-                {shortcuts.map((a) => (
+            <div onScroll={(e) => setActionPage(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+              className="snap-x snap-mandatory overflow-x-auto pb-[0.1em] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {/* A last page with fewer than four columns is padded out, so every page lines up when you swipe. */}
+              <div className="grid grid-flow-col grid-rows-2 gap-[0.55em]"
+                style={{ width: `calc(${actionPages} * (100% + 0.55em) - 0.55em)`, gridAutoColumns: `calc((100% - ${4 * actionPages - 1} * 0.55em) / ${4 * actionPages})` }}>
+                {shortcuts.map((a, i) => (
                   <button key={a.key} type="button" onClick={a.go}
-                    className="flex min-h-[5.2em] snap-start flex-col items-center justify-start gap-[0.35em] rounded-[1.1em] border border-[#EADFC4]/70 bg-[#FFFDF6] px-[0.2em] pb-[0.5em] pt-[0.6em] text-center shadow-[0_6px_12px_-10px_rgba(60,45,10,0.4)] transition active:scale-95 dark:border-[#2A3A30] dark:bg-[#1D2A22]">
+                    className={`flex min-h-[5.2em] flex-col items-center justify-start gap-[0.35em] rounded-[1.1em] border border-[#EADFC4]/70 bg-[#FFFDF6] px-[0.2em] pb-[0.5em] pt-[0.6em] text-center shadow-[0_6px_12px_-10px_rgba(60,45,10,0.4)] transition active:scale-95 dark:border-[#2A3A30] dark:bg-[#1D2A22] ${Math.floor(i / 2) % 4 === 0 ? 'snap-start' : ''}`}>
                     <span className={`grid size-[2.3em] shrink-0 place-items-center rounded-full bg-[#DDEBD8] dark:bg-[#1F4A33] ${GREEN_TEXT}`}><Ico name={a.icon} em={1.15} /></span>
                     <span className="text-[0.74em] font-semibold leading-[1.15]">{a.label}</span>
                   </button>
                 ))}
               </div>
             </div>
+            {actionPages > 1 && (
+              <div className="mt-[0.7em] flex justify-center gap-[0.4em]" aria-hidden="true">
+                {Array.from({ length: actionPages }, (_, i) => (
+                  <span key={i} className={`h-[0.4em] rounded-full transition-all ${i === actionPage ? 'w-[1.2em] bg-[#14653A] dark:bg-[#8FD6AC]' : 'w-[0.4em] bg-[#14653A]/25 dark:bg-[#8FD6AC]/30'}`} />
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Recent sales */}
