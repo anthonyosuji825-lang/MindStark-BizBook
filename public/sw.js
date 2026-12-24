@@ -100,6 +100,7 @@ self.addEventListener('push', (event) => {
       badge: '/badge-96.png',   // the small white shape in the status bar
       image: look.image,
       vibrate: look.vibrate,
+      renotify: !!data.tag,     // a newer alert with the same tag still makes a sound (this needs a tag, or the browser throws)
       timestamp: Date.now(),
       actions: look.action ? [{ action: 'open', title: look.action }] : [],
       data: { url: data.url || '/' },
