@@ -54,11 +54,13 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
 }
 
 export default function SummaryScreen({
-  businessId, businessName, fullReports, onBack, onHistory,
+  businessId, businessName, fullReports, canHistory, onBack, onHistory,
 }: {
   businessId: string;
-  /** Without this, no cost, profit or loss is shown, only what was sold and received. */
+  /** Without this, no cost, profit or loss is shown, only what was sold and received. Today's profit is allowed at the "Today only" level. */
   fullReports: boolean;
+  /** Past months need full reports, not just today's totals. */
+  canHistory: boolean;
   businessName: string;
   onBack: () => void;
   onHistory: () => void;
@@ -187,7 +189,7 @@ export default function SummaryScreen({
               <a href={whatsappShareLink(summaryText(businessName, summary, fullReports))} target="_blank" rel="noopener noreferrer" className={`${PRIMARY} !text-base lg:flex-1`}>
                 <WhatsAppIcon size={20} />Send on WhatsApp
               </a>
-              {fullReports && (
+              {canHistory && (
                 <button type="button" onClick={onHistory} className={`${CARD} flex min-h-14 items-center justify-between gap-3 px-4 text-left font-bold lg:flex-1`}>
                   Past months, by year
                   <Icon name="chevron" size={20} />

@@ -202,6 +202,12 @@ function DesktopHome({
     [business.id],
   );
 
+  const todayReport = useLive<ProfitReport | null>(
+    () => (can('today') ? profitAndLoss(business.id, todayLagos(), todayLagos()) : Promise.resolve(null)),
+    null,
+    [business.id],
+  );
+
   // 0 = this week, 1 = last week, and so on. The arrows on the chart move it.
   const [wk, setWk] = useState(0);
   const week = useLive<ProfitReport | null>(
@@ -419,6 +425,26 @@ function DesktopHome({
           </header>
 
           <InstallCard businessId={business.id} />
+
+          {!can('reports') && can('today') && (
+            <section aria-label="Today's profit" className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#1D5E39_0%,#12452A_55%,#0A3220_100%)] p-8 text-white shadow-[0_28px_48px_-24px_rgba(10,50,32,0.9)] ring-1 ring-white/10">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-[#F2C14E]/15 blur-3xl" />
+              <div className="relative flex flex-wrap items-end justify-between gap-6">
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-[#F6D77A]">Today</p>
+                  <p className="mt-1 text-[17px] font-semibold text-white/85">{(todayReport?.netProfit ?? 0) < 0 ? 'Net Loss' : 'Net Profit'}</p>
+                  <p className={`whitespace-nowrap text-[44px] font-extrabold leading-[1.1] tracking-tight tabular-nums ${(todayReport?.netProfit ?? 0) < 0 ? 'text-[#FFB4A8]' : 'text-[#FFE9A8]'}`}>
+                    {todayReport ? formatNaira(todayReport.netProfit) : '…'}
+                  </p>
+                  {todayReport?.isEstimate && <p className="mt-1 text-[13px] italic text-[#FFD27A]">Estimate: some items have no cost price yet.</p>}
+                </div>
+                <div className="flex gap-10">
+                  <div><p className="text-[14px] text-white/80">Sales</p><p className="text-[24px] font-extrabold tabular-nums">{todayReport ? formatNaira(todayReport.sales) : '…'}</p></div>
+                  <div><p className="text-[14px] text-white/80">Costs</p><p className="text-[24px] font-extrabold tabular-nums">{todayReport ? formatNaira(Math.max(0, todayReport.sales - todayReport.netProfit)) : '…'}</p></div>
+                </div>
+              </div>
+            </section>
+          )}
 
           {can('reports') && (
             <>

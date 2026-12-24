@@ -263,7 +263,11 @@ export default function MobileDashboard({
 }: HomeProps) {
   const status = useSyncStatus();
   const today = todayLagos();
-  const [period, setPeriod] = useState<Period>('week');
+  const [periodChoice, setPeriod] = useState<Period>('week');
+  // "Today only" people see the profit card, but only for today, with no period picker.
+  const lockedToday = !can('reports') && can('today');
+  const showHero = can('reports') || lockedToday;
+  const period: Period = lockedToday ? 'today' : periodChoice;
   const [bell, setBell] = useState(false);
   const [openSale, setOpenSale] = useState<Sale | null>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -482,7 +486,7 @@ export default function MobileDashboard({
       <div aria-hidden="true" className="fixed inset-0 -z-10 bg-gradient-to-b from-[#FDF8EA] to-[#F6EED8] dark:from-[#101712] dark:to-[#101712]" />
 
       <div style={{ fontSize: BASE_SIZE }} className={`relative mx-auto w-full max-w-[27em] overflow-x-clip pb-[1.5em] ${INK}`}>
-        {!can('reports') && <HeaderWave anchor="page" />}
+        {!showHero && <HeaderWave anchor="page" />}
 
         <main className="relative flex flex-col gap-[1.05em] px-[1em] pt-[max(1em,env(safe-area-inset-top))]">
           {/* Header: brand on the left, alerts and profile on the right. */}
@@ -563,13 +567,19 @@ export default function MobileDashboard({
           )}
 
           {/* Profit */}
-          {can('reports') && (
+          {showHero && (
             <div className="relative">
               <HeaderWave anchor="hero" />
               <section aria-label="Profit" className="relative z-10 overflow-hidden rounded-[1.9em] bg-[linear-gradient(145deg,#215F3A_0%,#14492B_50%,#0B3522_100%)] p-[1.1em] text-white shadow-[0_24px_40px_-20px_rgba(10,50,32,0.95),inset_0_1px_0_rgba(255,255,255,0.14)] ring-1 ring-[#A8DDB6]/25">
               <div aria-hidden="true" className="pointer-events-none absolute -right-[2em] -top-[2.5em] size-[10em] rounded-full bg-[#F2C14E]/15 blur-2xl" />
 
               <div className="relative flex items-center justify-between gap-[0.5em]">
+                {lockedToday ? (
+                  <span className="inline-flex h-[2.5em] shrink-0 items-center gap-[0.45em] whitespace-nowrap rounded-full border border-white/25 bg-white/[0.06] px-[0.75em] text-[0.92em] font-semibold text-[#F3ECD6]">
+                    <span className="block size-[1.1em] text-[#F6CB4F]"><BarsIcon /></span>
+                    Today
+                  </span>
+                ) : (
                 <label className="relative inline-flex h-[2.5em] shrink-0 items-center gap-[0.45em] whitespace-nowrap rounded-full border border-white/25 bg-white/[0.06] pl-[0.75em] pr-[0.6em] text-[0.92em] font-semibold text-[#F3ECD6]">
                   <span className="block size-[1.1em] text-[#F6CB4F]"><BarsIcon /></span>
                   {PERIOD_NAME[period]}
@@ -581,6 +591,7 @@ export default function MobileDashboard({
                     <option value="month">This month</option>
                   </select>
                 </label>
+                )}
                 {report?.isEstimate && (
                   <span className="inline-flex h-[2.4em] shrink-0 items-center gap-[0.4em] whitespace-nowrap rounded-full bg-gradient-to-b from-[#FBE8B0] to-[#F2C96B] pl-[0.8em] pr-[0.5em] text-[0.9em] font-bold text-[#4A2E00]">
                     Profit estimate

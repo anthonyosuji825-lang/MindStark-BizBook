@@ -5,7 +5,7 @@ type Perms = Record<string, boolean>;
 
 const LEVELS: { key: ReportLevel; label: string; note: string }[] = [
   { key: 'off', label: 'Nothing', note: 'Can sell, but sees no totals and no profit.' },
-  { key: 'today', label: 'Today only', note: "Sees today's sales and cash. No costs and no profit." },
+  { key: 'today', label: 'Today only', note: "Sees today's sales, costs and profit, and today's cash. Nothing for other days." },
   { key: 'full', label: 'Full reports', note: 'Sees profit, costs and reports for any period.' },
 ];
 
