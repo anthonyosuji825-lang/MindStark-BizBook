@@ -13,6 +13,7 @@ import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
 import StockTabs from './components/StockTabs';
+import AlertsScreen from './screens/AlertsScreen';
 import ScheduleScreen from './screens/ScheduleScreen';
 import NotesScreen from './screens/NotesScreen';
 import SaleArchiveScreen from './screens/SaleArchiveScreen';
@@ -134,7 +135,7 @@ function SignedIn({ session }: { session: Session }) {
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' || go === 'schedule' || go === 'notes' ? go : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'notes' || go === 'salearchive' ? go : 'home';
   });
   useEffect(() => { void keepStorage(); }, []);
 
@@ -228,7 +229,9 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'help') {
     screen = <HelpScreen businessName={business.name} onBack={() => setView('profile')} />;
   } else if (view === 'settings') {
-    screen = <SettingsScreen canExport={can('reports')} canCustomize={member.role === 'owner'} onCustomize={() => setView('customize')} business={business} email={email} onBack={() => setView('profile')} />;
+    screen = <SettingsScreen canExport={can('reports')} canCustomize={member.role === 'owner'} onCustomize={() => setView('customize')} onAlerts={() => setView('alerts')} business={business} email={email} onBack={() => setView('profile')} />;
+  } else if (view === 'alerts') {
+    screen = <AlertsScreen role={member.role} onBack={() => setView('settings')} />;
   } else if (view === 'customize' && member.role === 'owner') {
     screen = <CustomizeScreen business={business} onBack={() => setView('settings')} />;
   } else if (view === 'profile') {

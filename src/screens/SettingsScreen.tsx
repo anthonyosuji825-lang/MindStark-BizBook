@@ -23,11 +23,12 @@ const box = 'h-14 w-full rounded-[14px] border border-[#B9C6B8] bg-white text-ce
 const lbl = `text-[13px] font-semibold ${MUTED}`;
 
 export default function SettingsScreen({
-  business, email, canExport = false, canCustomize = false, onCustomize, onBack,
+  business, email, canExport = false, canCustomize = false, onCustomize, onAlerts, onBack,
 }: {
   canExport?: boolean;
   canCustomize?: boolean;
   onCustomize?: () => void;
+  onAlerts?: () => void;
   business: Business;
   email: string;
   onBack: () => void;
@@ -170,6 +171,12 @@ export default function SettingsScreen({
             <Row icon={<IconDisc tone="gold"><Glyph name="palette" /></IconDisc>} title="Customize your business"
               sub="Brand colour, logo and receipt style" onClick={onCustomize}
               trailing={<span className="flex items-center gap-2"><span aria-hidden="true" className="size-5 rounded-full ring-1 ring-black/10" style={{ background: brandOf(business).primary }} /><ChevronRight /></span>} />
+          </Group>
+        )}
+
+        {onAlerts && (
+          <Group title="Alerts">
+            <Row icon={<IconDisc><Glyph name="bell" /></IconDisc>} title="Alerts" sub="Choose what reaches your phone" onClick={onAlerts} trailing={<ChevronRight />} />
           </Group>
         )}
 
