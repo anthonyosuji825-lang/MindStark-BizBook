@@ -1,13 +1,13 @@
 import { supabase } from './supabase';
 
 /** The kinds of alert a person can switch on or off. Anything not saved yet counts as on. */
-export type AlertKind = 'schedule' | 'notes' | 'replies' | 'cancelled';
+export type AlertKind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock';
 export type AlertPrefs = Record<AlertKind, boolean>;
 
-export const ALL_ON: AlertPrefs = { schedule: true, notes: true, replies: true, cancelled: true };
+export const ALL_ON: AlertPrefs = { schedule: true, notes: true, replies: true, cancelled: true, daily: true, lowstock: true };
 
 export async function loadAlertPrefs(): Promise<AlertPrefs> {
-  const { data, error } = await supabase.from('alert_prefs').select('schedule,notes,replies,cancelled').maybeSingle();
+  const { data, error } = await supabase.from('alert_prefs').select('schedule,notes,replies,cancelled,daily,lowstock').maybeSingle();
   if (error) throw error;
   return { ...ALL_ON, ...(data ?? {}) };
 }
@@ -20,11 +20,10 @@ export async function saveAlertPref(kind: AlertKind, on: boolean): Promise<void>
   if (error) throw error;
 }
 
-/** Which switches a person sees. Everyone gets schedule reminders; the rest depend on the role. */
-export function alertKindsFor(role: string): AlertKind[] {
-  if (role === 'owner') return ['schedule', 'notes', 'cancelled'];
-  if (role === 'manager') return ['schedule', 'notes', 'replies'];
-  return ['schedule', 'replies'];
+/** Which switches a person sees. Low-stock alerts go only to people who may restock. */
+export function alertKindsFor(role: string, canStock: boolean): AlertKind[] {
+  const kinds: AlertKind[] = role === 'owner' ? ['schedule', 'notes', 'cancelled', 'daily'] : role === 'manager' ? ['schedule', 'notes', 'replies'] : ['schedule', 'replies'];
+  return role === 'owner' || canStock ? [...kinds, 'lowstock'] : kinds;
 }
 
 export const ALERT_COPY: Record<AlertKind, { title: string; sub: string }> = {
@@ -32,4 +31,6 @@ export const ALERT_COPY: Record<AlertKind, { title: string; sub: string }> = {
   notes: { title: 'New notes', sub: 'When staff send a note addressed to you.' },
   replies: { title: 'Replies to my notes', sub: 'When someone replies to a note you wrote, or marks it done.' },
   cancelled: { title: 'Cancelled sales', sub: 'When a sale is cancelled, with the reason.' },
+  daily: { title: 'End of day', sub: 'At 8pm, how much you sold today.' },
+  lowstock: { title: 'Low stock', sub: 'In the morning, when an item reaches its reorder level.' },
 };

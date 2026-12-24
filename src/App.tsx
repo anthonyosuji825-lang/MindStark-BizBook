@@ -131,11 +131,11 @@ function SignedIn({ session }: { session: Session }) {
   const [firstSyncDone, setFirstSyncDone] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [joining, setJoining] = useState(false);
-  // The home-screen shortcut "New sale" opens /?go=sell. Everyone can sell, so no permission check is needed.
+  // Alert taps and home-screen shortcuts open /?go=<screen>. The permission check below still applies to each one.
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' || go === 'schedule' || go === 'notes' || go === 'salearchive' ? go : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
   });
   useEffect(() => { void keepStorage(); }, []);
 
@@ -231,7 +231,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (view === 'settings') {
     screen = <SettingsScreen canExport={can('reports')} canCustomize={member.role === 'owner'} onCustomize={() => setView('customize')} onAlerts={() => setView('alerts')} business={business} email={email} onBack={() => setView('profile')} />;
   } else if (view === 'alerts') {
-    screen = <AlertsScreen role={member.role} onBack={() => setView('settings')} />;
+    screen = <AlertsScreen role={member.role} canStock={can('stock')} onBack={() => setView('settings')} />;
   } else if (view === 'customize' && member.role === 'owner') {
     screen = <CustomizeScreen business={business} onBack={() => setView('settings')} />;
   } else if (view === 'profile') {

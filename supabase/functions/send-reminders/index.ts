@@ -3,6 +3,8 @@
 //   2. New notes, to the owner or manager they were sent to.
 //   3. Replies to a note and "done", back to the person who wrote it.
 //   4. Cancelled sales, to the owner.
+//   5. End of day: today's sales, to the owner, at 8pm Lagos time.
+//   6. Low stock: items that fell to their reorder level, to the owner and anyone who may restock, at 8am Lagos time.
 // Each person can switch each kind off (alert_prefs). Nothing is sent twice (reminders_sent, alerts_sent).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
@@ -14,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -61,10 +63,10 @@ async function push(userIds: string[], kind: Kind, payload: Payload): Promise<nu
   return sent;
 }
 
-type Member = { business_id: string; user_id: string; role: string; display_name: string | null };
+type Member = { business_id: string; user_id: string; role: string; display_name: string | null; permissions: Record<string, boolean> | null };
 async function members(businessIds: string[]): Promise<Member[]> {
   if (!businessIds.length) return [];
-  const { data } = await db.from('members').select('business_id,user_id,role,display_name').in('business_id', businessIds).is('deleted_at', null);
+  const { data } = await db.from('members').select('business_id,user_id,role,display_name,permissions').in('business_id', businessIds).is('deleted_at', null);
   return (data ?? []) as Member[];
 }
 const nameOf = (ms: Member[], business: string, user: string | null) => ms.find((m) => m.business_id === business && m.user_id === user)?.display_name?.split(' ')[0] || 'Someone';
@@ -140,12 +142,68 @@ async function cancelAlerts(): Promise<number> {
   return sent;
 }
 
+/** Lagos is UTC+1 all year, so this is the hour and minute on a Lagos clock. */
+const lagosClock = (d: Date) => { const l = new Date(d.getTime() + 3_600_000); return { hour: l.getUTCHours(), minute: l.getUTCMinutes() }; };
+
+async function endOfDay(now: Date): Promise<number> {
+  const { hour, minute } = lagosClock(now);
+  if (hour !== 20 || minute >= WINDOW_MIN) return 0;
+  const today = day(now);
+  const { data, error } = await db.rpc('alert_day_sales', { p_day: today });
+  if (error) throw new Error(`day sales: ${error.message}`);
+  const rows = ((data ?? []) as { business_id: string; sales_count: number; sales_total: number }[]).filter((r) => Number(r.sales_count) > 0);
+  const ms = await members(rows.map((r) => r.business_id));
+  let sent = 0;
+  for (const r of rows) {
+    if (!(await claim('daily', `${r.business_id}:${today}`))) continue;
+    const owners = ms.filter((m) => m.business_id === r.business_id && m.role === 'owner').map((m) => m.user_id);
+    const n = Number(r.sales_count);
+    sent += await push(owners, 'daily', { title: `Today: ${naira(Number(r.sales_total))} sold`, body: `${n} ${n === 1 ? 'sale' : 'sales'} recorded today. Open BizBook for the full summary.`, tag: `daily-${today}`, url: '/?go=summary' });
+  }
+  return sent;
+}
+
+async function lowStock(now: Date): Promise<number> {
+  const { hour, minute } = lagosClock(now);
+  if (hour !== 8 || minute >= WINDOW_MIN) return 0;
+  const { data, error } = await db.rpc('alert_low_stock');
+  if (error) throw new Error(`low stock: ${error.message}`);
+  const low = (data ?? []) as { business_id: string; item_id: string; name: string; unit: string; on_hand: number; reorder_level: number }[];
+  // An item is alerted once when it runs low. Once it is restocked it is forgotten, so it can alert again next time.
+  const { data: already } = await db.from('alerts_sent').select('ref').eq('kind', 'lowstock');
+  const known = new Set((already ?? []).map((a) => a.ref as string));
+  const lowIds = new Set(low.map((l) => l.item_id));
+  const recovered = [...known].filter((id) => !lowIds.has(id));
+  if (recovered.length) await db.from('alerts_sent').delete().eq('kind', 'lowstock').in('ref', recovered);
+
+  const fresh = low.filter((l) => !known.has(l.item_id));
+  const businesses = [...new Set(fresh.map((l) => l.business_id))];
+  const ms = await members(businesses);
+  let sent = 0;
+  for (const b of businesses) {
+    const items = fresh.filter((l) => l.business_id === b);
+    const claimed: typeof items = [];
+    for (const it of items) if (await claim('lowstock', it.item_id)) claimed.push(it);
+    if (!claimed.length) continue;
+    // Owners, plus managers and staff who are allowed to restock.
+    const to = ms.filter((m) => m.business_id === b && (m.role === 'owner' || (m.permissions?.stock ?? m.role === 'manager'))).map((m) => m.user_id);
+    const out = claimed.filter((c) => Number(c.on_hand) <= 0).length;
+    const first = claimed[0];
+    const title = claimed.length === 1 ? (Number(first.on_hand) <= 0 ? `${first.name} is finished` : `${first.name} is running low`) : `${claimed.length} items are running low`;
+    const body = claimed.length === 1
+      ? (Number(first.on_hand) <= 0 ? 'None left. Time to restock.' : `${Number(first.on_hand)} ${first.unit} left.`)
+      : short(`${claimed.slice(0, 3).map((c) => c.name).join(', ')}${claimed.length > 3 ? ` and ${claimed.length - 3} more` : ''}${out ? ` · ${out} finished` : ''}`);
+    sent += await push(to, 'lowstock', { title, body, tag: `lowstock-${b}-${day(now)}`, url: '/?go=restock' });
+  }
+  return sent;
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('Not allowed', { status: 401 });
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up
