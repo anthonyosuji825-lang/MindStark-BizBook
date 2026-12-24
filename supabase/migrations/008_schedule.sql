@@ -64,4 +64,9 @@ create table public.reminders_sent (
 alter table public.reminders_sent enable row level security;
 revoke all on public.reminders_sent from anon, authenticated;
 
+-- The phone-alert sender runs as the service role. Newer Supabase projects do not give it table access by default.
+grant select on public.schedule_items, public.members to service_role;
+grant select, insert on public.reminders_sent to service_role;
+grant select, delete on public.push_subscriptions to service_role;
+
 commit;
