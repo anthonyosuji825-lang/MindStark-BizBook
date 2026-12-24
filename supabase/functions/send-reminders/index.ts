@@ -52,7 +52,7 @@ async function push(userIds: string[], kind: Kind, payload: Payload): Promise<nu
   let sent = 0;
   await Promise.all((subs ?? []).map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 });
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...payload, kind }), { TTL: 3600 });
       sent++;
     } catch (e) {
       const status = (e as { statusCode?: number }).statusCode;

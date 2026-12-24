@@ -76,16 +76,32 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Alerts. A reminder arrives from the server even when the app is closed; tapping it opens the Schedule.
+// Alerts. They arrive from the server even when the app is closed; tapping one opens the screen it is about.
+// How each kind looks: a banner picture (Android shows it when the alert is expanded), a button, and a vibration.
+// The phone decides the layout and colours, so this is as far as the look can be changed from here.
+const ALERT_LOOK = {
+  schedule: { image: '/alerts/schedule.png', action: 'Open schedule', vibrate: [120, 60, 120] },
+  notes: { image: '/alerts/notes.png', action: 'Read note', vibrate: [100] },
+  replies: { image: '/alerts/replies.png', action: 'Read reply', vibrate: [100] },
+  cancelled: { image: '/alerts/cancelled.png', action: 'See why', vibrate: [250, 80, 250] },
+  daily: { image: '/alerts/daily.png', action: 'See summary', vibrate: [100] },
+  lowstock: { image: '/alerts/lowstock.png', action: 'Restock', vibrate: [100, 60, 100] },
+};
+
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { /* plain text or nothing */ }
+  const look = ALERT_LOOK[data.kind] || {};
   event.waitUntil(
     self.registration.showNotification(data.title || 'BizBook', {
       body: data.body || '',
       tag: data.tag,            // the same tag replaces an alert the app already showed, so it is never doubled
       icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      badge: '/badge-96.png',   // the small white shape in the status bar
+      image: look.image,
+      vibrate: look.vibrate,
+      timestamp: Date.now(),
+      actions: look.action ? [{ action: 'open', title: look.action }] : [],
       data: { url: data.url || '/' },
     }),
   );

@@ -76,5 +76,10 @@ export async function disablePush(): Promise<void> {
 export async function showLocal(title: string, body: string, tag: string): Promise<void> {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const reg = await registration();
-  await reg?.showNotification(title, { body, tag, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: '/?go=schedule' } });
+  // image, vibrate and actions work on Android Chrome but are missing from TypeScript's built-in type.
+  const options: NotificationOptions & { image?: string; vibrate?: number[]; actions?: { action: string; title: string }[] } = {
+    body, tag, icon: '/icon-192.png', badge: '/badge-96.png', image: '/alerts/schedule.png', vibrate: [120, 60, 120],
+    actions: [{ action: 'open', title: 'Open schedule' }], data: { url: '/?go=schedule' },
+  };
+  await reg?.showNotification(title, options);
 }
