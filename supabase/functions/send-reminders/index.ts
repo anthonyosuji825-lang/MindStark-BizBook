@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -165,6 +165,31 @@ async function occurrenceAlerts(): Promise<number> {
   return sent;
 }
 
+/** The first clock-in of a day means the shop has opened. The owner hears about it, unless the owner opened it. */
+async function openingAlerts(): Promise<number> {
+  let sent = 0;
+  const { data: rows, error } = await db.from('attendance').select('business_id,clock_in_at').is('deleted_at', null).gte('synced_at', ago(RECENT_MIN));
+  if (error) throw new Error(`attendance: ${error.message}`);
+  const days = new Map<string, { business: string; date: string }>();
+  for (const r of rows ?? []) { const date = day(new Date(r.clock_in_at)); days.set(`${r.business_id}:${date}`, { business: r.business_id, date }); }
+  const ms = await members([...new Set([...days.values()].map((d) => d.business))]);
+  for (const { business, date } of days.values()) {
+    const start = new Date(`${date}T00:00:00+01:00`);
+    const { data: first } = await db.from('attendance').select('user_id,clock_in_at').eq('business_id', business).is('deleted_at', null)
+      .gte('clock_in_at', start.toISOString()).lt('clock_in_at', new Date(start.getTime() + 86_400_000).toISOString()).order('clock_in_at').limit(1);
+    const opener = first?.[0];
+    if (!opener || opener.clock_in_at < ago(RECENT_MIN * 4)) continue;      // an old entry that was only edited
+    if (!(await claim('open', `${business}:${date}`))) continue;
+    const to = ms.filter((m) => m.business_id === business && m.role === 'owner' && m.user_id !== opener.user_id).map((m) => m.user_id);
+    sent += await push(to, 'attendance', {
+      title: 'Shop opened',
+      body: `${nameOf(ms, business, opener.user_id)} clocked in at ${time(new Date(opener.clock_in_at))}`,
+      tag: `open-${business}-${date}`, url: '/?go=attendance',
+    });
+  }
+  return sent;
+}
+
 /** Lagos is UTC+1 all year, so this is the hour and minute on a Lagos clock. */
 const lagosClock = (d: Date) => { const l = new Date(d.getTime() + 3_600_000); return { hour: l.getUTCHours(), minute: l.getUTCMinutes() }; };
 
@@ -226,7 +251,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

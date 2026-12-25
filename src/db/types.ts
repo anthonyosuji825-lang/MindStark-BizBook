@@ -67,6 +67,17 @@ export interface Occurrence extends SyncFields {
   ended_at: IsoTime | null;        // empty while it is still going on, and for things that happen in a moment
 }
 
+/** One stretch of work: when a person clocked in and when they clocked out. Corrections keep the original times. */
+export interface Attendance extends SyncFields {
+  user_id: Uuid;                   // who worked (not always who typed it in: a manager can add a missed day)
+  clock_in_at: IsoTime;
+  clock_out_at: IsoTime | null;    // empty while they are still in
+  orig_in_at: IsoTime | null;      // the times before the first correction
+  orig_out_at: IsoTime | null;
+  correction_note: string | null;  // why a manager changed it
+  corrected_by: Uuid | null;
+}
+
 export type ScheduleKind = 'meeting' | 'delivery' | 'payment' | 'other';
 
 /** Something on the shared calendar. Owner and managers add these; everyone sees them. */
@@ -226,7 +237,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {

@@ -155,7 +155,7 @@ export default function HomeScreen(props: Parameters<typeof DesktopHome>[0]) {
 type WeekDay = { date: string; sales: number; costs: number };
 
 function DesktopHome({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSchedule, scheduleSoon, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSchedule, onAttendance, clockedIn, scheduleSoon, onSettings,
 }: {
   business: Business;
   can: (p: Perm) => boolean;
@@ -174,6 +174,8 @@ function DesktopHome({
   notesOn: boolean;
   notesWaiting: number;
   onSchedule: () => void;
+  onAttendance: () => void;
+  clockedIn: boolean;
   scheduleSoon: { id: string; title: string; when: string }[];
   onSettings: () => void;
 }) {
@@ -376,6 +378,7 @@ function DesktopHome({
     { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
     { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
     { key: 'schedule', icon: 'calendar', label: 'Schedule', go: onSchedule, show: true },
+    { key: 'clock', icon: 'clock', label: clockedIn ? 'Clock out' : 'Clock in', go: onAttendance, show: true },
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
     { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },

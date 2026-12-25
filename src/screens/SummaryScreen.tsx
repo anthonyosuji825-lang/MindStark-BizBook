@@ -2,6 +2,7 @@ import { useVocab } from '../lib/vocabulary';
 import { useState, type ReactNode } from 'react';
 import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
+import { clockTime } from '../db/attendance';
 import PageHeader from '../components/PageHeader';
 import CancelledSales from '../components/CancelledSales';
 import OccurrencesSummary from '../components/OccurrencesSummary';
@@ -95,6 +96,7 @@ export default function SummaryScreen({
                 <rect x="52" y="40" width="16" height="40" rx="3" /><rect x="76" y="18" width="16" height="62" rx="3" /><rect x="100" y="8" width="16" height="72" rx="3" />
               </svg>
               <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/70">{LABEL[tone]} · {date}</p>
+              {summary.opened && <p className="mt-1 text-[12.5px] font-semibold text-white/75">Opened at {clockTime(summary.opened.at)} by {summary.opened.name}</p>}
               <p className="mt-4 text-[13px] font-semibold text-white/75">
                 {fullReports ? (profit < 0 ? 'Loss today' : 'Profit today') : vocab.sold}
               </p>

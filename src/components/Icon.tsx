@@ -28,6 +28,7 @@ const PATHS = {
   drop: 'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z',
   bell: 'M6 17v-6a6 6 0 0112 0v6l1.5 2h-15zM10 21h4',
   close: 'M6 6l12 12M18 6L6 18',
+  clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
 } as const;
 

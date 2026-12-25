@@ -3,6 +3,7 @@ import { stockOnHand } from './actions';
 import { formatNaira } from './money';
 import { periodRange, profitAndLoss, verdictFor, type ProfitReport, type Verdict } from './reports';
 import { cancelledBetween, type CancelledSummary } from './archive';
+import { clockTime, openingOn } from './attendance';
 import { occurrenceLines, occurrencesBetween } from './occurrences';
 import type { Kobo, Occurrence, Uuid } from './types';
 
@@ -41,6 +42,7 @@ export interface DailySummary {
   newDebts: Kobo;            // sold today and not yet paid
   lowStock: LowStockItem[];
   cancelled: CancelledSummary;
+  opened: { at: string; name: string } | null;  // the first clock-in of the day
   occurrences: Occurrence[];  // power cuts, faults and the like that were going on today
 }
 
@@ -69,6 +71,7 @@ export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
     newDebts: Math.max(0, soldTotal - paidOnThese),
     lowStock: await lowStockItems(businessId),
     cancelled: await cancelledBetween(businessId, date, date),
+    opened: await openingOn(businessId, date),
     occurrences: await occurrencesBetween(businessId, date, date),
   };
 }
@@ -102,6 +105,7 @@ export function summaryText(businessName: string, s: DailySummary, showProfit = 
   if (s.lowStock.length > 0) {
     lines.push(`Running low: ${s.lowStock.map((i) => i.name).join(', ')}`);
   }
+  if (s.opened) lines.push(`Opened: ${clockTime(s.opened.at)} (${s.opened.name})`);
   lines.push(...cancelledLines(s.cancelled));
   lines.push(...occurrenceLines(s.occurrences));
   lines.push('', 'Sent with BizBook');
