@@ -440,8 +440,7 @@ export default function MobileDashboard({
       const d = byDate.get(date);
       return { date, weekday: WEEKDAYS[i], label: fmtDay(date), sales: Math.max(0, d?.sales ?? 0), costs: Math.max(0, d?.costs ?? 0), future: date > today, isToday: date === today };
     });
-    // People without reports see sales only, so costs must not stretch their chart either.
-    const peak = Math.max(0, ...days.flatMap((d) => (can('reports') ? [d.sales, d.costs] : [d.sales]))) / 100;
+    const peak = Math.max(0, ...days.flatMap((d) => [d.sales, d.costs])) / 100;
     const step = niceStep(Math.max(peak, 3000) / 3);
     return { from, days, top: step * 3, ticks: [step * 3, step * 2, step, 0] };
   });
@@ -650,7 +649,7 @@ export default function MobileDashboard({
             </div>
           )}
 
-          {/* Weekly performance. Everyone sees sales; only people with reports also see costs. */}
+          {/* Weekly performance: everyone sees sales and costs. Only people with reports can open the full profit report from it. */}
           {(
             <section aria-label="Weekly performance" className={`${CARD} p-[0.95em]`}>
               <div className="flex items-center justify-between gap-[0.5em]">
@@ -668,14 +667,14 @@ export default function MobileDashboard({
 
               <div className="mt-[0.5em] flex items-center justify-center gap-[1.3em] text-[0.82em]">
                 <span className="flex items-center gap-[0.4em]"><span className="size-[0.95em] rounded-full bg-[#1D5E39] dark:bg-[#5FBF8A]" />Sales</span>
-                {can('reports') && <span className="flex items-center gap-[0.4em]"><span className="size-[0.95em] rounded-full bg-[#EBB63E]" />Costs</span>}
+                <span className="flex items-center gap-[0.4em]"><span className="size-[0.95em] rounded-full bg-[#EBB63E]" />Costs</span>
               </div>
 
               <div ref={scroller} aria-label="Weekly chart. Swipe sideways for earlier weeks."
                 onScroll={(e) => { const el = e.currentTarget; setViewed(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}
                 className="flex snap-x snap-mandatory overflow-x-auto pt-[0.5em] overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {pages.map((pg) => (
-                  <div key={pg.from} role="img" aria-label={`${can('reports') ? 'Sales and costs' : 'Sales'} for each day, week of ${fmtDay(pg.from)}`} className="flex w-full shrink-0 snap-center snap-always">
+                  <div key={pg.from} role="img" aria-label={`Sales and costs for each day, week of ${fmtDay(pg.from)}`} className="flex w-full shrink-0 snap-center snap-always">
                     <div className="relative h-[5.6em] w-[3.1em] shrink-0 text-[0.75em] tabular-nums">
                       {pg.ticks.map((t, i) => (
                         <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-[0.5em] translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
@@ -693,10 +692,8 @@ export default function MobileDashboard({
                                 <>
                                   <span style={{ height: `${d.sales > 0 ? Math.max(2, (d.sales / 100 / pg.top) * 100) : 0}%` }}
                                     className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
-                                  {can('reports') && (
-                                    <span style={{ height: `${d.costs > 0 ? Math.max(2, (d.costs / 100 / pg.top) * 100) : 0}%` }}
-                                      className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
-                                  )}
+                                  <span style={{ height: `${d.costs > 0 ? Math.max(2, (d.costs / 100 / pg.top) * 100) : 0}%` }}
+                                    className="w-[0.75em] rounded-t-[0.3em] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
                                 </>
                               )}
                             </div>
@@ -717,7 +714,7 @@ export default function MobileDashboard({
               </div>
               <ul className="sr-only">
                 {shownWeek.days.filter((d) => !d.future).map((d) => (
-                  <li key={d.date}>{d.weekday} {d.label}: sales {formatNaira(d.sales)}{can('reports') ? `, costs ${formatNaira(d.costs)}` : ''}</li>
+                  <li key={d.date}>{d.weekday} {d.label}: sales {formatNaira(d.sales)}, costs {formatNaira(d.costs)}</li>
                 ))}
               </ul>
             </section>

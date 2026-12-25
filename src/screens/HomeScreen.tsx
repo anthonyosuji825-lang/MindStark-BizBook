@@ -348,8 +348,7 @@ function DesktopHome({
       isToday: date === today,
     };
   });
-  // People without reports see sales only, so costs must not stretch their chart either.
-  const peakNaira = Math.max(0, ...weekDays.flatMap((d) => (can('reports') ? [d.sales, d.costs] : [d.sales]))) / 100;
+  const peakNaira = Math.max(0, ...weekDays.flatMap((d) => [d.sales, d.costs])) / 100;
   const step = niceStep(Math.max(peakNaira, 3000) / 3);
   const top = step * 3;
   const ticks = [top, step * 2, step, 0];
@@ -466,8 +465,11 @@ function DesktopHome({
                   </button>
                 </div>
               </div>
-              <div className="mt-4 flex items-center justify-center gap-2 text-[13px]"><span className="size-3.5 rounded-full bg-[#1D5E39] dark:bg-[#5FBF8A]" />Sales</div>
-              <div role="img" aria-label={`Sales each day, ${weekRange}`} className="mt-4 flex">
+              <div className="mt-4 flex items-center justify-center gap-6 text-[13px]">
+                <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#1D5E39] dark:bg-[#5FBF8A]" />Sales</span>
+                <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#EBB63E]" />Costs</span>
+              </div>
+              <div role="img" aria-label={`Sales and costs each day, ${weekRange}`} className="mt-4 flex">
                 <div className="relative h-[210px] w-11 shrink-0 text-[11px] tabular-nums">
                   {ticks.map((t, i) => (
                     <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-2 translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
@@ -478,8 +480,13 @@ function DesktopHome({
                     {tickAt.map((p) => <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />)}
                     <div className="absolute inset-0 flex">
                       {weekDays.map((d) => (
-                        <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
-                          {!d.future && <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }} className="w-7 rounded-t-[6px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />}
+                        <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}, costs ${formatNaira(d.costs)}`} className="flex h-full min-w-0 flex-1 items-end justify-center gap-[3px]">
+                          {!d.future && (
+                            <>
+                              <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }} className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
+                              <span style={{ height: `${d.costs > 0 ? Math.max(1.5, (d.costs / 100 / top) * 100) : 0}%` }} className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -495,7 +502,7 @@ function DesktopHome({
                 </div>
               </div>
               <ul className="sr-only">
-                {weekDays.filter((d) => !d.future).map((d) => <li key={d.date}>{d.weekday} {d.num}: sales {formatNaira(d.sales)}</li>)}
+                {weekDays.filter((d) => !d.future).map((d) => <li key={d.date}>{d.weekday} {d.num}: sales {formatNaira(d.sales)}, costs {formatNaira(d.costs)}</li>)}
               </ul>
             </section>
           )}
