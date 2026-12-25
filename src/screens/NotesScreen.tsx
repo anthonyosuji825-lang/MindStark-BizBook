@@ -231,10 +231,10 @@ export default function NotesScreen({ business, me, onBack, onRestock }: { busin
         </div>
       )}
       {(all.length > 0) && (
-        <label className="flex min-h-11 items-center gap-3 font-semibold">
-          <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} className="size-5 accent-[#14653A]" />
-          Only notes not done yet
-        </label>
+        <button type="button" aria-pressed={openOnly} onClick={() => setOpenOnly((v) => !v)}
+          className={`flex min-h-11 w-fit items-center gap-2 rounded-full border px-4 text-[14.5px] font-bold transition active:scale-95 ${openOnly ? 'border-[#14653A] bg-[#14653A] text-white dark:border-[#2E8B57] dark:bg-[#2E8B57]' : 'border-[#D8D2BF] dark:border-[#33453A]'}`}>
+          {openOnly && '✓ '}Not done yet
+        </button>
       )}
 
       {list.length === 0 ? (

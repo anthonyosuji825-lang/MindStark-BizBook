@@ -137,6 +137,9 @@ function SignedIn({ session }: { session: Session }) {
     if (go) window.history.replaceState(null, '', window.location.pathname);
     return go === 'sell' || go === 'schedule' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
   });
+  // Every screen opens at its top, not wherever the last one was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
+
   useEffect(() => { void keepStorage(); }, []);
 
   // A returning person on a new phone has no local business yet. Give the first sync a

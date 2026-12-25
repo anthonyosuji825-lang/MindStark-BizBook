@@ -24,6 +24,8 @@ const PATHS = {
   archive: 'M3 4h18v4H3zM5 8v11h14V8M10 12h4',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   note: 'M5 3h14v14l-4 4H5zM15 21v-4h4M8 8h8M8 12h5',
+  bell: 'M6 17v-6a6 6 0 0112 0v6l1.5 2h-15zM10 21h4',
+  close: 'M6 6l12 12M18 6L6 18',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
 } as const;
 

@@ -4,7 +4,7 @@ import { CARD, GHOST, MUTED, PRIMARY } from '../lib/ledgerStyle';
 import { disablePush, enablePush, pushState, type PushState } from '../lib/push';
 
 /** Turn alerts on or off for this phone, and say plainly what state they are in. */
-export default function AlertsCard() {
+export default function AlertsCard({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -28,6 +28,15 @@ export default function AlertsCard() {
     finally { setBusy(false); }
   }
   const on = state === 'on' || state === 'local';
+  // Once alerts work there is nothing to do, so a screen that only wants to reassure shows a single quiet line.
+  if (compact && on) {
+    return (
+      <p className={`flex items-center gap-2 px-1 text-[13px] font-semibold ${MUTED}`}>
+        <span className="text-[#14653A] dark:text-[#8FD6AC]"><Icon name="bell" size={16} /></span>
+        {state === 'on' ? 'Reminders reach this phone, even when the app is closed.' : 'Reminders show while BizBook is open.'}
+      </p>
+    );
+  }
   return (
     <section className={`${CARD} flex items-center gap-3 p-3.5`}>
       <span className={`grid size-11 shrink-0 place-items-center rounded-full ${on ? 'bg-[#DDF0E2] text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]' : 'bg-[#FFF4DC] text-[#7A4B00] dark:bg-[#3A2E12] dark:text-[#FFD27A]'}`}><Icon name="alert" size={22} /></span>
