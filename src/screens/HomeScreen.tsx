@@ -348,7 +348,8 @@ function DesktopHome({
       isToday: date === today,
     };
   });
-  const peakNaira = Math.max(0, ...weekDays.flatMap((d) => [d.sales, d.costs])) / 100;
+  // People without reports see sales only, so costs must not stretch their chart either.
+  const peakNaira = Math.max(0, ...weekDays.flatMap((d) => (can('reports') ? [d.sales, d.costs] : [d.sales]))) / 100;
   const step = niceStep(Math.max(peakNaira, 3000) / 3);
   const top = step * 3;
   const ticks = [top, step * 2, step, 0];
@@ -443,6 +444,59 @@ function DesktopHome({
                   <div><p className="text-[14px] text-white/80">Costs</p><p className="text-[24px] font-extrabold tabular-nums">{todayReport ? formatNaira(Math.max(0, todayReport.sales - todayReport.netProfit)) : '…'}</p></div>
                 </div>
               </div>
+            </section>
+          )}
+
+          {!can('reports') && (
+            <section aria-label="Weekly performance" className={`${CARD} flex flex-col p-6`}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="flex items-center gap-2.5 whitespace-nowrap text-[18px] font-extrabold">
+                  <span className={`block size-6 ${GREEN_TEXT}`}><BarsIcon /></span>
+                  Weekly Performance
+                </h2>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button type="button" aria-label="Previous week" disabled={wk >= MAX_WEEKS} onClick={() => setWk((w) => Math.min(MAX_WEEKS, w + 1))}
+                    className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
+                    <span className="rotate-180"><Icon name="chevron" size={18} /></span>
+                  </button>
+                  <span className="min-w-[96px] whitespace-nowrap text-center text-[13px] font-bold tabular-nums">{weekRange}</span>
+                  <button type="button" aria-label="Next week" disabled={wk === 0} onClick={() => setWk((w) => Math.max(0, w - 1))}
+                    className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
+                    <Icon name="chevron" size={18} />
+                  </button>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-center gap-2 text-[13px]"><span className="size-3.5 rounded-full bg-[#1D5E39] dark:bg-[#5FBF8A]" />Sales</div>
+              <div role="img" aria-label={`Sales each day, ${weekRange}`} className="mt-4 flex">
+                <div className="relative h-[210px] w-11 shrink-0 text-[11px] tabular-nums">
+                  {ticks.map((t, i) => (
+                    <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-2 translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
+                  ))}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="relative h-[210px]">
+                    {tickAt.map((p) => <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />)}
+                    <div className="absolute inset-0 flex">
+                      {weekDays.map((d) => (
+                        <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
+                          {!d.future && <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }} className="w-7 rounded-t-[6px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-2 flex">
+                    {weekDays.map((d) => (
+                      <div key={d.date} className={`min-w-0 flex-1 text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
+                        <span className="block text-[12px]">{d.weekday}</span>
+                        <span className={`block text-[11px] ${d.isToday ? '' : MUTED}`}>{d.num}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <ul className="sr-only">
+                {weekDays.filter((d) => !d.future).map((d) => <li key={d.date}>{d.weekday} {d.num}: sales {formatNaira(d.sales)}</li>)}
+              </ul>
             </section>
           )}
 

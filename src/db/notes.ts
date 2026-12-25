@@ -102,6 +102,9 @@ export async function noteAction(
   const row = await stamp<NoteEvent>(note.business_id, {
     note_id: note.id, action, body: action === 'reply' ? text : null, created_by: me.user_id,
   });
+  // Steps are told apart by time, so a step must never share a millisecond with the one before it.
+  const latest = (await db.note_events.filter((e) => e.note_id === note.id).toArray()).map((e) => e.created_at).sort().pop();
+  if (latest && row.created_at <= latest) row.created_at = row.updated_at = new Date(Date.parse(latest) + 1).toISOString();
   return db.transaction('rw', [db.note_events, db.outbox, db.meta], () => saveRow('note_events', row));
 }
 
