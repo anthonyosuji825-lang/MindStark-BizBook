@@ -446,72 +446,11 @@ function DesktopHome({
             </section>
           )}
 
-          {!can('reports') && (
-            <section aria-label="Weekly performance" className={`${CARD} flex flex-col p-6`}>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2.5 whitespace-nowrap text-[18px] font-extrabold">
-                  <span className={`block size-6 ${GREEN_TEXT}`}><BarsIcon /></span>
-                  Weekly Performance
-                </h2>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button type="button" aria-label="Previous week" disabled={wk >= MAX_WEEKS} onClick={() => setWk((w) => Math.min(MAX_WEEKS, w + 1))}
-                    className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
-                    <span className="rotate-180"><Icon name="chevron" size={18} /></span>
-                  </button>
-                  <span className="min-w-[96px] whitespace-nowrap text-center text-[13px] font-bold tabular-nums">{weekRange}</span>
-                  <button type="button" aria-label="Next week" disabled={wk === 0} onClick={() => setWk((w) => Math.max(0, w - 1))}
-                    className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
-                    <Icon name="chevron" size={18} />
-                  </button>
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-center gap-6 text-[13px]">
-                <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#1D5E39] dark:bg-[#5FBF8A]" />Sales</span>
-                <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#EBB63E]" />Costs</span>
-              </div>
-              <div role="img" aria-label={`Sales and costs each day, ${weekRange}`} className="mt-4 flex">
-                <div className="relative h-[210px] w-11 shrink-0 text-[11px] tabular-nums">
-                  {ticks.map((t, i) => (
-                    <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-2 translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
-                  ))}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="relative h-[210px]">
-                    {tickAt.map((p) => <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />)}
-                    <div className="absolute inset-0 flex">
-                      {weekDays.map((d) => (
-                        <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}, costs ${formatNaira(d.costs)}`} className="flex h-full min-w-0 flex-1 items-end justify-center gap-[3px]">
-                          {!d.future && (
-                            <>
-                              <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }} className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
-                              <span style={{ height: `${d.costs > 0 ? Math.max(1.5, (d.costs / 100 / top) * 100) : 0}%` }} className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
-                            </>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="mt-2 flex">
-                    {weekDays.map((d) => (
-                      <div key={d.date} className={`min-w-0 flex-1 text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
-                        <span className="block text-[12px]">{d.weekday}</span>
-                        <span className={`block text-[11px] ${d.isToday ? '' : MUTED}`}>{d.num}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <ul className="sr-only">
-                {weekDays.filter((d) => !d.future).map((d) => <li key={d.date}>{d.weekday} {d.num}: sales {formatNaira(d.sales)}, costs {formatNaira(d.costs)}</li>)}
-              </ul>
-            </section>
-          )}
-
           {can('reports') && (
             <>
               {/* Profit and the week's chart */}
-              <div className="grid grid-cols-1 gap-6 @[1000px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
-                <section aria-label="Profit" className="relative flex flex-col overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#1D5E39_0%,#12452A_55%,#0A3220_100%)] p-8 text-white shadow-[0_28px_48px_-24px_rgba(10,50,32,0.9)] ring-1 ring-white/10">
+              <div className="grid grid-cols-1 gap-6 @[860px]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
+                <section aria-label="Profit" className="relative flex flex-col overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#1D5E39_0%,#12452A_55%,#0A3220_100%)] p-6 text-white @[1100px]:p-8 shadow-[0_28px_48px_-24px_rgba(10,50,32,0.9)] ring-1 ring-white/10">
                   <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-[#F2C14E]/15 blur-3xl" />
 
                   <div className="relative flex items-center justify-between gap-3">
@@ -527,11 +466,11 @@ function DesktopHome({
                     )}
                   </div>
 
-                  <div className="relative mt-9 grid grid-cols-[minmax(0,1.2fr)_1px_minmax(0,1fr)] gap-8">
+                  <div className="relative mt-9 grid grid-cols-[minmax(0,1.2fr)_1px_minmax(0,1fr)] gap-5 @[1100px]:gap-8">
                     <div className="min-w-0">
                       <p className="text-[17px] font-semibold text-white/85">{loss ? 'Net Loss' : 'Net Profit'}</p>
                       {week ? (
-                        <p style={{ fontSize: fitPx(netText, 64) }}
+                        <p style={{ fontSize: `min(${fitPx(netText, 64)}, 5.4cqw)` }}
                           className={`mt-2 whitespace-nowrap font-extrabold leading-[1.05] tracking-tight tabular-nums ${loss ? 'text-[#FFB4A8]' : 'bg-gradient-to-b from-[#FFF0B8] to-[#EBB63E] bg-clip-text text-transparent'}`}>
                           {netText}
                         </p>
@@ -550,11 +489,11 @@ function DesktopHome({
 
                     <div className="relative min-w-0">
                       <p className="text-[16px] text-white/80">Sales</p>
-                      <p className="whitespace-nowrap text-[30px] font-extrabold leading-tight tabular-nums">{week ? formatNaira(week.sales) : '…'}</p>
+                      <p className="relative z-10 whitespace-nowrap text-[30px] font-extrabold leading-tight tabular-nums">{week ? formatNaira(week.sales) : '…'}</p>
                       <p className="mt-5 text-[16px] text-white/80">Costs</p>
-                      <p className="whitespace-nowrap text-[30px] font-extrabold leading-tight tabular-nums">{week ? formatNaira(costs) : '…'}</p>
+                      <p className="relative z-10 whitespace-nowrap text-[30px] font-extrabold leading-tight tabular-nums">{week ? formatNaira(costs) : '…'}</p>
                       {!loss && (
-                        <svg aria-hidden="true" viewBox="0 0 90 70" className="pointer-events-none absolute -bottom-3 -right-2 w-32 opacity-45">
+                        <svg aria-hidden="true" viewBox="0 0 90 70" className="pointer-events-none absolute -bottom-3 -right-2 w-24 opacity-45 @[1100px]:w-32">
                           <defs>
                             <linearGradient id="bbd-hero-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#9C7120" /><stop offset="1" stopColor="#E6B341" /></linearGradient>
                           </defs>
@@ -575,18 +514,20 @@ function DesktopHome({
                   </div>
                 </section>
 
-                <section aria-label="Weekly performance" className={`${CARD} flex flex-col p-6`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="flex items-center gap-2.5 whitespace-nowrap text-[18px] font-extrabold">
-                      <span className={`block size-6 ${GREEN_TEXT}`}><BarsIcon /></span>
-                      Weekly Performance
-                    </h2>
+                <section aria-label="Weekly performance" className={`${CARD} flex flex-col p-5 @[1100px]:p-6`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="flex items-center gap-2.5 whitespace-nowrap text-[17px] font-extrabold">
+                        <span className={`block size-6 shrink-0 ${GREEN_TEXT}`}><BarsIcon /></span>
+                        Weekly Performance
+                      </h2>
+                      <p className={`mt-1 whitespace-nowrap pl-[34px] text-[13px] font-semibold tabular-nums ${MUTED}`}>{wk <= 1 ? `${weekName} · ${weekRange}` : weekRange}</p>
+                    </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button type="button" aria-label="Previous week" disabled={wk >= MAX_WEEKS} onClick={() => setWk((w) => Math.min(MAX_WEEKS, w + 1))}
                         className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
                         <span className="rotate-180"><Icon name="chevron" size={18} /></span>
                       </button>
-                      <span className="min-w-[96px] whitespace-nowrap text-center text-[13px] font-bold tabular-nums">{weekRange}</span>
                       <button type="button" aria-label="Next week" disabled={wk === 0} onClick={() => setWk((w) => Math.max(0, w - 1))}
                         className={`grid size-9 place-items-center rounded-full border bg-[#FFFDF6] transition enabled:hover:bg-[#F6EFDA] disabled:opacity-30 dark:bg-[#1D2A22] dark:enabled:hover:bg-[#233229] ${RULE}`}>
                         <Icon name="chevron" size={18} />
@@ -599,45 +540,42 @@ function DesktopHome({
                     <span className="flex items-center gap-2"><span className="size-3.5 rounded-full bg-[#EBB63E]" />Costs</span>
                   </div>
 
-                  <div role="img" aria-label={`Sales and costs each day, ${weekRange}`} className="mt-4 flex flex-1 items-end">
-                    <div className="w-full">
-                      <div className="flex">
-                        <div className="relative h-[210px] w-11 shrink-0 text-[11px] tabular-nums">
-                          {ticks.map((t, i) => (
-                            <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-2 translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
-                          ))}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="relative h-[210px]">
-                            {tickAt.map((p) => (
-                              <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />
-                            ))}
-                            <div className="absolute inset-0 flex">
-                              {weekDays.map((d) => (
-                                <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}, costs ${formatNaira(d.costs)}`}
-                                  className="flex h-full min-w-0 flex-1 items-end justify-center gap-[3px]">
-                                  {!d.future && (
-                                    <>
-                                      <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }}
-                                        className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
-                                      <span style={{ height: `${d.costs > 0 ? Math.max(1.5, (d.costs / 100 / top) * 100) : 0}%` }}
-                                        className="w-4 rounded-t-[5px] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E]" />
-                                    </>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
+                  {/* The chart grows to fill the card, so it stays level with the profit card beside it. */}
+                  <div role="img" aria-label={`Sales and costs each day, ${weekRange}`}
+                    className="mt-4 grid min-h-[230px] flex-1 grid-cols-[2.75rem_minmax(0,1fr)] grid-rows-[minmax(190px,1fr)_auto]">
+                    <div className="relative text-[11px] tabular-nums">
+                      {ticks.map((t, i) => (
+                        <span key={t} style={{ bottom: `${tickAt[i]}%` }} className="absolute right-2 translate-y-1/2 whitespace-nowrap leading-none">{tickLabel(t)}</span>
+                      ))}
+                    </div>
+                    <div className="relative">
+                      {tickAt.map((p) => (
+                        <span key={p} style={{ bottom: `${p}%` }} className="absolute inset-x-0 border-t border-[#16301F]/10 dark:border-white/10" />
+                      ))}
+                      <div className="absolute inset-0 flex">
+                        {weekDays.map((d) => (
+                          <div key={d.date} title={d.future ? `${d.weekday} ${d.num}` : `${d.weekday} ${d.num}: sales ${formatNaira(d.sales)}, costs ${formatNaira(d.costs)}`}
+                            className="flex h-full min-w-0 flex-1 items-end justify-center gap-[3px]">
+                            {!d.future && (
+                              <>
+                                <span style={{ height: `${d.sales > 0 ? Math.max(1.5, (d.sales / 100 / top) * 100) : 0}%` }}
+                                  className="w-3.5 rounded-t-[5px] bg-gradient-to-b from-[#2E7D4F] to-[#134A2B] @[1100px]:w-4 dark:from-[#8FD6AC] dark:to-[#3F9B68]" />
+                                <span style={{ height: `${d.costs > 0 ? Math.max(1.5, (d.costs / 100 / top) * 100) : 0}%` }}
+                                  className="w-3.5 rounded-t-[5px] bg-gradient-to-b from-[#F6C75A] to-[#DE9A1E] @[1100px]:w-4" />
+                              </>
+                            )}
                           </div>
-                          <div className="mt-2 flex">
-                            {weekDays.map((d) => (
-                              <div key={d.date} className={`min-w-0 flex-1 text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
-                                <span className="block text-[12px]">{d.weekday}</span>
-                                <span className={`block text-[11px] ${d.isToday ? '' : MUTED}`}>{d.num}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                        ))}
                       </div>
+                    </div>
+                    <span aria-hidden="true" />
+                    <div className="mt-2 flex">
+                      {weekDays.map((d) => (
+                        <div key={d.date} className={`min-w-0 flex-1 text-center leading-tight ${d.isToday ? `font-extrabold ${GREEN_TEXT}` : ''}`}>
+                          <span className="block text-[12px]">{d.weekday}</span>
+                          <span className={`block text-[11px] ${d.isToday ? '' : MUTED}`}>{d.num}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                   <ul className="sr-only">
@@ -649,7 +587,7 @@ function DesktopHome({
               </div>
 
               {/* The numbers that matter, side by side */}
-              <section aria-label="At a glance" className="grid grid-cols-2 gap-5 @[1000px]:grid-cols-4">
+              <section aria-label="At a glance" className="grid grid-cols-2 gap-5 @[940px]:grid-cols-4">
                 {kpis.map((k) => {
                   const wash = k.tone === 'green'
                     ? 'bg-gradient-to-br from-[#E6F2E2] to-[#FFFBF1] dark:from-[#1B3A2A] dark:to-[#18221C]'
@@ -657,13 +595,13 @@ function DesktopHome({
                   const disc = k.tone === 'green' ? 'bg-gradient-to-b from-[#2A8A55] to-[#0F4A2C]' : 'bg-gradient-to-b from-[#F4BE45] to-[#D8921A]';
                   return (
                     <button key={k.key} type="button" onClick={k.go}
-                      className={`${CARD} ${wash} flex min-w-0 items-center gap-4 p-5 text-left transition hover:-translate-y-0.5`}>
-                      <span className={`grid size-[52px] shrink-0 place-items-center rounded-full text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,0.5)] ${disc}`}>
-                        <span className="block size-[22px]">{k.icon}</span>
+                      className={`${CARD} ${wash} flex min-w-0 items-center gap-3 p-4 text-left transition hover:-translate-y-0.5`}>
+                      <span className={`grid size-11 shrink-0 place-items-center rounded-full text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,0.5)] ${disc}`}>
+                        <span className="block size-5">{k.icon}</span>
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold">{k.label}</span>
-                        <span className="block whitespace-nowrap font-extrabold leading-[1.2] tracking-tight tabular-nums" style={{ fontSize: fitPx(k.value, 28) }}>{k.value}</span>
+                        <span className="block whitespace-nowrap font-extrabold leading-[1.2] tracking-tight tabular-nums" style={{ fontSize: fitPx(k.value, 26) }}>{k.value}</span>
                         <span className={`block truncate text-[13px] font-bold ${k.noteCls}`}>{k.note}</span>
                       </span>
                     </button>
@@ -791,9 +729,10 @@ function DesktopHome({
             </div>
           </div>
 
-          {openSale && <SaleSheet canCancel={can('cancel')} sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
         </main>
       </div>
+
+      {openSale && <SaleSheet canCancel={can('cancel')} sale={openSale} cancelled={undone.has(openSale.id)} onClose={() => setOpenSale(null)} />}
     </>
   );
 }
