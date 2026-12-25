@@ -14,7 +14,7 @@ import { useLive } from '../lib/useBusinessData';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.key, k.label])) as Record<ScheduleKind, string>;
-const SMALL_FIELD = `${FIELD} !h-12 !text-base`;
+const SMALL_FIELD = `${FIELD} !h-12 !px-3 !text-[15.5px]`;
 
 /** Each kind of item has its own colour and icon, so a day can be read at a glance. */
 const LOOK: Record<ScheduleKind, { icon: IconName; chip: string; dot: string; faded: string }> = {
@@ -154,7 +154,6 @@ function ItemForm({ businessId, me, item, date, today, onClose }: { businessId: 
   const input = (): ScheduleInput => ({ title, details, kind, date: day, time, remind });
   const toggle = (m: number) => setRemind((r) => (r.includes(m) ? r.filter((x) => x !== m) : [...r, m]));
   const quick: { label: string; date: IsoDate }[] = [{ label: 'Today', date: today }, { label: 'Tomorrow', date: addDays(today, 1) }, { label: 'Next week', date: addDays(today, 7) }];
-  const chip = (on: boolean) => `min-h-10 rounded-full border px-3.5 text-[14px] font-bold transition active:scale-95 ${on ? 'border-[#14653A] bg-[#14653A] text-white dark:border-[#2E8B57] dark:bg-[#2E8B57]' : 'border-[#D8D2BF] dark:border-[#33453A]'}`;
 
   const footer = (
     <div className="flex flex-col gap-2">
@@ -196,11 +195,16 @@ function ItemForm({ businessId, me, item, date, today, onClose }: { businessId: 
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <label className="flex min-w-0 flex-col gap-1.5"><span className={EYEBROW}>Date</span><input type="date" value={day} onChange={(e) => setDay(e.target.value)} className={SMALL_FIELD} /></label>
             <label className="flex min-w-0 flex-col gap-1.5"><span className={EYEBROW}>Time</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={SMALL_FIELD} /></label>
           </div>
-          <div className="flex flex-wrap gap-2">{quick.map((q) => <button key={q.label} type="button" onClick={() => setDay(q.date)} className={chip(day === q.date)}>{q.label}</button>)}</div>
+          <div role="group" aria-label="Quick dates" className="grid grid-cols-3 gap-1 rounded-[14px] bg-[#1D2A22]/[0.06] p-1 dark:bg-white/[0.07]">
+            {quick.map((q) => (
+              <button key={q.label} type="button" aria-pressed={day === q.date} onClick={() => setDay(q.date)}
+                className={`min-h-10 rounded-[10px] text-[14px] font-bold transition active:scale-95 ${day === q.date ? 'bg-[#FFFDF8] text-[#14653A] shadow-[0_1px_3px_rgba(29,42,34,0.18)] dark:bg-[#2A3A30] dark:text-[#8FD6AC]' : MUTED}`}>{q.label}</button>
+            ))}
+          </div>
         </div>
         <label className="flex flex-col gap-1.5">
           <span className={EYEBROW}>Details (optional)</span>
@@ -208,8 +212,17 @@ function ItemForm({ businessId, me, item, date, today, onClose }: { businessId: 
         </label>
         <div className="flex flex-col gap-2">
           <span className={EYEBROW}>Remind everyone</span>
-          <div className="flex flex-wrap gap-2">
-            {REMINDERS.map((r) => <button key={r.minutes} type="button" aria-pressed={remind.includes(r.minutes)} onClick={() => toggle(r.minutes)} className={chip(remind.includes(r.minutes))}>{remind.includes(r.minutes) ? '✓ ' : ''}{r.label}</button>)}
+          <div className="grid grid-cols-2 gap-2">
+            {REMINDERS.map((r) => {
+              const on = remind.includes(r.minutes);
+              return (
+                <button key={r.minutes} type="button" aria-pressed={on} onClick={() => toggle(r.minutes)}
+                  className={`flex min-h-12 items-center gap-2.5 rounded-[14px] border px-3 text-left text-[14px] font-bold leading-tight transition active:scale-[0.97] ${on ? 'border-[#14653A] bg-[#14653A]/[0.07] text-[#14653A] dark:border-[#8FD6AC] dark:bg-[#8FD6AC]/10 dark:text-[#8FD6AC]' : 'border-[#D8D2BF] dark:border-[#33453A]'}`}>
+                  <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${on ? 'border-[#14653A] bg-[#14653A] text-white dark:border-[#2E8B57] dark:bg-[#2E8B57]' : 'border-[#B9C6B8] text-transparent dark:border-[#4A5A50]'}`}><Icon name="check" size={12} /></span>
+                  {r.label}
+                </button>
+              );
+            })}
           </div>
           {remind.length === 0 && <p className={`text-[12.5px] ${MUTED}`}>No reminder will be sent.</p>}
         </div>
