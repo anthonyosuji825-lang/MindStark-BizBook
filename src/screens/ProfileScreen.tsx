@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import Icon, { type IconName } from '../components/Icon';
@@ -27,6 +28,7 @@ export default function ProfileScreen({ business, member, email, can, go, onSett
   business: Business; member: Member; email: string; can: (p: Perm) => boolean; go: (v: View) => void;
   onSettings: () => void; onBack: () => void;
 }) {
+  const vocab = useVocab();
   const isOwner = member.role === 'owner';
   const role = ROLE_LABEL[member.role as keyof typeof ROLE_LABEL] ?? 'Staff';
 
@@ -103,8 +105,8 @@ export default function ProfileScreen({ business, member, email, can, go, onSett
   ];
 
   const shortcuts = ([
-    ['history', 'Sales history', 'Every sale, with search and dates', 'chart', true],
-    ['customers', 'Customers', 'Names, phone numbers and credit limits', 'debt', true],
+    ['history', vocab.history, `Every ${vocab.sales.toLowerCase().replace(/s$/, '')}, with search and dates`, 'chart', true],
+    ['customers', vocab.customers, 'Names, phone numbers and credit limits', 'debt', true],
     ['team', 'Team', 'Staff, managers and invites', 'user', can('team')],
     ['help', 'Help and support', 'Quick answers, terms and privacy', 'help', true],
   ] as [View, string, string, IconName, boolean][]).filter((r) => r[4]);

@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import { useState } from 'react';
 import Icon from '../components/Icon';
 import ExportSheet, { ExportButton } from '../components/ExportSheet';
@@ -23,6 +24,7 @@ const daysAgo = (today: string, n: number) => {
 interface Row { sale: Sale; what: string; customer: string; cancelled: boolean; status: 'paid' | 'part' | 'owing' }
 
 export default function SalesHistoryScreen({ businessId, canCancel, canExport = false, onBack }: { businessId: string; canCancel: boolean; canExport?: boolean; onBack: () => void }) {
+  const vocab = useVocab();
   const [exporting, setExporting] = useState(false);
   const today = todayLagos();
   const [range, setRange] = useState<Range>('7');
@@ -84,7 +86,7 @@ export default function SalesHistoryScreen({ businessId, canCancel, canExport = 
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
-      <PageHeader title="Sales history" onBack={onBack} action={canExport ? <ExportButton onClick={() => setExporting(true)} /> : undefined} />
+      <PageHeader title={vocab.history} onBack={onBack} action={canExport ? <ExportButton onClick={() => setExporting(true)} /> : undefined} />
 
       <label className={`${CARD} flex min-h-12 items-center gap-2.5 !rounded-[18px] px-3.5 ${MUTED}`}>
         <Icon name="search" size={18} />

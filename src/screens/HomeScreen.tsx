@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import { useEffect, useState, type ReactNode } from 'react';
 import SaleSheet from '../components/SaleSheet';
 import { takesJobs } from '../lib/jobs';
@@ -176,6 +177,7 @@ function DesktopHome({
   scheduleSoon: { id: string; title: string; when: string }[];
   onSettings: () => void;
 }) {
+  const vocab = useVocab();
   const status = useSyncStatus();
   const today = todayLagos();
   const sales = useLive<Sale[]>(
@@ -369,8 +371,8 @@ function DesktopHome({
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
     { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
     { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
-    { key: 'items', icon: 'stock', label: `Manage stock${stockCount > 0 ? ` · ${stockCount}` : ''}`, go: onItems, show: true },
-    { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
+    { key: 'items', icon: 'stock', label: `${vocab.manage}${stockCount > 0 ? ` · ${stockCount}` : ''}`, go: onItems, show: true },
+    { key: 'hist', icon: 'items', label: vocab.history, go: onHistory, show: true },
     { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
     { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
     { key: 'schedule', icon: 'calendar', label: 'Schedule', go: onSchedule, show: true },
@@ -382,7 +384,7 @@ function DesktopHome({
   const shortcuts = actions.filter((a) => a.show);
 
   const kpis: { key: string; tone: 'green' | 'gold'; icon: ReactNode; label: string; value: string; note: string; noteCls: string; go: () => void }[] = [
-    { key: 'sold', tone: 'green', icon: <CartIcon />, label: 'Sold today', value: formatNaira(todayTotal), note: `${salesToday.length} ${salesToday.length === 1 ? 'sale' : 'sales'} so far`, noteCls: MUTED, go: onSummary },
+    { key: 'sold', tone: 'green', icon: <CartIcon />, label: vocab.sold, value: formatNaira(todayTotal), note: `${salesToday.length} ${salesToday.length === 1 ? 'sale' : 'sales'} so far`, noteCls: MUTED, go: onSummary },
     { key: 'msales', tone: 'green', icon: <BarsIcon />, label: 'Sales this month', value: month ? formatNaira(monthSales) : '…',
       note: salesChange === null ? 'This month' : `${arrow(salesChange)} vs last month`, noteCls: salesChange === null ? MUTED : salesChange >= 0 ? UP_GOOD : DOWN_BAD, go: onProfit },
     { key: 'mcosts', tone: 'gold', icon: <CoinsIcon />, label: 'Costs this month', value: month ? formatNaira(monthCosts) : '…',
@@ -613,16 +615,16 @@ function DesktopHome({
 
           <div className="grid grid-cols-1 gap-6 @[1100px]:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] @[1100px]:items-start [&>*]:min-w-0">
             {/* Recent sales */}
-            <section aria-label="Recent sales" className="order-2 @[1100px]:order-none">
+            <section aria-label={vocab.recent} className="order-2 @[1100px]:order-none">
               <div className={`${CARD} overflow-hidden`}>
                 <div className="flex items-center justify-between px-6 pb-3 pt-5">
-                  <h2 className="text-[18px] font-extrabold">Recent sales</h2>
+                  <h2 className="text-[18px] font-extrabold">{vocab.recent}</h2>
                   <button type="button" onClick={onHistory} className={`min-h-9 text-sm font-bold hover:underline ${GREEN_TEXT}`}>See all</button>
                 </div>
                 {recent.length === 0 ? (
                   <div className="flex flex-col items-center gap-1 px-4 pb-12 pt-6 text-center">
                     <span className={`grid size-14 place-items-center rounded-full bg-[#DDEBD8] dark:bg-[#1F4A33] ${GREEN_TEXT}`}><Icon name="plus" size={26} /></span>
-                    <span className="mt-2 font-extrabold">No sales yet</span>
+                    <span className="mt-2 font-extrabold">{vocab.none}</span>
                     <span className={`text-[13px] ${MUTED}`}>Click New sale to record your first one.</span>
                   </div>
                 ) : (

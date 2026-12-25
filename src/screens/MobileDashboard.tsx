@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import BrandMark from '../components/BrandMark';
 import SaleSheet from '../components/SaleSheet';
@@ -261,6 +262,7 @@ function LinkCard({ icon, tone, label, value, sub, onClick }: {
 export default function MobileDashboard({
   business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSchedule, scheduleSoon, onSettings,
 }: HomeProps) {
+  const vocab = useVocab();
   const status = useSyncStatus();
   const today = todayLagos();
   const [periodChoice, setPeriod] = useState<Period>('week');
@@ -464,8 +466,8 @@ export default function MobileDashboard({
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
     { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
-    { key: 'items', icon: 'stock', label: 'Manage stock', go: onItems, show: true },
-    { key: 'hist', icon: 'items', label: 'Sales history', go: onHistory, show: true },
+    { key: 'items', icon: 'stock', label: vocab.manage, go: onItems, show: true },
+    { key: 'hist', icon: 'items', label: vocab.history, go: onHistory, show: true },
     { key: 'sum', icon: 'summary', label: 'Today’s summary', go: onSummary, show: can('today') },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
     { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
@@ -726,7 +728,7 @@ export default function MobileDashboard({
               <>
                 <p className={`px-[0.3em] text-[0.82em] font-semibold ${MUTED}`}>This month</p>
                 <section aria-label="This month" className="grid grid-cols-2 gap-[0.8em]">
-                  <Stat tone="green" icon={<CartIcon />} label="Total Sales" value={month ? formatNaira(monthSales) : '…'} onClick={onSummary}
+                  <Stat tone="green" icon={<CartIcon />} label={vocab.totalSales} value={month ? formatNaira(monthSales) : '…'} onClick={onSummary}
                     note={salesChange === null ? undefined : arrow(salesChange)}
                     noteTone={salesChange === null ? MUTED : salesChange >= 0 ? 'text-[#14803F] dark:text-[#6EE7A0]' : 'text-[#B3261E] dark:text-[#FFB4A8]'} />
                   <Stat tone="gold" icon={<CoinsIcon />} label="Total Costs" value={month ? formatNaira(monthCosts) : '…'} onClick={onExpenses}
@@ -774,15 +776,15 @@ export default function MobileDashboard({
           </section>
 
           {/* Recent sales */}
-          <section aria-label="Recent sales" className="flex flex-col gap-[0.6em]">
+          <section aria-label={vocab.recent} className="flex flex-col gap-[0.6em]">
             <div className="flex items-center justify-between px-[0.2em]">
-              <h2 className="text-[1.05em] font-extrabold">Recent sales</h2>
+              <h2 className="text-[1.05em] font-extrabold">{vocab.recent}</h2>
               <button type="button" onClick={onHistory} className={`min-h-[2.4em] text-[0.88em] font-semibold ${GREEN_TEXT}`}>See all</button>
             </div>
             {recent.length === 0 ? (
               <div className={`${CARD} flex flex-col items-center gap-[0.2em] px-[1em] py-[1.8em] text-center`}>
                 <span className={`grid size-[3em] place-items-center rounded-full bg-[#DDEBD8] dark:bg-[#1F4A33] ${GREEN_TEXT}`}><Ico name="plus" em={1.5} /></span>
-                <span className="mt-[0.5em] font-extrabold">No sales yet</span>
+                <span className="mt-[0.5em] font-extrabold">{vocab.none}</span>
                 <span className={`text-[0.85em] ${MUTED}`}>Tap New sale to record your first one.</span>
               </div>
             ) : (

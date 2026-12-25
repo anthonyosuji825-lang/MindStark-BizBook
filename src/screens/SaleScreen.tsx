@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import Icon from '../components/Icon';
 import { creditLimitProblem } from '../db/debts';
 import Picker from '../components/Picker';
@@ -26,6 +27,7 @@ const METHODS: { key: PaymentMethod; label: string }[] = [
 
 export default function SaleScreen({ canAddItems = true, canOverrideLimit = false, businessId, onDone }: {
   canAddItems?: boolean; canOverrideLimit?: boolean; businessId: string; onDone: () => void }) {
+  const vocab = useVocab();
   const items = useItems(businessId);
   const stock = useStock(businessId);
   const customers = useCustomers(businessId);
@@ -147,7 +149,7 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
               className="flex size-11 items-center justify-center rounded-[14px] border border-[#E3EAE1] bg-white">
               <Icon name="back" />
             </button>
-            <h1 className="text-[22px] font-extrabold lg:text-[28px]">New sale</h1>
+            <h1 className="text-[22px] font-extrabold lg:text-[28px]">{vocab.newSale}</h1>
           </header>
 
           {items.length === 0 ? (
@@ -299,7 +301,7 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                   </p>
                   <button type="button" disabled={busy} onClick={() => void save()}
                     className="min-h-14 rounded-2xl bg-gradient-to-br from-[#14653A] to-[#0F4A2C] text-xl font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition active:scale-[0.98] disabled:opacity-60">
-                    {busy ? 'Saving…' : 'Save sale'}
+                    {busy ? 'Saving…' : vocab.saveSale}
                   </button>
                 </div>
               </>

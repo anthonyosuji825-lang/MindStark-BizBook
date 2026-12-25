@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import PageHeader from '../components/PageHeader';
 import { useState, type FormEvent } from 'react';
 import Icon from '../components/Icon';
@@ -29,6 +30,7 @@ const seg = (on: boolean) => `min-h-11 rounded-[11px] px-2 text-[14.5px] transit
   : 'font-semibold text-[#4F5648] dark:text-[#B4C3B9]'}`;
 
 export default function JobsScreen({ business, canOverrideLimit = false, onBack }: { business: Business; canOverrideLimit?: boolean; onBack: () => void }) {
+  const vocab = useVocab();
   const items = useItems(business.id);
   const customers = useCustomers(business.id);
   const [tab, setTab] = useState('received');
@@ -158,7 +160,7 @@ export default function JobsScreen({ business, canOverrideLimit = false, onBack 
             </div>
           )}
           {items.length === 0 ? (
-            <p className={NOTE_WARN}>Add your services on Items and stock first.</p>
+            <p className={NOTE_WARN}>Add your services under {vocab.itemsAndStock} first.</p>
           ) : (
             <Picker row icon="items" label="Work to do" placeholder="Choose a service or item" value={itemId} options={items}
               onPick={(id) => {

@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
@@ -110,6 +111,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 export default function TeamScreen({ business, me, onBack }: { business: Business; me: Member; onBack: () => void }) {
+  const vocab = useVocab();
   const [role, setRole] = useState<'staff' | 'manager'>('staff');
   const [perms, setPerms] = useState(defaultsFor('staff'));
   const [code, setCode] = useState('');
@@ -228,7 +230,7 @@ export default function TeamScreen({ business, me, onBack }: { business: Busines
             <section>
               <h2 className={`mb-2 ${EYEBROW}`}>Today</h2>
               <div className={`${CARD} flex flex-col gap-3 p-4`}>
-                {people.length === 0 && <p className={MUTED}>No sales yet today.</p>}
+                {people.length === 0 && <p className={MUTED}>No {vocab.sales.toLowerCase()} yet today.</p>}
                 {people.map((uid) => {
                   const own = data.real.filter((s) => by(s) === uid);
                   return (

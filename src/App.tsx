@@ -12,6 +12,7 @@ import { requestSync, subscribeSyncStatus } from './db/sync';
 import type { Business, Member } from './db/types';
 import { BottomNav, SideNav, type View } from './components/Nav';
 import JobsScreen from './screens/JobsScreen';
+import { VocabProvider } from './lib/vocabulary';
 import StockTabs from './components/StockTabs';
 import AlertsScreen from './screens/AlertsScreen';
 import ScheduleScreen from './screens/ScheduleScreen';
@@ -275,6 +276,7 @@ function SignedIn({ session }: { session: Session }) {
   }
   const bar = view !== 'sell';
   return (
+    <VocabProvider businessType={business.business_type} businessId={business.id}>
     <PinGate>
       <div className="lg:flex">
         <SideNav business={business} view={view} go={setView} can={can} name={member.display_name ?? undefined} role={member.role} notesOn={notesOn} notesWaiting={notesWaiting} />
@@ -282,6 +284,7 @@ function SignedIn({ session }: { session: Session }) {
       </div>
       {bar && <BottomNav view={view} go={setView} />}
     </PinGate>
+    </VocabProvider>
   );
 }
 

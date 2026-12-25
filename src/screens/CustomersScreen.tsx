@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import { useState, type FormEvent } from 'react';
 import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
@@ -19,6 +20,7 @@ const lbl = `text-[13px] font-semibold ${MUTED}`;
 export default function CustomersScreen({ businessId, businessName, canManage, onBack }: {
   businessId: string; businessName: string; canManage: boolean; onBack: () => void;
 }) {
+  const vocab = useVocab();
   const customers = useCustomers(businessId);
   const balances = useLive(() => customerBalances(businessId), new Map<string, number>(), [businessId]);
   const [search, setSearch] = useState('');
@@ -42,7 +44,7 @@ export default function CustomersScreen({ businessId, businessName, canManage, o
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
-      <PageHeader title="Customers" onBack={onBack} />
+      <PageHeader title={vocab.customers} onBack={onBack} />
 
       {adding ? (
         <CustomerForm title="New customer" onCancel={() => setAdding(false)}

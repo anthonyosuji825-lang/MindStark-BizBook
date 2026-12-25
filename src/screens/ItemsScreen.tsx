@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import PageHeader from '../components/PageHeader';
 import type { ReactNode } from 'react';
 import { useState, type FormEvent } from 'react';
@@ -22,6 +23,7 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
   businessId: string;
   onBack: () => void;
 }) {
+  const vocab = useVocab();
   const items = useItems(businessId);
   const archived = useArchivedItems(businessId);
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -153,10 +155,10 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
 
   return (
     <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-3.5 p-4 pb-10 lg:max-w-[1180px] lg:gap-5 lg:px-8 lg:py-7">
-      <PageHeader title="Items and stock" onBack={onBack}
+      <PageHeader title={vocab.itemsAndStock} onBack={onBack}
         action={!readOnly && !adding && !editing ? (
           <button type="button" onClick={() => setAdding(true)} className={`hidden h-[52px] px-5 lg:flex ${addButton}`}>
-            <Icon name="plus" />Add item
+            <Icon name="plus" />{vocab.addItem}
           </button>
         ) : undefined} />
 
@@ -165,7 +167,7 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
       {!readOnly && !adding && !editing && (
         <button type="button" onClick={() => setAdding(true)} aria-label="Add an item"
           className={`fixed bottom-24 right-[max(1.125rem,calc(50%-11.5rem))] z-30 flex h-14 px-5 lg:hidden ${addButton}`}>
-          <Icon name="plus" />Add item
+          <Icon name="plus" />{vocab.addItem}
         </button>
       )}
 
@@ -285,7 +287,7 @@ export default function ItemsScreen({ tabs, readOnly = false, showCosts = false,
       ) : (
         <>
           <div className="hidden gap-4 lg:grid lg:grid-cols-4">
-            {statCard('Items', String(views.length), `${count.service} ${count.service === 1 ? 'is a service' : 'are services'}`, 'bg-[#E6F2E9] text-[#14653A]', 'stock')}
+            {statCard(vocab.items, String(views.length), `${count.service} ${count.service === 1 ? 'is a service' : 'are services'}`, 'bg-[#E6F2E9] text-[#14653A]', 'stock')}
             {showCosts ? statCard('Stock value', formatNaira(value), 'at cost price', 'bg-[#EEF1EC] text-[#5B6B60]', 'expense')
               : statCard('In stock', String(healthy), 'healthy items', 'bg-[#EEF1EC] text-[#5B6B60]', 'chart')}
             {statCard('Running low', String(count.low), 'restock soon', 'bg-[#FFE7E3] text-[#A12A1D]', 'alert')}

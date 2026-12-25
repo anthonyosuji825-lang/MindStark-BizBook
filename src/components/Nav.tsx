@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { useVocab } from '../lib/vocabulary';
 import { useKeyboardOpen } from '../lib/useKeyboardOpen';
 import type { Business } from '../db/types';
 import Logo from './Logo';
@@ -49,7 +51,7 @@ function TabIcon({ tab, active }: { tab: View; active: boolean }) {
 }
 
 // Two tabs, the raised New sale button in the exact middle, two tabs.
-const TABS: { key: View; label: string; match: View[] }[] = [
+const BASE_TABS: { key: View; label: string; match: View[] }[] = [
   { key: 'home', label: 'Home', match: ['home'] },
   { key: 'items', label: 'Items', match: ['items', 'restock', 'lost'] },
   { key: 'sell', label: 'New sale', match: ['sell'] },
@@ -58,6 +60,8 @@ const TABS: { key: View; label: string; match: View[] }[] = [
 ];
 
 export function BottomNav({ view, go }: { view: View; go: (v: View) => void }) {
+  const vocab = useVocab();
+  const TABS = BASE_TABS.map((t) => (t.key === 'items' ? { ...t, label: vocab.items } : t.key === 'sell' ? { ...t, label: vocab.newSale } : t));
   const typing = useKeyboardOpen();
   return (
     <nav aria-label="Main" aria-hidden={typing} className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#E4DFCF] bg-[#FFFDF8] pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-18px_rgba(29,42,34,0.4)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:shadow-[0_-12px_28px_-14px_rgba(0,0,0,0.85)] lg:hidden transition duration-200 ${typing ? 'pointer-events-none invisible translate-y-[150%] opacity-0' : ''}`}>
@@ -139,71 +143,112 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
 
 const ROLE_LABEL: Record<string, string> = { owner: 'Owner', manager: 'Manager', staff: 'Staff' };
 
+const SIDEBAR_KEY = 'bb_sidebar_collapsed';
+
+/** Whether the desktop sidebar is folded down to icons. It is remembered on this device. */
+function useCollapsed(): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(SIDEBAR_KEY) === '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch { /* private browsing: it just is not remembered */ }
+  }, [collapsed]);
+  return [collapsed, () => setCollapsed((c) => !c)];
+}
+
 export function SideNav({ business, view, go, can, name, role, notesOn = false, notesWaiting = 0 }: {
   business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean; name?: string; role?: string;
   notesOn?: boolean; notesWaiting?: number;
 }) {
+  const [collapsed, toggle] = useCollapsed();
   const jobs = takesJobs(business.business_type);
   const visible = (e: Entry) => (e.key !== 'jobs' || jobs) && (e.key !== 'team' || can('team')) && (e.key !== 'notes' || notesOn) && (!NEEDS[e.key] || can(NEEDS[e.key]));
   const who = name?.trim() || 'Profile';
   const onProfile = view === 'profile' || view === 'settings';
+  const roleText = `${role ? `${ROLE_LABEL[role] ?? role} · ` : ''}Profile and settings`;
 
   return (
-    <nav aria-label="Main" className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-[#E4DFCF] bg-[#FFFDF8] text-[#1D2A22] shadow-[1px_0_0_rgba(255,255,255,0.6),10px_0_30px_-24px_rgba(29,42,34,0.35)] dark:border-[#2A3A30] dark:bg-[#18221C] dark:text-[#E6EFE9] dark:shadow-none lg:flex">
-      <div className="flex flex-col gap-3 p-4 pb-2">
-        <button type="button" onClick={() => go('business')}
-          className="flex items-center gap-3 rounded-[16px] border border-[#E4DFCF] bg-[#F6F3EA] p-2.5 text-left shadow-[0_1px_2px_rgba(29,42,34,0.05)] transition hover:bg-[#F1EDE0] dark:border-[#2A3A30] dark:bg-[#101712] dark:hover:bg-[#141D17]">
-          <Logo business={business} size="size-11" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-extrabold leading-tight">{business.name}</span>
-            <span className="block text-[12px] text-[#6A6F62] dark:text-[#9FAEA4]">Switch business</span>
-          </span>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-[#6A6F62] dark:text-[#9FAEA4]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></svg>
-        </button>
-        <button type="button" onClick={() => go('sell')}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#14653A] to-[#0F4A2C] font-extrabold text-white shadow-[0_14px_26px_-10px_rgba(15,74,44,0.75),0_2px_4px_rgba(15,74,44,0.3)] transition hover:brightness-110 active:scale-[0.98]">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d={ICONS.sell} /></svg>
-          New sale
-        </button>
+    <nav aria-label="Main" className={`sticky top-0 z-30 hidden h-screen shrink-0 transition-[width] duration-200 ease-out lg:block ${collapsed ? 'w-[76px]' : 'w-[264px]'}`}>
+      <div className="flex h-full w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#154D2D_0%,#0F3D24_55%,#0A3220_100%)] text-[#E4F1E8] shadow-[10px_0_30px_-22px_rgba(10,50,32,0.85)]">
+        {/* Business and the main action */}
+        <div className={`flex flex-col gap-3 pb-2 pt-4 ${collapsed ? 'items-center px-3' : 'px-4'}`}>
+          <button type="button" onClick={() => go('business')}
+            aria-label={`${business.name}. Switch business`} title={collapsed ? `${business.name} · Switch business` : undefined}
+            className={`flex items-center rounded-2xl bg-white/[0.07] text-left ring-1 ring-white/10 transition hover:bg-white/[0.12] ${collapsed ? 'p-1.5' : 'w-full gap-3 p-2.5'}`}>
+            <Logo business={business} size="size-10" />
+            {!collapsed && (
+              <>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-extrabold leading-tight text-white">{business.name}</span>
+                  <span className="block text-[12px] text-[#9CC3A8]">Switch business</span>
+                </span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-[#9CC3A8]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></svg>
+              </>
+            )}
+          </button>
+
+          <button type="button" onClick={() => go('sell')} aria-label="New sale" title={collapsed ? 'New sale' : undefined}
+            className={`flex items-center justify-center rounded-2xl bg-gradient-to-b from-[#F8D56A] to-[#DE9A1E] font-extrabold text-[#3A2600] shadow-[0_14px_26px_-10px_rgba(222,154,30,0.6),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-105 active:scale-[0.98] ${collapsed ? 'size-12' : 'min-h-12 w-full gap-2'}`}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d={ICONS.sell} /></svg>
+            {!collapsed && 'New sale'}
+          </button>
+        </div>
+
+        {/* The screens */}
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 pb-3 pt-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin]">
+          {GROUPS.map((g) => {
+            const items = g.items.filter(visible);
+            if (items.length === 0) return null;
+            return (
+              <div key={g.title ?? 'top'} className="flex flex-col gap-0.5">
+                {g.title && (collapsed
+                  ? <span aria-hidden="true" className="mx-3 mb-1 mt-1 h-px bg-white/10" />
+                  : <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#9CC3A8]">{g.title}</p>)}
+                {items.map((e) => {
+                  const active = (e.match ?? [e.key]).includes(view);
+                  const waiting = e.key === 'notes' && notesWaiting > 0;
+                  return (
+                    <button key={e.key} type="button" onClick={() => go(e.key)} aria-current={active ? 'page' : undefined}
+                      aria-label={waiting ? `${e.label}, ${notesWaiting} new` : e.label} title={collapsed ? e.label : undefined}
+                      className={`relative flex min-h-11 w-full items-center whitespace-nowrap rounded-xl text-left text-[15px] transition ${collapsed ? 'justify-center' : 'gap-3 px-3'} ${active
+                        ? 'bg-white/[0.13] font-extrabold text-white'
+                        : 'font-semibold text-[#CFE3D5] hover:bg-white/[0.07] hover:text-white'}`}>
+                      {active && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-[#8FD6AC]" />}
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px] shrink-0" fill="none" stroke="currentColor"
+                        strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><path d={SIDE_PATHS[e.key]} /></svg>
+                      {!collapsed && <span className="min-w-0 flex-1 truncate">{e.label}</span>}
+                      {waiting && !collapsed && <span className="rounded-full bg-[#8FD6AC] px-2 py-0.5 text-[12px] font-bold text-[#0F4A2C]">{notesWaiting}</span>}
+                      {waiting && collapsed && <span aria-hidden="true" className="absolute right-2 top-2 size-2.5 rounded-full bg-[#F6CB4F] ring-2 ring-[#0F3D24]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* You */}
+        <div className="border-t border-white/10 p-3">
+          <button type="button" onClick={() => go('profile')} aria-current={onProfile ? 'page' : undefined}
+            aria-label={`${who}. ${roleText}`} title={collapsed ? `${who} · ${roleText}` : undefined}
+            className={`flex w-full items-center rounded-[14px] p-2 text-left transition ${collapsed ? 'justify-center' : 'gap-3'} ${onProfile ? 'bg-white/[0.13]' : 'hover:bg-white/[0.07]'}`}>
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#DDF0E2] font-extrabold text-[#0F4A2C] ring-2 ring-white/15">{who.charAt(0).toUpperCase()}</span>
+            {!collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold leading-tight text-white">{who}</span>
+                <span className="block truncate text-[12px] text-[#9CC3A8]">{roleText}</span>
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-1">
-        {GROUPS.map((g) => {
-          const items = g.items.filter(visible);
-          if (items.length === 0) return null;
-          return (
-            <div key={g.title ?? 'top'} className="flex flex-col gap-0.5">
-              {g.title && <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#6A6F62] dark:text-[#9FAEA4]">{g.title}</p>}
-              {items.map((e) => {
-                const active = (e.match ?? [e.key]).includes(view);
-                return (
-                  <button key={e.key} type="button" onClick={() => go(e.key)} aria-current={active ? 'page' : undefined}
-                    className={`relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-[15px] transition ${active
-                      ? 'bg-[#14653A]/[0.09] font-extrabold text-[#14653A] dark:bg-[#8FD6AC]/12 dark:text-[#8FD6AC]'
-                      : 'font-semibold text-[#3B4A40] hover:bg-[#1D2A22]/[0.05] dark:text-[#C9D6CD] dark:hover:bg-white/[0.06]'}`}>
-                    {active && <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-[#14653A] dark:bg-[#8FD6AC]" />}
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px] shrink-0" fill="none" stroke="currentColor"
-                      strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round"><path d={SIDE_PATHS[e.key]} /></svg>
-                    {e.label}
-                    {e.key === 'notes' && notesWaiting > 0 && <span className="ml-auto rounded-full bg-[#14653A] px-2 py-0.5 text-[12px] font-bold text-white dark:bg-[#8FD6AC] dark:text-[#0F4A2C]">{notesWaiting}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="border-t border-[#E4DFCF] p-3 dark:border-[#2A3A30]">
-        <button type="button" onClick={() => go('profile')} aria-current={onProfile ? 'page' : undefined}
-          className={`flex w-full items-center gap-3 rounded-[14px] p-2 text-left transition ${onProfile ? 'bg-[#14653A]/[0.09] dark:bg-[#8FD6AC]/12' : 'hover:bg-[#1D2A22]/[0.05] dark:hover:bg-white/[0.06]'}`}>
-          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#DDF0E2] font-extrabold text-[#0F4A2C]">{who.charAt(0).toUpperCase()}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-bold leading-tight">{who}</span>
-            <span className="block text-[12px] text-[#6A6F62] dark:text-[#9FAEA4]">{role ? `${ROLE_LABEL[role] ?? role} · ` : ''}Profile and settings</span>
-          </span>
-        </button>
-      </div>
+      {/* Fold or open the sidebar */}
+      <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Open the sidebar' : 'Fold the sidebar'}
+        title={collapsed ? 'Open the sidebar' : 'Fold the sidebar'}
+        className="absolute -right-3 top-8 z-10 grid size-6 place-items-center rounded-full bg-[#FFFBF1] text-[#14653A] shadow-[0_2px_8px_rgba(0,0,0,0.3)] ring-1 ring-[#EADFC4] transition hover:scale-110 hover:bg-white">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-3.5 transition-transform ${collapsed ? '' : 'rotate-180'}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
     </nav>
   );
 }

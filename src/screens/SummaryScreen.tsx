@@ -1,3 +1,4 @@
+import { useVocab } from '../lib/vocabulary';
 import { useState, type ReactNode } from 'react';
 import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
@@ -65,6 +66,7 @@ export default function SummaryScreen({
   onBack: () => void;
   onHistory: () => void;
 }) {
+  const vocab = useVocab();
   const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
   const [cashOpen, setCashOpen] = useState(false);
 
@@ -93,7 +95,7 @@ export default function SummaryScreen({
               </svg>
               <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/70">{LABEL[tone]} · {date}</p>
               <p className="mt-4 text-[13px] font-semibold text-white/75">
-                {fullReports ? (profit < 0 ? 'Loss today' : 'Profit today') : 'Sold today'}
+                {fullReports ? (profit < 0 ? 'Loss today' : 'Profit today') : vocab.sold}
               </p>
               <p className="mt-1 text-[44px] font-extrabold leading-none tracking-tight tabular-nums lg:text-[56px]">
                 {fullReports ? signed(profit) : formatNaira(r.sales)}
