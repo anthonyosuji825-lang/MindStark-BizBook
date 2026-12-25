@@ -12,6 +12,9 @@ import { profitAndLoss, type ProfitReport } from '../db/reports';
 import { cancelledLines, whatsappShareLink } from '../db/summary';
 import { cancelledBetween, type CancelledSummary } from '../db/archive';
 import CancelledSales from '../components/CancelledSales';
+import OccurrencesSummary from '../components/OccurrencesSummary';
+import { occurrenceTotalLines, occurrencesBetween } from '../db/occurrences';
+import type { Occurrence } from '../db/types';
 import { CARD, EYEBROW, MUTED, PRIMARY } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
 
@@ -36,7 +39,7 @@ async function firstDay(businessId: string, today: string): Promise<string> {
   return [s?.occurred_on, e?.occurred_on, today].filter((d): d is string => !!d).sort()[0];
 }
 
-function monthText(name: string, y: number, m: number, r: ProfitReport, c: CancelledSummary): string {
+function monthText(name: string, y: number, m: number, r: ProfitReport, c: CancelledSummary, happened: Occurrence[], range: { from: string; to: string }): string {
   const lines = [
     `Monthly summary: ${name} (${monthName(y, m)} ${y})`,
     `Sold: ${formatNaira(r.sales)}`,
@@ -44,6 +47,7 @@ function monthText(name: string, y: number, m: number, r: ProfitReport, c: Cance
     `Expenses: ${formatNaira(r.expenses + r.commission)}`,
     `${r.netProfit >= 0 ? 'Profit' : 'Loss'}: ${formatNaira(Math.abs(r.netProfit))}${r.isEstimate ? ' (estimated)' : ''}`,
     ...cancelledLines(c),
+    ...occurrenceTotalLines(happened, range.from, range.to),
     '', 'Sent with BizBook',
   ];
   return lines.join('\n');
@@ -155,12 +159,12 @@ function MonthDetail({ businessId, businessName, year, month, onBack }: {
   businessId: string; businessName: string; year: number; month: number; onBack: () => void;
 }) {
   const [exporting, setExporting] = useState(false);
-  const data = useLive<{ r: ProfitReport; before: ProfitReport; cancelled: CancelledSummary } | null>(async () => {
-    const a = monthRange(year, month);
+  const a = monthRange(year, month);
+  const data = useLive<{ r: ProfitReport; before: ProfitReport; cancelled: CancelledSummary; happened: Occurrence[] } | null>(async () => {
     const py = month === 1 ? year - 1 : year, pm = month === 1 ? 12 : month - 1;
     const b = monthRange(py, pm);
-    const [r, before, cancelled] = await Promise.all([profitAndLoss(businessId, a.from, a.to), profitAndLoss(businessId, b.from, b.to), cancelledBetween(businessId, a.from, a.to)]);
-    return { r, before, cancelled };
+    const [r, before, cancelled, happened] = await Promise.all([profitAndLoss(businessId, a.from, a.to), profitAndLoss(businessId, b.from, b.to), cancelledBetween(businessId, a.from, a.to), occurrencesBetween(businessId, a.from, a.to)]);
+    return { r, before, cancelled, happened };
   }, null, [businessId, year, month]);
 
   const prevLabel = month === 1 ? `December ${year - 1}` : monthName(year, month - 1);
@@ -169,7 +173,7 @@ function MonthDetail({ businessId, businessName, year, month, onBack }: {
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title={`${monthName(year, month)} ${year}`} onBack={onBack} action={<ExportButton onClick={() => setExporting(true)} />} />
       {!data ? <div className={`${CARD} h-56 animate-pulse`} /> : (() => {
-        const { r, before, cancelled } = data;
+        const { r, before, cancelled, happened } = data;
         const diff = r.netProfit - before.netProfit;
         const compare = idle(before) ? null : diff === 0 ? `The same as ${prevLabel}.`
           : `${formatNaira(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${prevLabel}.`;
@@ -231,8 +235,9 @@ function MonthDetail({ businessId, businessName, year, month, onBack }: {
             )}
 
             <CancelledSales data={cancelled} today={todayLagos()} />
+            <OccurrencesSummary rows={happened} title="Occurrences" month={{ from: a.from, to: a.to }} />
 
-            <a href={whatsappShareLink(monthText(businessName, year, month, r, cancelled))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
+            <a href={whatsappShareLink(monthText(businessName, year, month, r, cancelled, happened, a))} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
               <WhatsAppIcon size={20} />Send on WhatsApp
             </a>
           </>

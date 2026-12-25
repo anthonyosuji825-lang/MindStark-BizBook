@@ -57,6 +57,16 @@ export interface NoteEvent extends SyncFields {
   body: string | null;
 }
 
+export type OccurrenceKind = 'power' | 'water' | 'equipment' | 'security' | 'customer' | 'other';
+
+/** Something that happened in the shop that is not a sale or an expense: a power cut, a fault, a theft. */
+export interface Occurrence extends SyncFields {
+  kind: OccurrenceKind;
+  note: string | null;
+  started_at: IsoTime;
+  ended_at: IsoTime | null;        // empty while it is still going on, and for things that happen in a moment
+}
+
 export type ScheduleKind = 'meeting' | 'delivery' | 'payment' | 'other';
 
 /** Something on the shared calendar. Owner and managers add these; everyone sees them. */
@@ -216,7 +226,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {

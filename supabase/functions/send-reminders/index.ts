@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -143,6 +143,28 @@ async function cancelAlerts(): Promise<number> {
   return sent;
 }
 
+const OCCURRENCE_TITLE: Record<string, string> = {
+  power: 'Power outage', water: 'Water outage', equipment: 'Equipment fault', security: 'Theft or security issue', customer: 'Customer issue', other: 'Something happened',
+};
+
+/** A new entry in the occurrences log goes to the owner and managers, except whoever logged it. */
+async function occurrenceAlerts(): Promise<number> {
+  let sent = 0;
+  const { data: rows, error } = await db.from('occurrences').select('id,business_id,kind,note,started_at,created_by').is('deleted_at', null).gte('synced_at', ago(RECENT_MIN));
+  if (error) throw new Error(`occurrences: ${error.message}`);
+  const ms = await members([...new Set((rows ?? []).map((o) => o.business_id))]);
+  for (const o of rows ?? []) {
+    if (!(await claim('occurrence', o.id))) continue;
+    const to = ms.filter((m) => m.business_id === o.business_id && (m.role === 'owner' || m.role === 'manager') && m.user_id !== o.created_by).map((m) => m.user_id);
+    sent += await push(to, 'occurrences', {
+      title: OCCURRENCE_TITLE[o.kind] ?? 'New occurrence',
+      body: short(`${o.note || 'Open BizBook for details'} · logged by ${nameOf(ms, o.business_id, o.created_by)}`),
+      tag: `occurrence-${o.id}`, url: '/?go=notes',
+    });
+  }
+  return sent;
+}
+
 /** Lagos is UTC+1 all year, so this is the hour and minute on a Lagos clock. */
 const lagosClock = (d: Date) => { const l = new Date(d.getTime() + 3_600_000); return { hour: l.getUTCHours(), minute: l.getUTCMinutes() }; };
 
@@ -204,7 +226,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

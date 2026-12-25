@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import Icon from '../components/Icon';
+import OccurrencesPanel from '../components/OccurrencesPanel';
 import PageHeader from '../components/PageHeader';
 import Picker from '../components/Picker';
 import {
   canAct, KINDS, listNotes, markSeen, noteAction, recipientLabel, recipientsFor, RECIPIENT_LABEL, rulesOf, sendNote,
   type NoteStatus, type NoteView, type Recipient,
 } from '../db/notes';
+import { isOngoing, listOccurrences } from '../db/occurrences';
 import type { Business, Member, NoteKind } from '../db/types';
 import { CARD, EYEBROW, FIELD, GHOST, MUTED, NOTE_OK, NOTE_WARN, PRIMARY } from '../lib/ledgerStyle';
 import { useCustomers, useItems, useLive } from '../lib/useBusinessData';
@@ -193,7 +195,7 @@ function NoteCard({ v, me, onRestock }: { v: NoteView; me: Member; onRestock?: (
   );
 }
 
-export default function NotesScreen({ business, me, onBack, onRestock }: { business: Business; me: Member; onBack: () => void; onRestock?: () => void }) {
+function NotesTab({ business, me, onRestock }: { business: Business; me: Member; onRestock?: () => void }) {
   const canWrite = recipientsFor(me.role, rulesOf(business)).length > 0;
   const inbox = me.role !== 'staff';
   const [writing, setWriting] = useState(false);
@@ -206,9 +208,8 @@ export default function NotesScreen({ business, me, onBack, onRestock }: { busin
   const list = (inbox && which === 'forme' ? forMe : all).filter((v) => !openOnly || v.status !== 'done');
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-2xl lg:p-8">
-      <PageHeader title="Notes" onBack={onBack} />
-      <p className={`-mt-2 text-[14px] leading-snug ${MUTED}`}>
+    <>
+      <p className={`-mt-1 text-[14px] leading-snug ${MUTED}`}>
         {inbox ? 'Messages from your team. Open one to mark it seen, reply, or mark it done.' : 'Tell the owner or manager something that needs their attention. You will see when it is seen and done.'}
       </p>
 
@@ -248,6 +249,24 @@ export default function NotesScreen({ business, me, onBack, onRestock }: { busin
           {list.map((v) => <NoteCard key={v.note.id} v={v} me={me} onRestock={onRestock} />)}
         </ul>
       )}
+    </>
+  );
+}
+
+/** Notes are messages to the people in charge. Occurrences are a shared record of what happened in the shop. */
+export default function NotesScreen({ business, me, onBack, onRestock }: { business: Business; me: Member; onBack: () => void; onRestock?: () => void }) {
+  const [section, setSection] = useState<'notes' | 'log'>('notes');
+  const ongoing = useLive(async () => (await listOccurrences(business.id)).filter(isOngoing).length, 0, [business.id]);
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-4 p-4 pb-10 lg:max-w-2xl lg:p-8">
+      <PageHeader title="Notes" onBack={onBack} />
+      <div role="tablist" aria-label="Notes sections" className={`${TABS} grid-cols-2`}>
+        <button type="button" role="tab" aria-selected={section === 'notes'} onClick={() => setSection('notes')} className={tab(section === 'notes')}>Notes</button>
+        <button type="button" role="tab" aria-selected={section === 'log'} onClick={() => setSection('log')} className={tab(section === 'log')}>
+          Occurrences{ongoing > 0 && <span className="ml-1.5 inline-grid size-5 place-items-center rounded-full bg-[#C98A12] text-[11px] font-extrabold text-white">{ongoing}</span>}
+        </button>
+      </div>
+      {section === 'notes' ? <NotesTab business={business} me={me} onRestock={onRestock} /> : <OccurrencesPanel business={business} me={me} />}
     </main>
   );
 }

@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
 import PageHeader from '../components/PageHeader';
 import CancelledSales from '../components/CancelledSales';
+import OccurrencesSummary from '../components/OccurrencesSummary';
 import CashCheck from '../components/CashCheck';
 import { formatNaira } from '../db/money';
 import { dailySummary, summaryText, whatsappShareLink, type DailySummary } from '../db/summary';
@@ -155,6 +156,7 @@ export default function SummaryScreen({
             )}
 
             <CancelledSales data={summary.cancelled} today={summary.date} title="Cancelled today" />
+            <OccurrencesSummary rows={summary.occurrences} title="What happened today" />
 
             <Section
               title="Running low"

@@ -15,6 +15,7 @@ database. To rebuild the database from nothing, run `schema.sql`, then each file
 | 008_schedule.sql | The shared Schedule (owner and managers add, everyone sees) and the tables behind phone alerts |
 | 009_alerts.sql | Which alerts each person wants (notes, replies, cancelled sales, schedule) and a log so none is sent twice |
 | 010_daily_alerts.sql | End-of-day sales alert and low-stock alert, with a switch for each |
+| 011_occurrences.sql | The occurrences log (power cuts, faults, theft) and its alert switch |
 
 Adding people by email only works for accounts whose email was confirmed through a real
 confirmation message, so turn on "Confirm email" and a custom SMTP sender in Supabase first.
