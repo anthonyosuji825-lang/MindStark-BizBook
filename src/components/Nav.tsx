@@ -166,6 +166,13 @@ export function SideNav({ business, view, go, can, name, role, notesOn = false, 
   business: Business; view: View; go: (v: View) => void; can: (p: Perm) => boolean; name?: string; role?: string;
   notesOn?: boolean; notesWaiting?: number;
 }) {
+  const vocab = useVocab();
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    title: g.title === 'Sell and stock' ? vocab.sellGroup : g.title,
+    items: g.items.map((e) => (e.key === 'history' ? { ...e, label: vocab.history } : e.key === 'items' ? { ...e, label: vocab.itemsAndStock }
+      : e.key === 'customers' ? { ...e, label: vocab.customers } : e.key === 'jobs' ? { ...e, label: vocab.job.title } : e)),
+  }));
   const [collapsed, toggle] = useCollapsed();
   const jobs = takesJobs(business.business_type);
   const visible = (e: Entry) => (e.key !== 'jobs' || jobs) && (e.key !== 'team' || can('team')) && (e.key !== 'notes' || notesOn) && (!NEEDS[e.key] || can(NEEDS[e.key]));
@@ -193,16 +200,16 @@ export function SideNav({ business, view, go, can, name, role, notesOn = false, 
             )}
           </button>
 
-          <button type="button" onClick={() => go('sell')} aria-label="New sale" title={collapsed ? 'New sale' : undefined}
+          <button type="button" onClick={() => go('sell')} aria-label={vocab.newSale} title={collapsed ? vocab.newSale : undefined}
             className={`flex items-center justify-center rounded-2xl bg-gradient-to-b from-[#F8D56A] to-[#DE9A1E] font-extrabold text-[#3A2600] shadow-[0_14px_26px_-10px_rgba(222,154,30,0.6),inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:brightness-105 active:scale-[0.98] ${collapsed ? 'size-12' : 'min-h-12 w-full gap-2'}`}>
             <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d={ICONS.sell} /></svg>
-            {!collapsed && 'New sale'}
+            {!collapsed && vocab.newSale}
           </button>
         </div>
 
         {/* The screens */}
         <div className="flex flex-1 flex-col gap-3 overflow-y-auto overflow-x-hidden px-3 pb-3 pt-2 [scrollbar-color:rgba(255,255,255,0.25)_transparent] [scrollbar-width:thin]">
-          {GROUPS.map((g) => {
+          {groups.map((g) => {
             const items = g.items.filter(visible);
             if (items.length === 0) return null;
             return (

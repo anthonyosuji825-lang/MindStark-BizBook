@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ALERT_COPY, alertKindsFor } from './alertPrefs';
 
 describe('alertKindsFor', () => {
+  it('tells everyone on the team about pickups, but only in a business that takes jobs', () => {
+    for (const role of ['owner', 'manager', 'staff']) {
+      expect(alertKindsFor(role, false, false, true)).toContain('pickups');
+      expect(alertKindsFor(role, false, false, false)).not.toContain('pickups');
+    }
+  });
   it('gives owners the sales and stock alerts', () => {
     expect(alertKindsFor('owner', false)).toEqual(['schedule', 'notes', 'cancelled', 'daily', 'occurrences', 'attendance', 'policy', 'roster', 'cash', 'stockcount', 'supplier', 'quietdebts', 'lowstock']);
   });
@@ -21,6 +27,6 @@ describe('alertKindsFor', () => {
     expect(alertKindsFor('staff', false, true)).not.toContain('policy');
   });
   it('has wording for every kind it can show', () => {
-    for (const k of alertKindsFor('owner', true)) expect(ALERT_COPY[k].title).toBeTruthy();
+    for (const k of alertKindsFor('owner', true, true, true)) expect(ALERT_COPY[k].title).toBeTruthy();
   });
 });

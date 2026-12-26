@@ -466,7 +466,7 @@ export default function MobileDashboard({
   if (notesWaiting > 0) attention.push({ key: 'notes', icon: 'note', rule: 'border-l-[#14653A]', title: `${notesWaiting} new ${notesWaiting === 1 ? 'note' : 'notes'} from your team`, sub: 'Tap to read', go: onNotes });
   if (shiftToday) attention.push({ key: 'shift', icon: 'calendar', rule: 'border-l-[#14653A]', title: 'Your shift today', sub: shiftToday, go: onRoster });
   if (scheduleSoon.length > 0) attention.push({ key: 'schedule', icon: 'calendar', rule: 'border-l-[#14653A]', title: scheduleSoon.length === 1 ? scheduleSoon[0].title : `${scheduleSoon.length} things coming up`, sub: scheduleSoon.length === 1 ? scheduleSoon[0].when : scheduleSoon.slice(0, 2).map((i) => `${i.title}, ${i.when.toLowerCase()}`).join(' · '), go: onSchedule });
-  if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
+  if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: vocab.job.late(lateJobs), sub: 'Check Jobs', go: onJobs });
 
   // Listed down each column: the 1st and 2nd go in column one, the 3rd and 4th in column two, and so on.
   // Four columns make a page, so the first eight (the ones most people use) are on the first page.
@@ -483,7 +483,7 @@ export default function MobileDashboard({
     { key: 'policy', icon: 'summary', label: `Business policy${policyWaiting > 0 ? ` · ${policyWaiting}` : ''}`, go: onPolicy, show: true },
     { key: 'clock', icon: 'clock', label: clockedIn ? 'Clock out' : 'Clock in', go: onAttendance, show: true },
     { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
-    { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
+    { key: 'jobs', icon: 'job', label: vocab.job.title, go: onJobs, show: takesJobs(business.business_type) },
     { key: 'archive', icon: 'folder', label: 'Summary history', go: onArchive, show: can('reports') },
   ];
   const shortcuts = actions.filter((a) => a.show);

@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier' | 'quietdebts';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier' | 'quietdebts' | 'pickups';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -462,12 +462,40 @@ async function lowStock(now: Date): Promise<number> {
   return sent;
 }
 
+// What each kind of business calls the work it hands back. Keep in step with jobWordsFor() in src/lib/vocabulary.ts.
+const JOB_WORD = (type: string): [string, string] => (type === 'hair_salon' ? ['booking', 'bookings'] : type === 'laundry' || type === 'tailor' ? ['pickup', 'pickups'] : ['job', 'jobs']);
+
+/** Each morning: work due for collection today, or already late. Everyone on the team hears, so whoever is at the counter can act. */
+async function pickups(now: Date): Promise<number> {
+  const { hour, minute } = lagosClock(now);
+  if (hour !== 8 || minute >= WINDOW_MIN) return 0;
+  const today = day(now);
+  const { data, error } = await db.rpc('alert_pickups', { p_day: today });
+  if (error) throw new Error(`pickups: ${error.message}`);
+  const rows = (data ?? []) as { business_id: string; business_type: string; due_today: number; overdue: number; names: string[] | null }[];
+  const ms = await members(rows.map((r) => r.business_id));
+  let sent = 0;
+  for (const r of rows) {
+    if (!(await claim('pickups', `${r.business_id}:${today}`))) continue;
+    const [one, many] = JOB_WORD(r.business_type);
+    const due = Number(r.due_today);
+    const late = Number(r.overdue);
+    const title = due && late ? `${due} due today, ${late} overdue` : due ? `${due} ${due === 1 ? one : many} due today` : `${late} ${late === 1 ? one : many} overdue`;
+    const names = r.names ?? [];
+    const more = due + late - names.length;
+    const who = names.length ? `${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}. ` : '';
+    const to = ms.filter((m) => m.business_id === r.business_id).map((m) => m.user_id);
+    sent += await push(to, 'pickups', { title, body: short(`${who}Open BizBook to message the customers.`), tag: `pickups-${r.business_id}-${today}`, url: '/?go=jobs' });
+  }
+  return sent;
+}
+
 Deno.serve(async (req) => {
   if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return new Response('Not allowed', { status: 401 });
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['stockcount', stockCountAlerts], ['supplier', () => supplierAlerts(now)], ['quietdebts', () => quietDebtAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['stockcount', stockCountAlerts], ['supplier', () => supplierAlerts(now)], ['quietdebts', () => quietDebtAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)], ['pickups', () => pickups(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

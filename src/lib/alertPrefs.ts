@@ -1,13 +1,13 @@
 import { supabase } from './supabase';
 
 /** The kinds of alert a person can switch on or off. Anything not saved yet counts as on. */
-export type AlertKind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier' | 'quietdebts';
+export type AlertKind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier' | 'quietdebts' | 'pickups';
 export type AlertPrefs = Record<AlertKind, boolean>;
 
-export const ALL_ON: AlertPrefs = { schedule: true, notes: true, replies: true, cancelled: true, daily: true, lowstock: true, occurrences: true, attendance: true, policy: true, rules: true, roster: true, cash: true, stockcount: true, supplier: true, quietdebts: true };
+export const ALL_ON: AlertPrefs = { schedule: true, notes: true, replies: true, cancelled: true, daily: true, lowstock: true, occurrences: true, attendance: true, policy: true, rules: true, roster: true, cash: true, stockcount: true, supplier: true, quietdebts: true, pickups: true };
 
 export async function loadAlertPrefs(): Promise<AlertPrefs> {
-  const { data, error } = await supabase.from('alert_prefs').select('schedule,notes,replies,cancelled,daily,lowstock,occurrences,attendance,policy,rules,roster,cash,stockcount,supplier,quietdebts').maybeSingle();
+  const { data, error } = await supabase.from('alert_prefs').select('schedule,notes,replies,cancelled,daily,lowstock,occurrences,attendance,policy,rules,roster,cash,stockcount,supplier,quietdebts,pickups').maybeSingle();
   if (error) throw error;
   return { ...ALL_ON, ...(data ?? {}) };
 }
@@ -21,10 +21,12 @@ export async function saveAlertPref(kind: AlertKind, on: boolean): Promise<void>
 }
 
 /** Which switches a person sees. Low-stock alerts go only to people who may restock. */
-export function alertKindsFor(role: string, canStock: boolean, canPolicy = false): AlertKind[] {
+export function alertKindsFor(role: string, canStock: boolean, canPolicy = false, takesJobs = false): AlertKind[] {
   const kinds: AlertKind[] = role === 'owner' ? ['schedule', 'notes', 'cancelled', 'daily', 'occurrences', 'attendance', 'policy', 'roster', 'cash', 'stockcount', 'supplier', 'quietdebts']
     : role === 'manager' ? ['schedule', 'notes', 'replies', 'occurrences', ...(canPolicy ? ['policy' as const] : []), 'rules', 'roster', 'stockcount', 'supplier'] : ['schedule', 'replies', 'rules', 'roster'];
-  return role === 'owner' || canStock ? [...kinds, 'lowstock'] : kinds;
+  const withStock = role === 'owner' || canStock ? [...kinds, 'lowstock' as const] : kinds;
+  // Everyone on the team hears about work waiting to be collected, because whoever is at the counter acts on it.
+  return takesJobs ? [...withStock, 'pickups'] : withStock;
 }
 
 export const ALERT_COPY: Record<AlertKind, { title: string; sub: string }> = {
@@ -43,4 +45,5 @@ export const ALERT_COPY: Record<AlertKind, { title: string; sub: string }> = {
   attendance: { title: 'Shop opened', sub: 'When the first person clocks in for the day.' },
   occurrences: { title: 'New occurrences', sub: 'When someone logs a power cut, a fault or another incident.' },
   lowstock: { title: 'Low stock', sub: 'In the morning, when an item reaches its reorder level.' },
+  pickups: { title: 'Pickups and bookings', sub: 'In the morning, work due for collection today or already late.' },
 };

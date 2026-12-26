@@ -16,6 +16,7 @@ database. To rebuild the database from nothing, run `schema.sql`, then each file
 | 009_alerts.sql | Which alerts each person wants (notes, replies, cancelled sales, schedule) and a log so none is sent twice |
 | 010_daily_alerts.sql | End-of-day sales alert and low-stock alert, with a switch for each |
 | 011_occurrences.sql | The occurrences log (power cuts, faults, theft) and its alert switch |
+| 019_pickup_alerts.sql | Morning alert for pickups and bookings that are due or late |
 | 012_attendance.sql | Clock in and out (attendance) and its alert switch |
 | 013_policy.sql | Business policy (written rules), owner approval of manager changes, and two alert switches. A manager no longer starts with the policy permission |
 | 014_roster.sql | The shift roster: shift types, weekly rosters (private until published) and its alert switch |

@@ -46,6 +46,14 @@ select cron.schedule(
 
 To stop it: `select cron.unschedule('send-reminders');`
 
+## Pickup reminders
+
+After running `019_pickup_alerts.sql`, deploy the sender again so it learns the new alert:
+
+```
+supabase functions deploy send-reminders --no-verify-jwt
+```
+
 ## Notes
 
 - iPhones only get alerts from the installed app (Share, Add to Home Screen) on iOS 16.4 or newer.

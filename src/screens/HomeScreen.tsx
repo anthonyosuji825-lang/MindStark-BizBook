@@ -373,7 +373,7 @@ function DesktopHome({
   if (notesWaiting > 0) attention.push({ key: 'notes', icon: 'note', rule: 'border-l-[#14653A]', title: `${notesWaiting} new ${notesWaiting === 1 ? 'note' : 'notes'} from your team`, sub: 'Tap to read', go: onNotes });
   if (shiftToday) attention.push({ key: 'shift', icon: 'calendar', rule: 'border-l-[#14653A]', title: 'Your shift today', sub: shiftToday, go: onRoster });
   if (scheduleSoon.length > 0) attention.push({ key: 'schedule', icon: 'calendar', rule: 'border-l-[#14653A]', title: scheduleSoon.length === 1 ? scheduleSoon[0].title : `${scheduleSoon.length} things coming up`, sub: scheduleSoon.length === 1 ? scheduleSoon[0].when : scheduleSoon.slice(0, 2).map((i) => `${i.title}, ${i.when.toLowerCase()}`).join(' · '), go: onSchedule });
-  if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: `${lateJobs} ${lateJobs === 1 ? 'job is' : 'jobs are'} past the pickup date`, sub: 'Check Jobs', go: onJobs });
+  if (lateJobs > 0) attention.push({ key: 'jobs', icon: 'job', rule: 'border-l-[#D9A21B]', title: vocab.job.late(lateJobs), sub: 'Check Jobs', go: onJobs });
 
   const actions: { key: string; icon: IconName; label: string; go: () => void; show: boolean }[] = [
     { key: 'exp', icon: 'expense', label: 'Record expense', go: onExpenses, show: can('expenses') },
@@ -387,7 +387,7 @@ function DesktopHome({
     { key: 'policy', icon: 'summary', label: `Business policy${policyWaiting > 0 ? ` · ${policyWaiting}` : ''}`, go: onPolicy, show: true },
     { key: 'clock', icon: 'clock', label: clockedIn ? 'Clock out' : 'Clock in', go: onAttendance, show: true },
     { key: 'debt', icon: 'debt', label: 'Collect debts', go: onDebts, show: true },
-    { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },
+    { key: 'jobs', icon: 'job', label: vocab.job.title, go: onJobs, show: takesJobs(business.business_type) },
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
     { key: 'archive', icon: 'folder', label: 'Summary history', go: onArchive, show: can('reports') },
   ];
