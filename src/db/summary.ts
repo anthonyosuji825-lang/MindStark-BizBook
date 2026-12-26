@@ -4,8 +4,9 @@ import { formatNaira } from './money';
 import { periodRange, profitAndLoss, verdictFor, type ProfitReport, type Verdict } from './reports';
 import { cancelledBetween, type CancelledSummary } from './archive';
 import { clockTime, openingOn } from './attendance';
+import { cashLine, countsOn, latestCount, type CountView } from './cashCount';
 import { occurrenceLines, occurrencesBetween } from './occurrences';
-import type { Kobo, Occurrence, Uuid } from './types';
+import type { Kobo, Member, Occurrence, Uuid } from './types';
 
 export interface LowStockItem {
   itemId: Uuid;
@@ -43,10 +44,11 @@ export interface DailySummary {
   lowStock: LowStockItem[];
   cancelled: CancelledSummary;
   opened: { at: string; name: string } | null;  // the first clock-in of the day
+  cash: CountView | null;     // the last cash count of the day, if anyone counted
   occurrences: Occurrence[];  // power cuts, faults and the like that were going on today
 }
 
-export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
+export async function dailySummary(businessId: Uuid, me: Pick<Member, 'role' | 'user_id'> = { role: 'owner', user_id: '' }): Promise<DailySummary> {
   const date = todayLagos();
   const { from, to } = periodRange('today', date);
   const report = await profitAndLoss(businessId, from, to);
@@ -72,6 +74,7 @@ export async function dailySummary(businessId: Uuid): Promise<DailySummary> {
     lowStock: await lowStockItems(businessId),
     cancelled: await cancelledBetween(businessId, date, date),
     opened: await openingOn(businessId, date),
+    cash: latestCount(await countsOn(businessId, date, me)) ?? null,
     occurrences: await occurrencesBetween(businessId, date, date),
   };
 }
@@ -106,6 +109,7 @@ export function summaryText(businessName: string, s: DailySummary, showProfit = 
     lines.push(`Running low: ${s.lowStock.map((i) => i.name).join(', ')}`);
   }
   if (s.opened) lines.push(`Opened: ${clockTime(s.opened.at)} (${s.opened.name})`);
+  if (s.cash) lines.push(cashLine(s.cash, formatNaira));
   lines.push(...cancelledLines(s.cancelled));
   lines.push(...occurrenceLines(s.occurrences));
   lines.push('', 'Sent with BizBook');

@@ -230,7 +230,7 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'profit') {
     screen = <ProfitScreen businessId={business.id} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'summary') {
-    screen = <SummaryScreen businessId={business.id} businessName={business.name} fullReports={can('today')} canHistory={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
+    screen = <SummaryScreen businessId={business.id} me={member} businessName={business.name} fullReports={can('today')} canHistory={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'schedule') {
     screen = <ScheduleScreen businessId={business.id} me={member} onBack={home} />;
   } else if (shown === 'roster') {

@@ -7,7 +7,9 @@ import PageHeader from '../components/PageHeader';
 import CancelledSales from '../components/CancelledSales';
 import OccurrencesSummary from '../components/OccurrencesSummary';
 import CashCheck from '../components/CashCheck';
+import { gapText } from '../db/cashCount';
 import { formatNaira } from '../db/money';
+import type { Member } from '../db/types';
 import { dailySummary, summaryText, whatsappShareLink, type DailySummary } from '../db/summary';
 import { CARD, EYEBROW, MUTED, PRIMARY } from '../lib/ledgerStyle';
 import { useLive } from '../lib/useBusinessData';
@@ -57,9 +59,10 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
 }
 
 export default function SummaryScreen({
-  businessId, businessName, fullReports, canHistory, onBack, onHistory,
+  businessId, businessName, me, fullReports, canHistory, onBack, onHistory,
 }: {
   businessId: string;
+  me: Member;
   /** Without this, no cost, profit or loss is shown, only what was sold and received. Today's profit is allowed at the "Today only" level. */
   fullReports: boolean;
   /** Past months need full reports, not just today's totals. */
@@ -69,7 +72,7 @@ export default function SummaryScreen({
   onHistory: () => void;
 }) {
   const vocab = useVocab();
-  const summary = useLive<DailySummary | null>(() => dailySummary(businessId), null, [businessId]);
+  const summary = useLive<DailySummary | null>(() => dailySummary(businessId, me), null, [businessId, me.role, me.user_id]);
   const [cashOpen, setCashOpen] = useState(false);
 
   return (
@@ -184,11 +187,11 @@ export default function SummaryScreen({
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#DDF0E2] text-[#14653A] dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]"><Icon name="debt" size={20} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-extrabold">Cash check</span>
-                  <span className={`block truncate text-[13px] ${MUTED}`}>Count the drawer and see if it balances</span>
+                  <span className={`block truncate text-[13px] ${MUTED}`}>{summary.cash ? `Counted ${formatNaira(summary.cash.counted_kobo)}, ${gapText(summary.cash.gap_kobo).toLowerCase().replace(/\.$/, '')}` : 'Count the drawer and see if it balances'}</span>
                 </span>
                 <span className={`transition-transform ${cashOpen ? 'rotate-90' : ''}`}><Icon name="chevron" size={20} /></span>
               </button>
-              {cashOpen && <CashCheck businessId={businessId} date={summary.date} />}
+              {cashOpen && <CashCheck businessId={businessId} date={summary.date} me={me} />}
             </div>
 
             <div className="flex flex-col gap-3 lg:col-span-2 lg:flex-row">

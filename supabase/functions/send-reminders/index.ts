@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -301,6 +301,25 @@ async function rosterAlerts(now: Date): Promise<number> {
   return sent;
 }
 
+/** A cash count that does not balance. The owner is told, unless the owner did the count. */
+async function cashAlerts(): Promise<number> {
+  let sent = 0;
+  const { data: rows, error } = await db.from('cash_counts').select('id,business_id,counted_by,counted_kobo,gap_kobo,count_date').neq('gap_kobo', 0).gte('synced_at', ago(RECENT_MIN));
+  if (error) throw new Error(`cash_counts: ${error.message}`);
+  const ms = await members([...new Set((rows ?? []).map((r) => r.business_id))]);
+  for (const r of rows ?? []) {
+    if (!(await claim('cash', r.id))) continue;
+    const to = ms.filter((m) => m.business_id === r.business_id && m.role === 'owner' && m.user_id !== r.counted_by).map((m) => m.user_id);
+    const gap = Number(r.gap_kobo);
+    sent += await push(to, 'cash', {
+      title: gap < 0 ? `Cash is short by ${naira(-gap)}` : `Cash has ${naira(gap)} extra`,
+      body: `${nameOf(ms, r.business_id, r.counted_by)} counted ${naira(Number(r.counted_kobo))} for ${r.count_date}. Open the summary to see why.`,
+      tag: `cash-${r.id}`, url: '/?go=summary',
+    });
+  }
+  return sent;
+}
+
 /** Lagos is UTC+1 all year, so this is the hour and minute on a Lagos clock. */
 const lagosClock = (d: Date) => { const l = new Date(d.getTime() + 3_600_000); return { hour: l.getUTCHours(), minute: l.getUTCMinutes() }; };
 
@@ -362,7 +381,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

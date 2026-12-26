@@ -237,7 +237,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes' | 'shift_types' | 'roster_weeks' | 'roster_entries';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes' | 'shift_types' | 'roster_weeks' | 'roster_entries' | 'cash_counts';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {
@@ -295,3 +295,14 @@ export interface RosterEntry extends SyncFields {
 
 /** A week of the roster, starting on Monday. Staff see its entries only once it is published. */
 export interface RosterWeek extends SyncFields { week_start: IsoDate; published_at: IsoTime | null; published_by: Uuid | null }
+
+/** One count of the cash drawer at the end of a day. Kept as a record: never edited, count again to correct. */
+export interface CashCount extends SyncFields {
+  count_date: IsoDate;
+  opening_kobo: Kobo; taken_kobo: Kobo; counted_kobo: Kobo;
+  cash_in_kobo: Kobo; cash_out_kobo: Kobo;     // what the day's records said, as they were when counted
+  expected_kobo: Kobo;                         // opening + cash in - cash out - taken
+  gap_kobo: Kobo;                              // counted - expected: below zero is missing, above is extra
+  note: string | null;
+  counted_by: Uuid;
+}
