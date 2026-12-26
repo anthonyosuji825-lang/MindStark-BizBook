@@ -137,6 +137,21 @@ export async function recordSale(businessId: Uuid, input: SaleInput): Promise<Sa
     'rw',
     [db.sales, db.sale_lines, db.stock_movements, db.payments, db.outbox, db.meta],
     async () => {
+      // Never sell more than is on the shelf. The check sits here so every way of selling obeys it.
+      const have = await stockOnHand(businessId);
+      const asked = new Map<Uuid, number>();
+      for (const l of input.lines) if (l.item.tracks_stock) asked.set(l.item.id, (asked.get(l.item.id) ?? 0) + l.quantity);
+      for (const l of input.lines) {
+        const want = asked.get(l.item.id);
+        if (want === undefined) continue;
+        const left = have.get(l.item.id) ?? 0;
+        if (want > left + 1e-9) {
+          throw new Error(left > 0
+            ? `Only ${left} ${l.item.name} in stock. Reduce the quantity.`
+            : `${l.item.name} is out of stock. Restock it or count the shelf first.`);
+        }
+      }
+
       const sale = await saveRow(
         'sales',
         await stamp<Sale>(businessId, {

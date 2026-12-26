@@ -89,6 +89,13 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
   function addToCart(itemId: string) {
     const item = itemsById.get(itemId);
     if (!item) return;
+    const left = stock.get(itemId) ?? 0;
+    const inBasket = Number(cart.find((l) => l.itemId === itemId)?.qty || 0);
+    if (item.tracks_stock && inBasket + 1 > left) {
+      setError(left > 0 ? `Only ${left} ${item.name} in stock.` : `${item.name} is out of stock.`);
+      return;
+    }
+    setError(null);
     setCart((prev) => {
       const found = prev.find((l) => l.itemId === itemId);
       if (found) {
@@ -148,10 +155,12 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
 
   // Keyboard shortcuts for a computer: "/" jumps to search, Ctrl or Cmd + Enter saves the sale.
   const saveRef = useRef(save);
-  saveRef.current = save;
   const hasLines = lines.length > 0;
   const busyRef = useRef(busy);
-  busyRef.current = busy;
+  useEffect(() => {
+    saveRef.current = save;
+    busyRef.current = busy;
+  });
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
@@ -241,18 +250,19 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                   {shown.map((item) => {
                     const qty = inCart.get(item.id) ?? 0;
                     const onHand = stock.get(item.id) ?? 0;
-                    const low = item.tracks_stock && item.reorder_level !== null && onHand <= item.reorder_level;
+                    const low = item.tracks_stock && (onHand <= 0 || (item.reorder_level !== null && onHand <= item.reorder_level));
                     const chip = (item.tracks_stock || item.kind === 'service') && (
                       <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         !item.tracks_stock ? 'bg-green-100 text-green-900 dark:bg-[#8FD6AC]/15 dark:text-[#8FD6AC]'
                           : low ? 'bg-red-100 text-red-900 dark:bg-[#FFB4A8]/15 dark:text-[#FFB4A8]'
                             : 'bg-gray-100 text-[#55645A] dark:bg-white/10 dark:text-[#B4C3B9]'}`}>
-                        {item.tracks_stock ? `${onHand} left` : 'Service'}
+                        {item.tracks_stock ? (onHand > 0 ? `${onHand} left` : 'Sold out') : 'Service'}
                       </span>
                     );
                     return (
                       <button key={item.id} type="button" onClick={() => addToCart(item.id)}
-                        className={`group relative flex h-full min-w-0 snap-start flex-col justify-between rounded-[18px] p-3.5 text-left transition duration-150 ease-out active:scale-[0.97] lg:rounded-[22px] lg:p-4 lg:hover:-translate-y-0.5 ${
+                        aria-disabled={item.tracks_stock && onHand <= 0 && qty === 0}
+                        className={`${item.tracks_stock && onHand <= 0 && qty === 0 ? 'opacity-55 ' : ''}group relative flex h-full min-w-0 snap-start flex-col justify-between rounded-[18px] p-3.5 text-left transition duration-150 ease-out active:scale-[0.97] lg:rounded-[22px] lg:p-4 lg:hover:-translate-y-0.5 ${
                           qty > 0
                             ? 'border-2 border-[#14653A] bg-[#E9F5EC] shadow-[0_10px_22px_-10px_rgba(20,101,58,0.55)]'
                             : 'border border-[#E3EAE1] bg-white shadow-[0_1px_2px_rgba(14,26,19,0.06),0_8px_18px_-12px_rgba(14,26,19,0.22)] lg:border-[#EADFC4]/80 lg:bg-[#FFFBF1] lg:hover:border-[#14653A]/40 lg:hover:shadow-[0_1px_2px_rgba(60,45,10,0.06),0_16px_28px_-14px_rgba(60,45,10,0.35)]'}`}>
@@ -319,7 +329,11 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                       const onHand = stock.get(item.id) ?? 0;
                       const editing = priceFor === c.itemId;
                       const less = () => (qty > 1 ? change(c.itemId, { qty: String(qty - 1) }) : setCart((p) => p.filter((l) => l.itemId !== c.itemId)));
-                      const more = () => change(c.itemId, { qty: String((qty || 0) + 1) });
+                      const more = () => {
+                        if (item.tracks_stock && (qty || 0) + 1 > onHand) return setError(onHand > 0 ? `Only ${onHand} ${item.name} in stock.` : `${item.name} is out of stock.`);
+                        setError(null);
+                        change(c.itemId, { qty: String((qty || 0) + 1) });
+                      };
                       const remove = () => setCart((p) => p.filter((l) => l.itemId !== c.itemId));
                       const priceEditor = (
                         <label className="flex items-center gap-1 text-[13px] text-[#5B6B60]">₦
@@ -379,7 +393,7 @@ export default function SaleScreen({ canAddItems = true, canOverrideLimit = fals
                               </div>
                             </div>
                           </div>
-                          {item.tracks_stock && ok && qty > onHand && <p className="mt-1 text-sm text-amber-900 lg:pl-[52px] dark:text-[#FFD27A]">Only {onHand} in stock</p>}
+                          {item.tracks_stock && ok && qty > onHand && <p className="mt-1 text-sm text-amber-900 lg:pl-[52px] dark:text-[#FFD27A]">Only {onHand} in stock. Reduce it to continue.</p>}
                         </div>
                       );
                     })}
