@@ -21,6 +21,7 @@ database. To rebuild the database from nothing, run `schema.sql`, then each file
 | 014_roster.sql | The shift roster: shift types, weekly rosters (private until published) and its alert switch |
 | 015_cash_counts.sql | End-of-day cash check saved as a record (who counted, expected, gap) and its alert switch |
 | 016_stock_counts.sql | Stock counts (shelf against system), staff counts reviewed by the owner or a manager, and the alert switch |
+| 017_supplier_debts.sql | Money owed to suppliers (debts and payments, owner and managers only) and the due-date alert switch |
 
 Adding people by email only works for accounts whose email was confirmed through a real
 confirmation message, so turn on "Confirm email" and a custom SMTP sender in Supabase first.

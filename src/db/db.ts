@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
-  Business, Member, Customer, Staff, Policy, PolicyChange, ShiftType, RosterWeek, RosterEntry, CashCount, StockCount, Item, ItemUnit, Sale, SaleLine, Payment, Job,
+  Business, Member, Customer, Staff, Policy, PolicyChange, ShiftType, RosterWeek, RosterEntry, CashCount, StockCount, SupplierDebt, SupplierPayment, Item, ItemUnit, Sale, SaleLine, Payment, Job,
   Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog, Note, NoteEvent, ScheduleItem, Occurrence, Attendance,
   OutboxEntry, MetaEntry, TemplateDef, SyncTable, SyncFields, Uuid, IsoDate,
 } from './types';
@@ -33,6 +33,8 @@ export class BizBookDB extends Dexie {
   roster_weeks!: Table<RosterWeek, Uuid>;
   roster_entries!: Table<RosterEntry, Uuid>;
   cash_counts!: Table<CashCount, Uuid>;
+  supplier_debts!: Table<SupplierDebt, Uuid>;
+  supplier_payments!: Table<SupplierPayment, Uuid>;
   stock_counts!: Table<StockCount, Uuid>;
   templates!: Table<TemplateDef, string>;
   outbox!: Table<OutboxEntry, number>;
@@ -89,6 +91,10 @@ export class BizBookDB extends Dexie {
     });
     this.version(9).stores({
       stock_counts: 'id, business_id, [business_id+status]',
+    });
+    this.version(10).stores({
+      supplier_debts: 'id, business_id, [business_id+due_on]',
+      supplier_payments: 'id, business_id, debt_id',
     });
   }
 }
@@ -168,7 +174,7 @@ export const LEDGER_TABLES: SyncTable[] = [
  * stock movements together, in one transaction.)
  */
 export async function reverseRow<T extends { id: Uuid }>(
-  table: 'sales' | 'payments' | 'expenses' | 'purchases',
+  table: 'sales' | 'payments' | 'expenses' | 'purchases' | 'supplier_debts' | 'supplier_payments',
   original: T & Record<string, unknown>,
   patch: Record<string, unknown> = {},
 ): Promise<T> {

@@ -23,13 +23,13 @@ type Row = { id: string; synced_at?: string } & Record<string, unknown>;
 const SYNC_ORDER: SyncTable[] = [
   'businesses', 'members', 'customers', 'staff', 'items', 'item_units',
   'sales', 'sale_lines', 'payments', 'jobs', 'purchases', 'stock_movements',
-  'expenses', 'owner_drawings', 'debt_write_offs', 'reminders_log', 'notes', 'note_events', 'schedule_items', 'occurrences', 'attendance', 'policies', 'policy_changes', 'shift_types', 'roster_weeks', 'roster_entries', 'cash_counts', 'stock_counts',
+  'expenses', 'owner_drawings', 'debt_write_offs', 'reminders_log', 'notes', 'note_events', 'schedule_items', 'occurrences', 'attendance', 'policies', 'policy_changes', 'shift_types', 'roster_weeks', 'roster_entries', 'cash_counts', 'stock_counts', 'supplier_debts', 'supplier_payments',
 ];
 
 /** Append-only money tables: insert once, never update. */
 const LEDGER = new Set<SyncTable>([
   'sales', 'sale_lines', 'payments', 'purchases', 'stock_movements',
-  'expenses', 'owner_drawings', 'debt_write_offs', 'notes', 'note_events', 'cash_counts',
+  'expenses', 'owner_drawings', 'debt_write_offs', 'notes', 'note_events', 'cash_counts', 'supplier_debts', 'supplier_payments',
 ]);
 
 const PUSH_BATCH = 100;
@@ -236,7 +236,7 @@ async function pullAll(): Promise<void> {
         .limit(PULL_PAGE);
 
       // Notes need a database script. Until it has been run, carry on with everything else.
-      if (error && (table === 'notes' || table === 'note_events' || table === 'schedule_items' || table === 'occurrences' || table === 'attendance' || table === 'policies' || table === 'policy_changes' || table === 'shift_types' || table === 'roster_weeks' || table === 'roster_entries' || table === 'cash_counts' || table === 'stock_counts') && (error.code === 'PGRST205' || error.code === '42P01')) break;
+      if (error && (table === 'notes' || table === 'note_events' || table === 'schedule_items' || table === 'occurrences' || table === 'attendance' || table === 'policies' || table === 'policy_changes' || table === 'shift_types' || table === 'roster_weeks' || table === 'roster_entries' || table === 'cash_counts' || table === 'stock_counts' || table === 'supplier_debts' || table === 'supplier_payments') && (error.code === 'PGRST205' || error.code === '42P01')) break;
       if (error) throw error;
       const rows = (data ?? []) as Row[];
       if (rows.length === 0) break;

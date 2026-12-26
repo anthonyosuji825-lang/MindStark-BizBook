@@ -39,6 +39,8 @@ import { useAutoLock } from './lib/useAutoLock';
 import AppLoader from './components/AppLoader';
 import AuthScreen, { ResetPasswordScreen } from './screens/AuthScreen';
 import DebtsScreen from './screens/DebtsScreen';
+import SupplierDebtsScreen from './screens/SupplierDebtsScreen';
+import OwingTabs from './components/OwingTabs';
 import ExpensesScreen from './screens/ExpensesScreen';
 import HomeScreen from './screens/HomeScreen';
 import ItemsScreen from './screens/ItemsScreen';
@@ -146,7 +148,7 @@ function SignedIn({ session }: { session: Session }) {
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'stockcount' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'stockcount' || go === 'suppliers' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
   });
   // Every screen opens at its top, not wherever the last one was scrolled to.
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
@@ -227,7 +229,9 @@ function SignedIn({ session }: { session: Session }) {
   } else if (shown === 'stockcount') {
     screen = <StockCountScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} me={member} onBack={() => setView('items')} />;
   } else if (view === 'debts') {
-    screen = <DebtsScreen canWriteOff={can('debts')} showTotal={can('reports')} businessId={business.id} businessName={business.name} onBack={home} />;
+    screen = <DebtsScreen tabs={member.role !== 'staff' ? <OwingTabs view={view} go={setView} /> : null} canWriteOff={can('debts')} showTotal={can('reports')} businessId={business.id} businessName={business.name} onBack={home} />;
+  } else if (view === 'suppliers' && member.role !== 'staff') {
+    screen = <SupplierDebtsScreen businessId={business.id} tabs={<OwingTabs view={view} go={setView} />} onBack={home} />;
   } else if (shown === 'expenses') {
     screen = <ExpensesScreen businessId={business.id} businessType={business.business_type} onBack={home} />;
   } else if (shown === 'profit') {

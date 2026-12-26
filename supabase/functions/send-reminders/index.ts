@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -320,6 +320,47 @@ async function cashAlerts(): Promise<number> {
   return sent;
 }
 
+/** Money owed to suppliers: two days before it is due, on the day, and when it is late (first day, then every 7 days). Runs at 8am Lagos. */
+async function supplierAlerts(now: Date): Promise<number> {
+  const { hour, minute } = lagosClock(now);
+  if (hour !== 8 || minute >= WINDOW_MIN) return 0;
+  const today = day(now);
+  const soon = day(new Date(now.getTime() + 2 * 86_400_000));
+  const oldest = day(new Date(now.getTime() - 365 * 86_400_000));
+  const { data: debts, error } = await db.from('supplier_debts')
+    .select('id,business_id,supplier,amount_kobo,due_on')
+    .is('reverses_id', null).is('deleted_at', null).not('due_on', 'is', null).gte('due_on', oldest).lte('due_on', soon);
+  if (error) throw new Error(`supplier_debts: ${error.message}`);
+  if (!debts?.length) return 0;
+  const ids = debts.map((d) => d.id);
+  const [{ data: pays, error: e2 }, { data: undone, error: e3 }] = await Promise.all([
+    db.from('supplier_payments').select('debt_id,amount_kobo').in('debt_id', ids).is('deleted_at', null),
+    db.from('supplier_debts').select('reverses_id').in('reverses_id', ids).is('deleted_at', null),
+  ]);
+  if (e2) throw new Error(`supplier_payments: ${e2.message}`);
+  if (e3) throw new Error(`supplier_debts: ${e3.message}`);
+  const cancelled = new Set((undone ?? []).map((r) => r.reverses_id));
+  const paid = new Map<string, number>();
+  for (const p of pays ?? []) paid.set(p.debt_id, (paid.get(p.debt_id) ?? 0) + Number(p.amount_kobo));
+  const ms = await members([...new Set(debts.map((d) => d.business_id))]);
+  let sent = 0;
+  for (const d of debts) {
+    const left = Number(d.amount_kobo) - (paid.get(d.id) ?? 0);
+    if (cancelled.has(d.id) || left <= 0) continue;
+    const late = Math.round((Date.parse(today) - Date.parse(d.due_on)) / 86_400_000);
+    const stage = late < 0 ? (late === -2 ? 'soon' : '') : late === 0 ? 'today' : late === 1 || late % 7 === 0 ? `late${late}` : '';
+    if (!stage || !(await claim('supplier', `${d.id}:${stage}`))) continue;
+    const when = late < 0 ? 'is due in 2 days' : late === 0 ? 'is due today' : `is ${late} ${late === 1 ? 'day' : 'days'} late`;
+    const to = ms.filter((m) => m.business_id === d.business_id && (m.role === 'owner' || m.role === 'manager')).map((m) => m.user_id);
+    sent += await push(to, 'supplier', {
+      title: late > 0 ? 'Supplier payment is late' : 'Supplier payment due',
+      body: short(`${naira(left)} to ${d.supplier} ${when}`),
+      tag: `supplier-${d.id}-${stage}`, url: '/?go=suppliers',
+    });
+  }
+  return sent;
+}
+
 /** A stock count that does not match. The owner and managers are told, except the person who counted or already settled it. */
 async function stockCountAlerts(): Promise<number> {
   let sent = 0;
@@ -400,7 +441,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['stockcount', stockCountAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['stockcount', stockCountAlerts], ['supplier', () => supplierAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

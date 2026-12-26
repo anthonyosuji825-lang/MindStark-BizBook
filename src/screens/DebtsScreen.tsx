@@ -3,7 +3,7 @@ import Icon from '../components/Icon';
 import WhatsAppIcon from '../components/WhatsAppIcon';
 import { Tile } from '../components/ItemCards';
 import { friendlyDate } from '../lib/friendlyDate';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { db, todayLagos } from '../db/db';
 import {
   customerBalances, logReminder, recordDebtPayment, reminderMessage,
@@ -69,8 +69,9 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 export default function DebtsScreen({ canWriteOff = true, showTotal = true,
-  businessId, businessName, onBack,
+  businessId, businessName, onBack, tabs,
 }: {
+  tabs?: ReactNode;
   canWriteOff?: boolean;
   showTotal?: boolean;
   businessId: string;
@@ -134,6 +135,7 @@ export default function DebtsScreen({ canWriteOff = true, showTotal = true,
   return (
     <main className="mx-auto flex w-full flex-1 max-w-sm flex-col gap-4 p-4 pb-10 lg:max-w-3xl lg:p-8">
       <PageHeader title="Who owes me" onBack={onBack} />
+      {tabs}
 
       {showTotal && (
         <section className={`${PAPER_EDGE} ${SHADOW_LG} overflow-hidden rounded-[22px]`}>
