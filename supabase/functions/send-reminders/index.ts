@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -232,6 +232,75 @@ async function policyAlerts(): Promise<number> {
   return sent;
 }
 
+const dayLabel = (d: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${d}T00:00:00Z`));
+const weekdayOf = (d: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${d}T00:00:00Z`)).replace(',', '');
+const shortDate = (d: string) => new Intl.DateTimeFormat('en-NG', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${d}T00:00:00Z`));
+const addDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** The Monday of the week a date is in. */
+const mondayOf = (d: string) => addDay(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
+const hhmm = (t: string) => { const [h, m] = t.split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`; };
+
+type RosterRow = { id: string; business_id: string; user_id: string; work_date: string; kind: string; type_name: string | null; start_time: string | null; end_time: string | null; note: string | null; updated_by: string | null; updated_at: string; deleted_at: string | null };
+
+/** The weeks that have been published, so a draft is never announced. */
+async function publishedWeeks(businessIds: string[]): Promise<Set<string>> {
+  if (!businessIds.length) return new Set();
+  const { data } = await db.from('roster_weeks').select('business_id,week_start').in('business_id', businessIds).not('published_at', 'is', null).is('deleted_at', null);
+  return new Set((data ?? []).map((w) => `${w.business_id}:${w.week_start}`));
+}
+
+/** Roster alerts: a week was published, a live shift changed, and an evening reminder before a shift. */
+async function rosterAlerts(now: Date): Promise<number> {
+  let sent = 0;
+
+  // 1. A week was just published: tell each person with shifts what they work.
+  const { data: weeks, error: wErr } = await db.from('roster_weeks').select('id,business_id,week_start,published_at').not('published_at', 'is', null).is('deleted_at', null).gte('published_at', ago(RECENT_MIN));
+  if (wErr) throw new Error(`roster_weeks: ${wErr.message}`);
+  for (const w of weeks ?? []) {
+    if (!(await claim('roster-week', `${w.id}:${w.published_at}`))) continue;
+    const { data: es } = await db.from('roster_entries').select('user_id,work_date,kind,type_name').eq('business_id', w.business_id).is('deleted_at', null).eq('kind', 'shift')
+      .gte('work_date', w.week_start).lte('work_date', addDay(w.week_start, 6)).order('work_date');
+    const byUser = new Map<string, string[]>();
+    for (const e of es ?? []) byUser.set(e.user_id, [...(byUser.get(e.user_id) ?? []), weekdayOf(e.work_date)]);
+    for (const [user, list] of byUser) {
+      sent += await push([user], 'roster', {
+        title: 'Your shifts are ready',
+        body: short(`Week of ${shortDate(w.week_start)}: ${list.length} ${list.length === 1 ? 'shift' : 'shifts'} (${list.join(', ')})`),
+        tag: `roster-week-${w.id}`, url: '/?go=roster',
+      });
+    }
+  }
+
+  // 2. A shift in a published week was changed by someone else.
+  const { data: changed, error: cErr } = await db.from('roster_entries')
+    .select('id,business_id,user_id,work_date,kind,type_name,start_time,end_time,note,updated_by,updated_at,deleted_at').not('updated_by', 'is', null).gte('synced_at', ago(RECENT_MIN));
+  if (cErr) throw new Error(`roster_entries: ${cErr.message}`);
+  const today = day(now);
+  const live = await publishedWeeks([...new Set((changed ?? []).map((e) => e.business_id))]);
+  for (const e of (changed ?? []) as RosterRow[]) {
+    if (e.updated_by === e.user_id || e.work_date < today || !live.has(`${e.business_id}:${mondayOf(e.work_date)}`)) continue;
+    if (!(await claim('roster-change', `${e.id}:${e.updated_at}`))) continue;
+    const when = dayLabel(e.work_date);
+    const body = e.deleted_at ? `You are no longer on the roster for ${when}`
+      : e.kind === 'shift' ? `${when}: ${e.type_name} ${hhmm(e.start_time!)} to ${hhmm(e.end_time!)}`
+      : e.kind === 'leave' ? `You are marked on leave for ${when}` : `You are off on ${when}`;
+    sent += await push([e.user_id], 'roster', { title: 'Your shift was changed', body, tag: `roster-${e.id}`, url: '/?go=roster' });
+  }
+
+  // 3. At 6pm, remind everyone who works tomorrow.
+  const { hour, minute } = lagosClock(now);
+  if (hour === 18 && minute < WINDOW_MIN) {
+    const tomorrow = addDay(today, 1);
+    const { data: next } = await db.from('roster_entries').select('id,business_id,user_id,type_name,start_time,end_time').eq('work_date', tomorrow).eq('kind', 'shift').is('deleted_at', null);
+    const ok = await publishedWeeks([...new Set((next ?? []).map((e) => e.business_id))]);
+    for (const e of next ?? []) {
+      if (!ok.has(`${e.business_id}:${mondayOf(tomorrow)}`) || !(await claim('roster-eve', `${e.id}:${tomorrow}`))) continue;
+      sent += await push([e.user_id], 'roster', { title: `Tomorrow: ${e.type_name}`, body: `You work ${hhmm(e.start_time!)} to ${hhmm(e.end_time!)}`, tag: `roster-eve-${e.id}`, url: '/?go=roster' });
+    }
+  }
+  return sent;
+}
+
 /** Lagos is UTC+1 all year, so this is the hour and minute on a Lagos clock. */
 const lagosClock = (d: Date) => { const l = new Date(d.getTime() + 3_600_000); return { hour: l.getUTCHours(), minute: l.getUTCMinutes() }; };
 
@@ -293,7 +362,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

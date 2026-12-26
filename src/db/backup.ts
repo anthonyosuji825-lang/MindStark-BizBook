@@ -13,7 +13,7 @@ const FORMAT = 1;
 /** Tables that carry business_id themselves. */
 const OWN: SyncTable[] = [
   'customers', 'staff', 'items', 'sales', 'payments', 'jobs', 'purchases',
-  'stock_movements', 'expenses', 'owner_drawings', 'debt_write_offs', 'notes', 'note_events', 'schedule_items', 'occurrences', 'attendance', 'policies', 'policy_changes',
+  'stock_movements', 'expenses', 'owner_drawings', 'debt_write_offs', 'notes', 'note_events', 'schedule_items', 'occurrences', 'attendance', 'policies', 'policy_changes', 'shift_types', 'roster_weeks', 'roster_entries',
 ];
 /** Tables that belong to a parent row: [table, parent table, column that points at it]. */
 const CHILD: [SyncTable, SyncTable, string][] = [

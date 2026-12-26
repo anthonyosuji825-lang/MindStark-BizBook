@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
-  Business, Member, Customer, Staff, Policy, PolicyChange, Item, ItemUnit, Sale, SaleLine, Payment, Job,
+  Business, Member, Customer, Staff, Policy, PolicyChange, ShiftType, RosterWeek, RosterEntry, Item, ItemUnit, Sale, SaleLine, Payment, Job,
   Purchase, StockMovement, Expense, OwnerDrawing, DebtWriteOff, ReminderLog, Note, NoteEvent, ScheduleItem, Occurrence, Attendance,
   OutboxEntry, MetaEntry, TemplateDef, SyncTable, SyncFields, Uuid, IsoDate,
 } from './types';
@@ -29,6 +29,9 @@ export class BizBookDB extends Dexie {
   attendance!: Table<Attendance, Uuid>;
   policies!: Table<Policy, Uuid>;
   policy_changes!: Table<PolicyChange, Uuid>;
+  shift_types!: Table<ShiftType, Uuid>;
+  roster_weeks!: Table<RosterWeek, Uuid>;
+  roster_entries!: Table<RosterEntry, Uuid>;
   templates!: Table<TemplateDef, string>;
   outbox!: Table<OutboxEntry, number>;
   meta!: Table<MetaEntry, string>;
@@ -73,6 +76,11 @@ export class BizBookDB extends Dexie {
     this.version(6).stores({
       policies: 'id, business_id, [business_id+category]',
       policy_changes: 'id, business_id, policy_id, [business_id+status]',
+    });
+    this.version(7).stores({
+      shift_types: 'id, business_id',
+      roster_weeks: 'id, business_id, [business_id+week_start]',
+      roster_entries: 'id, business_id, user_id, [business_id+work_date]',
     });
   }
 }

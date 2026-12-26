@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { liveQuery } from 'dexie';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import { db, purgeBusiness } from './db/db';
+import { db, purgeBusiness, todayLagos } from './db/db';
 import { hasPin } from './db/pin';
 import { hasNotes, rulesOf, unseenCount } from './db/notes';
 import { comingUp, dueReminders, reminderMessage, scheduleItems, whenText } from './db/schedule';
@@ -19,6 +19,8 @@ import ScheduleScreen from './screens/ScheduleScreen';
 import { openShift } from './db/attendance';
 import AttendanceScreen from './screens/AttendanceScreen';
 import PolicyScreen from './screens/PolicyScreen';
+import RosterScreen from './screens/RosterScreen';
+import { shiftToday } from './db/roster';
 import { pendingChanges } from './db/policy';
 import NotesScreen from './screens/NotesScreen';
 import SaleArchiveScreen from './screens/SaleArchiveScreen';
@@ -116,6 +118,7 @@ function SignedIn({ session }: { session: Session }) {
   const notesWaiting = useLive(() => (business && myMember ? unseenCount(business.id, myMember) : Promise.resolve(0)), 0, [business?.id, myMember?.role, myMember?.user_id]);
   const clockedIn = useLive(async () => (business && myMember ? !!(await openShift(business.id, myMember.user_id)) : false), false, [business?.id, myMember?.user_id]);
   const policyWaiting = useLive(async () => (business && myMember && (myMember.role === 'owner' || allowed(myMember, 'policy')) ? (await pendingChanges(business.id)).filter((c) => myMember.role === 'owner' || c.proposed_by === myMember.user_id).length : 0), 0, [business?.id, myMember?.role, myMember?.user_id]);
+  const myShiftToday = useLive(() => (business && myMember ? shiftToday(business.id, myMember.user_id, todayLagos()) : Promise.resolve(null)), null as string | null, [business?.id, myMember?.user_id]);
   const scheduleSoon = useLive(async () => (business ? comingUp(await scheduleItems(business.id)).map((i) => ({ id: i.id, title: i.title, when: whenText(i.starts_at) })) : []),
     [] as { id: string; title: string; when: string }[], [business?.id]);
   // While the app is open, show each reminder when its time comes. Closed-app alerts come from the server.
@@ -142,7 +145,7 @@ function SignedIn({ session }: { session: Session }) {
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
   });
   // Every screen opens at its top, not wherever the last one was scrolled to.
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
@@ -230,6 +233,8 @@ function SignedIn({ session }: { session: Session }) {
     screen = <SummaryScreen businessId={business.id} businessName={business.name} fullReports={can('today')} canHistory={can('reports')} onBack={home} onHistory={() => setView('archive')} />;
   } else if (shown === 'schedule') {
     screen = <ScheduleScreen businessId={business.id} me={member} onBack={home} />;
+  } else if (shown === 'roster') {
+    screen = <RosterScreen business={business} me={member} onBack={home} />;
   } else if (shown === 'policy') {
     screen = <PolicyScreen business={business} me={member} onBack={home} />;
   } else if (shown === 'attendance') {
@@ -279,6 +284,8 @@ function SignedIn({ session }: { session: Session }) {
         onSchedule={() => setView('schedule')}
         onAttendance={() => setView('attendance')}
         onPolicy={() => setView('policy')}
+        onRoster={() => setView('roster')}
+        shiftToday={myShiftToday}
         policyWaiting={policyWaiting}
         clockedIn={clockedIn}
         scheduleSoon={scheduleSoon}

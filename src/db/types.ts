@@ -237,7 +237,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes' | 'shift_types' | 'roster_weeks' | 'roster_entries';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {
@@ -280,3 +280,18 @@ export interface PolicyChange extends SyncFields {
   prev_category: string | null; prev_title: string | null; prev_body: string | null; prev_audience: PolicyAudience | null;
   proposed_by: Uuid; decided_by: Uuid | null; decided_at: IsoTime | null; decision_note: string | null;
 }
+
+/** A shift a business uses, like "Morning 08:00 to 14:00". An end time at or before the start means it runs past midnight. */
+export interface ShiftType extends SyncFields { name: string; start_time: string; end_time: string; position: number }
+
+export type RosterKind = 'shift' | 'off' | 'leave';
+
+/** One person on one day: working a shift, off, or on leave. The shift's name and times are copied in. */
+export interface RosterEntry extends SyncFields {
+  user_id: Uuid; work_date: IsoDate; kind: RosterKind;
+  type_name: string | null; start_time: string | null; end_time: string | null; note: string | null;
+  updated_by: Uuid | null;       // who last changed it after it went live; empty when the week was published
+}
+
+/** A week of the roster, starting on Monday. Staff see its entries only once it is published. */
+export interface RosterWeek extends SyncFields { week_start: IsoDate; published_at: IsoTime | null; published_by: Uuid | null }
