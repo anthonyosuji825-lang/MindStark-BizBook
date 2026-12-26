@@ -3,7 +3,7 @@ import { ALERT_COPY, alertKindsFor } from './alertPrefs';
 
 describe('alertKindsFor', () => {
   it('gives owners the sales and stock alerts', () => {
-    expect(alertKindsFor('owner', false)).toEqual(['schedule', 'notes', 'cancelled', 'daily', 'occurrences', 'attendance', 'policy', 'roster', 'cash', 'stockcount', 'supplier', 'lowstock']);
+    expect(alertKindsFor('owner', false)).toEqual(['schedule', 'notes', 'cancelled', 'daily', 'occurrences', 'attendance', 'policy', 'roster', 'cash', 'stockcount', 'supplier', 'quietdebts', 'lowstock']);
   });
   it('gives low stock only to managers and staff who may restock', () => {
     expect(alertKindsFor('manager', true)).toContain('lowstock');

@@ -85,6 +85,7 @@ const ALERT_LOOK = {
   replies: { image: '/alerts/replies.png', action: 'Read reply', vibrate: [100] },
   cancelled: { image: '/alerts/cancelled.png', action: 'See why', vibrate: [250, 80, 250] },
   daily: { image: '/alerts/daily.png', action: 'See summary', vibrate: [100] },
+  quietdebts: { image: '/alerts/quietdebts.png', action: 'See who owes', vibrate: [200, 80, 200] },
   supplier: { image: '/alerts/supplier.png', action: 'See who you owe', vibrate: [200, 80, 200] },
   stockcount: { image: '/alerts/stockcount.png', action: 'See the count', vibrate: [200, 80, 200] },
   cash: { image: '/alerts/cash.png', action: 'See the count', vibrate: [200, 80, 200] },

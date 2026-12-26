@@ -1,13 +1,13 @@
 import { supabase } from './supabase';
 
 /** The kinds of alert a person can switch on or off. Anything not saved yet counts as on. */
-export type AlertKind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier';
+export type AlertKind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier' | 'quietdebts';
 export type AlertPrefs = Record<AlertKind, boolean>;
 
-export const ALL_ON: AlertPrefs = { schedule: true, notes: true, replies: true, cancelled: true, daily: true, lowstock: true, occurrences: true, attendance: true, policy: true, rules: true, roster: true, cash: true, stockcount: true, supplier: true };
+export const ALL_ON: AlertPrefs = { schedule: true, notes: true, replies: true, cancelled: true, daily: true, lowstock: true, occurrences: true, attendance: true, policy: true, rules: true, roster: true, cash: true, stockcount: true, supplier: true, quietdebts: true };
 
 export async function loadAlertPrefs(): Promise<AlertPrefs> {
-  const { data, error } = await supabase.from('alert_prefs').select('schedule,notes,replies,cancelled,daily,lowstock,occurrences,attendance,policy,rules,roster,cash,stockcount,supplier').maybeSingle();
+  const { data, error } = await supabase.from('alert_prefs').select('schedule,notes,replies,cancelled,daily,lowstock,occurrences,attendance,policy,rules,roster,cash,stockcount,supplier,quietdebts').maybeSingle();
   if (error) throw error;
   return { ...ALL_ON, ...(data ?? {}) };
 }
@@ -22,7 +22,7 @@ export async function saveAlertPref(kind: AlertKind, on: boolean): Promise<void>
 
 /** Which switches a person sees. Low-stock alerts go only to people who may restock. */
 export function alertKindsFor(role: string, canStock: boolean, canPolicy = false): AlertKind[] {
-  const kinds: AlertKind[] = role === 'owner' ? ['schedule', 'notes', 'cancelled', 'daily', 'occurrences', 'attendance', 'policy', 'roster', 'cash', 'stockcount', 'supplier']
+  const kinds: AlertKind[] = role === 'owner' ? ['schedule', 'notes', 'cancelled', 'daily', 'occurrences', 'attendance', 'policy', 'roster', 'cash', 'stockcount', 'supplier', 'quietdebts']
     : role === 'manager' ? ['schedule', 'notes', 'replies', 'occurrences', ...(canPolicy ? ['policy' as const] : []), 'rules', 'roster', 'stockcount', 'supplier'] : ['schedule', 'replies', 'rules', 'roster'];
   return role === 'owner' || canStock ? [...kinds, 'lowstock'] : kinds;
 }
@@ -34,6 +34,7 @@ export const ALERT_COPY: Record<AlertKind, { title: string; sub: string }> = {
   cancelled: { title: 'Cancelled sales', sub: 'When a sale is cancelled, with the reason.' },
   daily: { title: 'End of day', sub: 'At 8pm, how much you sold today.' },
   policy: { title: 'Rule changes', sub: 'When a manager proposes a change to the business rules, or the owner decides on yours.' },
+  quietdebts: { title: 'Customers gone quiet', sub: 'Mondays, a nudge about customers who owe you and have not paid for 30 days or more.' },
   supplier: { title: 'Supplier payments due', sub: 'A reminder before money you owe a supplier is due, on the day, and when it is late.' },
   stockcount: { title: 'Stock counts', sub: 'When someone counts the stock and it does not match what BizBook says.' },
   cash: { title: 'Cash check', sub: 'When the drawer is counted and it is short or has extra.' },

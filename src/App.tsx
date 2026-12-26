@@ -148,7 +148,7 @@ function SignedIn({ session }: { session: Session }) {
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'stockcount' || go === 'suppliers' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'stockcount' || go === 'suppliers' || go === 'debts' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
   });
   // Every screen opens at its top, not wherever the last one was scrolled to.
   useEffect(() => { window.scrollTo(0, 0); }, [view]);

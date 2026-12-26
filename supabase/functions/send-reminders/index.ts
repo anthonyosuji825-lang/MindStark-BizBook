@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules' | 'roster' | 'cash' | 'stockcount' | 'supplier' | 'quietdebts';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -320,6 +320,32 @@ async function cashAlerts(): Promise<number> {
   return sent;
 }
 
+/** Mondays at 8am Lagos: customers who owe money and have not paid for 30 days or more. Owner only, and only when there is someone. */
+async function quietDebtAlerts(now: Date): Promise<number> {
+  const { hour, minute } = lagosClock(now);
+  const weekday = new Date(now.getTime() + 3_600_000).getUTCDay();
+  if (weekday !== 1 || hour !== 8 || minute >= WINDOW_MIN) return 0;
+  const today = day(now);
+  const { data, error } = await db.rpc('alert_quiet_debts', { p_day: today, p_quiet_days: 30 });
+  if (error) throw new Error(`quiet debts: ${error.message}`);
+  const rows = (data ?? []) as { business_id: string; name: string; balance: number; quiet_days: number }[];
+  const businesses = [...new Set(rows.map((r) => r.business_id))];
+  const ms = await members(businesses);
+  let sent = 0;
+  for (const b of businesses) {
+    if (!(await claim('quietdebts', `${b}:${today}`))) continue;
+    const mine = rows.filter((r) => r.business_id === b).sort((x, y) => Number(y.balance) - Number(x.balance));
+    const total = mine.reduce((s, r) => s + Number(r.balance), 0);
+    const to = ms.filter((m) => m.business_id === b && m.role === 'owner').map((m) => m.user_id);
+    sent += await push(to, 'quietdebts', {
+      title: mine.length === 1 ? '1 customer has gone quiet' : `${mine.length} customers have gone quiet`,
+      body: short(`${naira(total)} unpaid for 30+ days. Biggest: ${mine[0].name}, ${naira(Number(mine[0].balance))}`),
+      tag: `quietdebts-${b}-${today}`, url: '/?go=debts',
+    });
+  }
+  return sent;
+}
+
 /** Money owed to suppliers: two days before it is due, on the day, and when it is late (first day, then every 7 days). Runs at 8am Lagos. */
 async function supplierAlerts(now: Date): Promise<number> {
   const { hour, minute } = lagosClock(now);
@@ -441,7 +467,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['stockcount', stockCountAlerts], ['supplier', () => supplierAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['roster', () => rosterAlerts(now)], ['cash', cashAlerts], ['stockcount', stockCountAlerts], ['supplier', () => supplierAlerts(now)], ['quietdebts', () => quietDebtAlerts(now)], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up
