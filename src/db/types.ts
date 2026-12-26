@@ -237,7 +237,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {
@@ -261,4 +261,22 @@ export interface TemplateDef {
   name: string;
   version: number;
   definition: Record<string, unknown>;
+}
+/** Who a written rule is for. Staff cannot see rules meant for managers. */
+export type PolicyAudience = 'all' | 'staff' | 'managers';
+
+/** One written rule of the business. `category` is a known key (see policyTemplates) or a name the owner typed. */
+export interface Policy extends SyncFields {
+  category: string; title: string; body: string; audience: PolicyAudience; position: number;
+}
+
+export type PolicyAction = 'add' | 'edit' | 'remove';
+export type PolicyStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
+
+/** A proposed change to a rule, and what became of it. The owner's own changes are logged here as approved. */
+export interface PolicyChange extends SyncFields {
+  policy_id: Uuid; action: PolicyAction; status: PolicyStatus;
+  category: string; title: string; body: string; audience: PolicyAudience;
+  prev_category: string | null; prev_title: string | null; prev_body: string | null; prev_audience: PolicyAudience | null;
+  proposed_by: Uuid; decided_by: Uuid | null; decided_at: IsoTime | null; decision_note: string | null;
 }

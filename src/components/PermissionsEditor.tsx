@@ -23,6 +23,7 @@ const GROUPS: { title: string; rows: { key: string; label: string; note: string 
   ] },
   { title: 'Team', rows: [
     { key: 'team', label: 'Manage staff', note: "Add or remove people and change what they can do." },
+    { key: 'policy', label: 'Change business policy', note: 'Propose changes to the written rules. You approve each one.' },
   ] },
 ];
 

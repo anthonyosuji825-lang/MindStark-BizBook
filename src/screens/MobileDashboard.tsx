@@ -39,6 +39,8 @@ export type HomeProps = {
   notesWaiting: number;
   onSchedule: () => void;
   onAttendance: () => void;
+  onPolicy: () => void;
+  policyWaiting: number;
   clockedIn: boolean;
   scheduleSoon: { id: string; title: string; when: string }[];
   onSettings: () => void;
@@ -262,7 +264,7 @@ function LinkCard({ icon, tone, label, value, sub, onClick }: {
 // The screen
 // ---------------------------------------------------------------------------
 export default function MobileDashboard({
-  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSchedule, onAttendance, clockedIn, scheduleSoon, onSettings,
+  business, can, name, onProfile, onJobs, onItems, onDebts, onExpenses, onProfit, onSummary, onHistory, onArchive, onSaleArchive, onNotes, notesOn, notesWaiting, onSchedule, onAttendance, clockedIn, onPolicy, policyWaiting, scheduleSoon, onSettings,
 }: HomeProps) {
   const vocab = useVocab();
   const status = useSyncStatus();
@@ -474,6 +476,7 @@ export default function MobileDashboard({
     { key: 'profit', icon: 'chart', label: 'View reports', go: onProfit, show: can('reports') },
     { key: 'notes', icon: 'note', label: `Notes${notesWaiting > 0 ? ` · ${notesWaiting}` : ''}`, go: onNotes, show: notesOn },
     { key: 'schedule', icon: 'calendar', label: 'Schedule', go: onSchedule, show: true },
+    { key: 'policy', icon: 'summary', label: `Business policy${policyWaiting > 0 ? ` · ${policyWaiting}` : ''}`, go: onPolicy, show: true },
     { key: 'clock', icon: 'clock', label: clockedIn ? 'Clock out' : 'Clock in', go: onAttendance, show: true },
     { key: 'salearchive', icon: 'archive', label: 'Archive', go: onSaleArchive, show: can('cancel') },
     { key: 'jobs', icon: 'job', label: 'Jobs', go: onJobs, show: takesJobs(business.business_type) },

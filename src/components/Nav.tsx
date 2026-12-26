@@ -8,7 +8,7 @@ import { takesJobs } from '../lib/jobs';
 
 export type View =
   | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
-  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'salearchive' | 'notes' | 'schedule' | 'attendance' | 'alerts' | 'help' | 'customize';
+  | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'salearchive' | 'notes' | 'schedule' | 'attendance' | 'policy' | 'alerts' | 'help' | 'customize';
 
 const ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -109,6 +109,7 @@ const SIDE_PATHS: Partial<Record<View, string>> = {
   salearchive: 'M3 4h18v4H3zM5 8v11h14V8M10 12h4',
   notes: 'M5 3h14v14l-4 4H5zM15 21v-4h4M8 8h8M8 12h5',
   schedule: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  policy: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3M16 15l1.5 1.5L20 14',
   attendance: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
   help: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.6 9.6a2.5 2.5 0 114.2 1.8c-.9.7-1.8 1.2-1.8 2.4M12 17h.01',
   team: 'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 100-6M21 20c0-2-1-4-3-5',
@@ -137,6 +138,7 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
   { title: 'Manage', items: [
     { key: 'schedule', label: 'Schedule' },
     { key: 'attendance', label: 'Attendance' },
+    { key: 'policy', label: 'Business policy' },
     { key: 'team', label: 'Team' },
     { key: 'business', label: 'My businesses' },
     { key: 'help', label: 'Help and support' },

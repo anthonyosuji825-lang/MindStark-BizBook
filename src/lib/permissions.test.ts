@@ -8,9 +8,9 @@ describe('permissions', () => {
     for (const k of keys) expect(allowed({ role: 'owner', permissions: { [k]: false } }, k)).toBe(true);
   });
 
-  it('managers default to everything on, staff to everything off', () => {
+  it('managers default to everything on except business policy, staff to everything off', () => {
     for (const k of keys) {
-      expect(allowed({ role: 'manager', permissions: undefined }, k)).toBe(true);
+      expect(allowed({ role: 'manager', permissions: undefined }, k)).toBe(k !== 'policy');
       expect(allowed({ role: 'staff', permissions: undefined }, k)).toBe(false);
     }
   });
@@ -23,7 +23,7 @@ describe('permissions', () => {
   });
 
   it('defaultsFor matches the role', () => {
-    expect(Object.values(defaultsFor('manager')).every(Boolean)).toBe(true);
+    expect(Object.entries(defaultsFor('manager')).every(([k, on]) => on === (k !== 'policy'))).toBe(true);
     expect(Object.values(defaultsFor('staff')).some(Boolean)).toBe(false);
     expect(Object.keys(defaultsFor('staff')).sort()).toEqual([...keys].sort());
   });

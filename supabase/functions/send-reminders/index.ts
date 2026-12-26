@@ -16,7 +16,7 @@ const RECENT_MIN = 30;             // look for new notes and sales that arrived 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'mailto:support@example.com', Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
-type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance';
+type Kind = 'schedule' | 'notes' | 'replies' | 'cancelled' | 'daily' | 'lowstock' | 'occurrences' | 'attendance' | 'policy' | 'rules';
 type Payload = { title: string; body: string; tag: string; url: string };
 
 const time = (d: Date) => new Intl.DateTimeFormat('en-NG', { timeZone: 'Africa/Lagos', hour: 'numeric', minute: '2-digit', hour12: true }).format(d).toLowerCase();
@@ -190,6 +190,48 @@ async function openingAlerts(): Promise<number> {
   return sent;
 }
 
+const POLICY_VERB: Record<string, string> = { add: 'add a rule', edit: 'change a rule', remove: 'remove a rule' };
+const POLICY_DONE: Record<string, string> = { add: 'added', edit: 'changed', remove: 'removed' };
+
+/** Rule changes. The owner hears about a proposal; the manager hears the decision; the team hears that a rule changed. */
+async function policyAlerts(): Promise<number> {
+  let sent = 0;
+  const { data: rows, error } = await db.from('policy_changes')
+    .select('id,business_id,action,status,title,audience,proposed_by,decided_by,decision_note').is('deleted_at', null).gte('synced_at', ago(RECENT_MIN));
+  if (error) throw new Error(`policy_changes: ${error.message}`);
+  const ms = await members([...new Set((rows ?? []).map((c) => c.business_id))]);
+  for (const c of rows ?? []) {
+    const mine = ms.filter((m) => m.business_id === c.business_id);
+    const url = '/?go=policy';
+    if (c.status === 'pending') {
+      if (!(await claim('policy-pending', c.id))) continue;
+      const to = mine.filter((m) => m.role === 'owner' && m.user_id !== c.proposed_by).map((m) => m.user_id);
+      sent += await push(to, 'policy', {
+        title: 'Rule change to approve',
+        body: short(`${nameOf(ms, c.business_id, c.proposed_by)} wants to ${POLICY_VERB[c.action] ?? 'change a rule'}: ${c.title}`),
+        tag: `policy-${c.id}`, url,
+      });
+    } else if (c.status === 'approved' || c.status === 'rejected') {
+      if (c.proposed_by !== c.decided_by && await claim(`policy-${c.status}`, c.id)) {
+        sent += await push([c.proposed_by], 'policy', {
+          title: c.status === 'approved' ? 'Your rule change was approved' : 'Your rule change was turned down',
+          body: short(c.status === 'approved' ? c.title : `${c.title}${c.decision_note ? ` · ${c.decision_note}` : ''}`),
+          tag: `policy-${c.id}`, url,
+        });
+      }
+      if (c.status === 'approved' && await claim('policy-team', c.id)) {
+        const everyone = mine.filter((m) => (c.audience !== 'managers' || m.role !== 'staff') && m.role !== 'owner' && m.user_id !== c.proposed_by && m.user_id !== c.decided_by);
+        sent += await push(everyone.map((m) => m.user_id), 'rules', {
+          title: 'Business rules updated',
+          body: short(`A rule was ${POLICY_DONE[c.action] ?? 'changed'}: ${c.title}`),
+          tag: `rules-${c.id}`, url,
+        });
+      }
+    }
+  }
+  return sent;
+}
+
 /** Lagos is UTC+1 all year, so this is the hour and minute on a Lagos clock. */
 const lagosClock = (d: Date) => { const l = new Date(d.getTime() + 3_600_000); return { hour: l.getUTCHours(), minute: l.getUTCMinutes() }; };
 
@@ -251,7 +293,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const result: Record<string, number | string> = {};
   // One kind failing must not stop the others.
-  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
+  for (const [name, run] of [['reminders', () => reminders(now)], ['notes', noteAlerts], ['cancelled', cancelAlerts], ['occurrences', occurrenceAlerts], ['opening', openingAlerts], ['policy', policyAlerts], ['daily', () => endOfDay(now)], ['lowstock', () => lowStock(now)]] as const) {
     try { result[name] = await run(); } catch (e) { result[name] = `error: ${(e as Error).message}`; console.error(name, e); }
   }
   await db.from('alerts_sent').delete().lt('sent_at', ago(60 * 24 * 14));   // tidy up

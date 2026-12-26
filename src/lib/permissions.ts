@@ -9,6 +9,7 @@ export const PERMS = [
   ['cancel', 'Cancel sales'],
   ['debts', 'Write off debts'],
   ['team', 'Manage staff'],
+  ['policy', 'Change business policy'],
 ] as const;
 
 export type Perm = (typeof PERMS)[number][0];
@@ -22,14 +23,18 @@ export function accessSummary(member: Pick<Member, 'role' | 'permissions'>): str
   return more === 0 ? level : `${level} · +${more} more`;
 }
 
+/** Permissions a manager does not start with. The owner has to switch them on. */
+const OFF_FOR_MANAGERS: readonly string[] = ['policy'];
+const startsOn = (role: string, perm: string) => role === 'manager' && !OFF_FOR_MANAGERS.includes(perm);
+
 export const defaultsFor = (role: 'manager' | 'staff'): Record<string, boolean> =>
-  Object.fromEntries(PERMS.map(([key]) => [key, role === 'manager']));
+  Object.fromEntries(PERMS.map(([key]) => [key, startsOn(role, key)]));
 
 export function allowed(member: Pick<Member, 'role' | 'permissions'>, perm: Perm): boolean {
   if (member.role === 'owner') return true;
   // Full reports always include today's totals, so people set up before this level existed keep what they had.
   if (perm === 'today' && allowed(member, 'reports')) return true;
-  return member.permissions?.[perm] ?? member.role === 'manager';
+  return member.permissions?.[perm] ?? startsOn(member.role, perm);
 }
 
 /** How much of the money side a person can see: nothing, only today's sales and cash, or everything. */

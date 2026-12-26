@@ -85,6 +85,8 @@ const ALERT_LOOK = {
   replies: { image: '/alerts/replies.png', action: 'Read reply', vibrate: [100] },
   cancelled: { image: '/alerts/cancelled.png', action: 'See why', vibrate: [250, 80, 250] },
   daily: { image: '/alerts/daily.png', action: 'See summary', vibrate: [100] },
+  policy: { image: '/alerts/policy.png', action: 'Review the rule', vibrate: [200, 80, 200] },
+  rules: { image: '/alerts/rules.png', action: 'Read the rules', vibrate: [120, 60, 120] },
   attendance: { image: '/alerts/attendance.png', action: 'See who is in', vibrate: [120, 60, 120] },
   occurrences: { image: '/alerts/occurrences.png', action: 'See what happened', vibrate: [200, 80, 200] },
   lowstock: { image: '/alerts/lowstock.png', action: 'Restock', vibrate: [100, 60, 100] },

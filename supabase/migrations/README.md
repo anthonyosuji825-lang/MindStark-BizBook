@@ -17,6 +17,7 @@ database. To rebuild the database from nothing, run `schema.sql`, then each file
 | 010_daily_alerts.sql | End-of-day sales alert and low-stock alert, with a switch for each |
 | 011_occurrences.sql | The occurrences log (power cuts, faults, theft) and its alert switch |
 | 012_attendance.sql | Clock in and out (attendance) and its alert switch |
+| 013_policy.sql | Business policy (written rules), owner approval of manager changes, and two alert switches. A manager no longer starts with the policy permission |
 
 Adding people by email only works for accounts whose email was confirmed through a real
 confirmation message, so turn on "Confirm email" and a custom SMTP sender in Supabase first.

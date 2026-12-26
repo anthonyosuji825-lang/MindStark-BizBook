@@ -5,7 +5,7 @@ import { Glyph, Group, IconDisc, Row, Switch } from '../components/SettingsUI';
 import { ALERT_COPY, ALL_ON, alertKindsFor, loadAlertPrefs, saveAlertPref, type AlertKind, type AlertPrefs } from '../lib/alertPrefs';
 import { MUTED, NOTE_WARN } from '../lib/ledgerStyle';
 
-export default function AlertsScreen({ role, canStock, onBack }: { role: string; canStock: boolean; onBack: () => void }) {
+export default function AlertsScreen({ role, canStock, canPolicy = false, onBack }: { role: string; canStock: boolean; canPolicy?: boolean; onBack: () => void }) {
   const [prefs, setPrefs] = useState<AlertPrefs>(ALL_ON);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ export default function AlertsScreen({ role, canStock, onBack }: { role: string;
       <PageHeader title="Alerts" onBack={onBack} />
       <AlertsCard />
       <Group title="Choose what reaches this phone">
-        {alertKindsFor(role, canStock).map((kind) => (
+        {alertKindsFor(role, canStock, canPolicy).map((kind) => (
           <Row key={kind} icon={<IconDisc tone={prefs[kind] ? 'green' : 'gold'}><Glyph name="bell" /></IconDisc>}
             title={ALERT_COPY[kind].title} sub={ALERT_COPY[kind].sub} onClick={loaded ? () => void flip(kind) : undefined}
             trailing={<Switch on={prefs[kind]} />} />
