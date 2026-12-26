@@ -237,7 +237,7 @@ export interface ReminderLog extends SyncFields {
 export type SyncTable =
   | 'businesses' | 'members' | 'customers' | 'staff' | 'items' | 'item_units'
   | 'sales' | 'sale_lines' | 'payments' | 'jobs' | 'purchases' | 'stock_movements'
-  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes' | 'shift_types' | 'roster_weeks' | 'roster_entries' | 'cash_counts';
+  | 'expenses' | 'owner_drawings' | 'debt_write_offs' | 'reminders_log' | 'notes' | 'note_events' | 'schedule_items' | 'occurrences' | 'attendance' | 'policies' | 'policy_changes' | 'shift_types' | 'roster_weeks' | 'roster_entries' | 'cash_counts' | 'stock_counts';
 
 /** One pending change waiting to upload. Retried with backoff; never blocks the user. */
 export interface OutboxEntry {
@@ -305,4 +305,23 @@ export interface CashCount extends SyncFields {
   gap_kobo: Kobo;                              // counted - expected: below zero is missing, above is extra
   note: string | null;
   counted_by: Uuid;
+}
+
+/** One item in a stock count: what BizBook said was on hand when it was counted, and what was really there. */
+export interface StockCountLine {
+  item_id: Uuid; name: string; unit: string;
+  system_qty: number; counted_qty: number;
+  cost_kobo: Kobo;               // what one unit cost, frozen so the value of a gap never changes
+}
+
+export type StockCountStatus = 'pending' | 'applied' | 'dismissed';
+
+/** A stock count. `pending` waits for the owner or a manager; `applied` has adjusted the stock; `dismissed` only keeps the record. */
+export interface StockCount extends SyncFields {
+  count_date: IsoDate; counted_by: Uuid; status: StockCountStatus;
+  lines: StockCountLine[];
+  counted_items: number; differ_items: number;
+  loss_kobo: Kobo; extra_kobo: Kobo;       // value of what was missing and of what was extra
+  note: string | null;
+  reviewed_by: Uuid | null; reviewed_at: IsoTime | null;
 }

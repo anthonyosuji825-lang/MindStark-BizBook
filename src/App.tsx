@@ -44,6 +44,7 @@ import HomeScreen from './screens/HomeScreen';
 import ItemsScreen from './screens/ItemsScreen';
 import LockScreen from './screens/LockScreen';
 import LostStockScreen from './screens/LostStockScreen';
+import StockCountScreen from './screens/StockCountScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
 import ProfitScreen from './screens/ProfitScreen';
 import RestockScreen from './screens/RestockScreen';
@@ -145,7 +146,7 @@ function SignedIn({ session }: { session: Session }) {
   const [view, setView] = useState<View>(() => {
     const go = new URLSearchParams(window.location.search).get('go');
     if (go) window.history.replaceState(null, '', window.location.pathname);
-    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
+    return go === 'sell' || go === 'schedule' || go === 'attendance' || go === 'policy' || go === 'roster' || go === 'stockcount' || go === 'notes' || go === 'salearchive' || go === 'summary' || go === 'restock' ? go : 'home';
   });
   // Every screen opens at its top, not wherever the last one was scrolled to.
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
@@ -223,6 +224,8 @@ function SignedIn({ session }: { session: Session }) {
     screen = <RestockScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} onBack={() => setView('items')} />;
   } else if (shown === 'lost') {
     screen = <LostStockScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} onBack={() => setView('items')} />;
+  } else if (shown === 'stockcount') {
+    screen = <StockCountScreen tabs={can('stock') ? <StockTabs view={view} go={setView} /> : null} businessId={business.id} me={member} onBack={() => setView('items')} />;
   } else if (view === 'debts') {
     screen = <DebtsScreen canWriteOff={can('debts')} showTotal={can('reports')} businessId={business.id} businessName={business.name} onBack={home} />;
   } else if (shown === 'expenses') {

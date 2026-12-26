@@ -7,7 +7,7 @@ import type { Perm } from '../lib/permissions';
 import { takesJobs } from '../lib/jobs';
 
 export type View =
-  | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'debts' | 'expenses'
+  | 'home' | 'sell' | 'items' | 'restock' | 'lost' | 'stockcount' | 'debts' | 'expenses'
   | 'profit' | 'summary' | 'settings' | 'profile' | 'business' | 'jobs' | 'team' | 'customers' | 'history' | 'archive' | 'salearchive' | 'notes' | 'schedule' | 'attendance' | 'policy' | 'roster' | 'alerts' | 'help' | 'customize';
 
 const ICONS = {
@@ -53,7 +53,7 @@ function TabIcon({ tab, active }: { tab: View; active: boolean }) {
 // Two tabs, the raised New sale button in the exact middle, two tabs.
 const BASE_TABS: { key: View; label: string; match: View[] }[] = [
   { key: 'home', label: 'Home', match: ['home'] },
-  { key: 'items', label: 'Items', match: ['items', 'restock', 'lost'] },
+  { key: 'items', label: 'Items', match: ['items', 'restock', 'lost', 'stockcount'] },
   { key: 'sell', label: 'New sale', match: ['sell'] },
   { key: 'debts', label: 'Owing', match: ['debts'] },
   { key: 'business', label: 'Business', match: ['business'] },
@@ -125,7 +125,7 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
     { key: 'history', label: 'Sales history' },
     { key: 'salearchive', label: 'Archive' },
     { key: 'notes', label: 'Notes' },
-    { key: 'items', label: 'Items and stock', match: ['items', 'restock', 'lost'] },
+    { key: 'items', label: 'Items and stock', match: ['items', 'restock', 'lost', 'stockcount'] },
     { key: 'customers', label: 'Customers' },
     { key: 'debts', label: 'Who owes me' },
     { key: 'jobs', label: 'Jobs' },

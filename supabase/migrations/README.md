@@ -20,6 +20,7 @@ database. To rebuild the database from nothing, run `schema.sql`, then each file
 | 013_policy.sql | Business policy (written rules), owner approval of manager changes, and two alert switches. A manager no longer starts with the policy permission |
 | 014_roster.sql | The shift roster: shift types, weekly rosters (private until published) and its alert switch |
 | 015_cash_counts.sql | End-of-day cash check saved as a record (who counted, expected, gap) and its alert switch |
+| 016_stock_counts.sql | Stock counts (shelf against system), staff counts reviewed by the owner or a manager, and the alert switch |
 
 Adding people by email only works for accounts whose email was confirmed through a real
 confirmation message, so turn on "Confirm email" and a custom SMTP sender in Supabase first.
